@@ -1,0 +1,344 @@
+import { Pane } from 'tweakpane';
+import { globalBindings } from './globalBindings';
+import { BindingApi, ContainerApi, MonitorBindingValue } from '@tweakpane/core';
+import '@igrajs/common/extensions';
+import { SketchSettings } from '@igrajs/core';
+import {
+  PaneObjectBindings,
+  SketchSettingsChange,
+  SketchSettingsChangeCallback,
+} from '@igrajs/common/types';
+import { globalIgnore } from './globalIgnore';
+import jQuery from 'jquery';
+import {
+  PaneBindingParams,
+  PaneBindings,
+  SketchPaneOptions,
+} from '@igrajs/common/types';
+import { PaneBindingMap } from './types';
+import { filterObject } from '@igrajs/common/object';
+import '@igrajs/common/extensions';
+import { matchFromArray } from '@igrajs/common/regex';
+import { equationTextArea } from '@igrajs/core/equations';
+// import '@igrajs/core/jquery/highlight-within-textarea';
+
+export function autoBind<TSettings extends SketchSettings>(
+  pane: Pane,
+  settings: TSettings,
+  options: SketchPaneOptions<TSettings>,
+  onChange: SketchSettingsChangeCallback<TSettings>,
+  exclude?: string[],
+  subPane?: string,
+): PaneBindingMap {
+  const include = options.subPanes?.[subPane]?.include;
+  const ignore = [...globalIgnore, ...(options.ignore || [])];
+
+  let bindingConfig: PaneBindings = globalBindings;
+  if (options.bindings) {
+    if (Array.isArray(options.bindings)) {
+      options.bindings.forEach((b) => {
+        bindingConfig = { ...bindingConfig, ...b };
+      });
+    } else {
+      bindingConfig = { ...bindingConfig, ...options.bindings };
+    }
+  }
+
+  const _onChange = (path: string, value: any) => {
+    onChange(new SketchSettingsChange(path, value));
+  };
+
+  let { firstObject, filtered, parentPath, parentBindings } = getFirstVars();
+
+  return createObjectBindings(
+    firstObject,
+    filtered,
+    pane,
+    bindingConfig,
+    true,
+    parentPath,
+    parentBindings,
+  );
+
+  function getFirstVars() {
+    let parentPath = '';
+    let filtered = filterObject(settings, (path) => filterPath(path));
+    let primitives: [string, any][];
+    let objects: [string, any][];
+    let firstObject = settings;
+    let currentBindings: PaneObjectBindings;
+    let parentBindings: PaneObjectBindings;
+
+    do {
+      const entries = Object.entries(filtered);
+      primitives = entries.filter(([_, val]) => isPrimitive(val));
+      objects = entries.filter(([_, val]) => !isPrimitive(val));
+      if (primitives.length == 0 && objects.length == 1) {
+        const key = objects[0][0];
+        firstObject = firstObject[key] as any;
+        filtered = filtered[key] as any;
+        currentBindings = getBindings(
+          currentBindings ?? bindingConfig,
+          parentBindings,
+          parentPath + key,
+        );
+        parentPath += key + '.';
+        parentBindings = getParentBindings(currentBindings, parentBindings);
+      }
+    } while (primitives.length == 0 && objects.length == 1);
+
+    return {
+      firstObject,
+      filtered,
+      parentPath,
+      parentBindings,
+    };
+  }
+
+  function filterPath(path: string) {
+    if (
+      include &&
+      !include.some((p) => p.startsWith(path) || path.startsWith(p))
+    )
+      return false;
+    if (ignore?.some((p) => path.endsWith(p))) return false;
+    if (exclude?.includes(path)) return false;
+
+    return true;
+  }
+
+  function createPaneTabs(pane: Pane, objects: any[]) {
+    return pane.addTab({
+      pages: objects.map(([key]) => ({
+        title: key,
+      })),
+    });
+  }
+
+  function createObjectBindings(
+    obj: any,
+    filter: any,
+    parent: ContainerApi,
+    bindingConfig: PaneObjectBindings,
+    root = false,
+    parentPath: string = '',
+    parentBindings?: PaneObjectBindings,
+  ): PaneBindingMap {
+    let bindingMap: { [path: string]: BindingApi } = {};
+
+    const filtered = Object.entries(obj).filter(
+      ([key]) => filter[key] !== undefined,
+    );
+
+    // Add primitive bindings
+    const primitives = filtered.filter(([, value]) => isPrimitive(value));
+    // const parentType = obj.constructor.name;
+
+    for (const [key, value] of primitives) {
+      const path = `${parentPath}${key}`;
+
+      let bindingParams = getBindings(bindingConfig, parentBindings, path);
+
+      if (parentBindings)
+        bindingParams = {
+          ...parentBindings,
+          ...bindingParams,
+        } as PaneBindingParams;
+
+      bindingMap[parentPath + key] = addPrimitiveBinding(
+        obj,
+        key,
+        value,
+        path,
+        parent,
+        bindingParams,
+      );
+    }
+
+    // TABS
+    const objects = filtered.filter(([, value]) => !isPrimitive(value)) as [
+      string,
+      object,
+    ][];
+
+    // If root - use tabs if there are multiple root objects
+    if (root && objects.length > 1) {
+      let tabs = createPaneTabs(pane, objects);
+
+      for (const [key, obj] of objects) {
+        const path = `${parentPath}${key}`;
+
+        const currentBindings = getBindings(
+          bindingConfig,
+          parentBindings,
+          path,
+        );
+        parentBindings = getParentBindings(currentBindings, parentBindings);
+
+        const tab = tabs.pages.find((page) => page.title == key);
+        const added = createObjectBindings(
+          obj,
+          filter[key],
+          tab,
+          bindingConfig,
+          false,
+          path + '.',
+          parentBindings,
+        );
+
+        // Remove tab if no bindings were added
+        if (!added) tabs.pages.splice(tabs.pages.indexOf(tab), 1);
+        // Add bindings to the bindings object otherwise
+        else Object.assign(bindingMap, added);
+      }
+    }
+    // Otherwise, recursively add folders
+    else {
+      // Add object bindings recursively
+      for (const [key, obj] of objects) {
+        const path = `${parentPath}${key}`;
+
+        const bindingParams = getBindings(bindingConfig, parentBindings, path);
+        parentBindings = getParentBindings(bindingParams, parentBindings);
+
+        let title = key;
+        const numKey = parseInt(key);
+        if (!isNaN(numKey)) title = `[${numKey}]`;
+
+        const folder = parent.addFolder({ title, expanded: false });
+        const added = createObjectBindings(
+          obj,
+          filter[key],
+          folder,
+          bindingConfig,
+          false,
+          path + '.',
+          parentBindings,
+        );
+
+        // Remove folder if no bindings were added
+        if (!added) parent.remove(folder);
+        // Add bindings to the bindings object otherwise
+        else {
+          Object.assign(bindingMap, added);
+
+          parent.addBlade({
+            view: 'separator',
+          });
+        }
+      }
+    }
+
+    return Object.entries(bindingMap).length ? bindingMap : null;
+  }
+
+  function getParentBindings(
+    bindings: PaneObjectBindings,
+    parentBindings: PaneObjectBindings,
+  ): PaneObjectBindings {
+    return {
+      ...(parentBindings || {}),
+      ...(bindings?.inherit ? bindings : {}),
+    } as any;
+  }
+
+  function getBindings(
+    bindingConfig: PaneObjectBindings,
+    parentBindings: PaneObjectBindings,
+    propPath: string,
+  ) {
+    const predicate = matchFromArray(propPath, 'end');
+    let match: [string, PaneObjectBindings] = Object.entries(
+      bindingConfig,
+    ).find(predicate) as any;
+
+    if (!match && parentBindings)
+      match = Object.entries(parentBindings).find(predicate) as any;
+
+    return match?.[1] ?? {};
+  }
+
+  function addPrimitiveBinding(
+    obj: any,
+    key: string,
+    value: any,
+    path: string,
+    parent: ContainerApi,
+    bindingParams: PaneBindingParams,
+  ) {
+    const textarea = bindingParams?.textarea;
+
+    if (textarea)
+      bindingParams = {
+        rows: 3,
+        ...bindingParams,
+        multiline: true,
+        readonly: true,
+      };
+
+    let binding: BindingApi;
+    if (value == null) obj[key] = ''; // Default to string if null
+
+    if (bindingParams?.options)
+      binding = parent.addBinding(obj, key, bindingParams);
+    else if (typeof value == 'number') {
+      if (value.isFloat()) {
+        const magnitude = Math.floor(Math.log10(Math.abs(value)));
+        const step = Math.pow(10, magnitude - 2);
+        const max = Math.pow(10, magnitude + 1);
+
+        binding = parent.addBinding(obj, key, {
+          min: 0,
+          max,
+          step,
+          ...bindingParams,
+        });
+      } else {
+        binding = parent.addBinding(obj, key, {
+          min: 0,
+          max: 1000,
+          step: 1,
+          ...bindingParams,
+        });
+      }
+    } else binding = parent.addBinding(obj, key, bindingParams);
+
+    if (textarea) initTextarea(binding, obj, key, path);
+
+    binding.on('change', (ev) => {
+      _onChange(path, ev.value);
+    });
+
+    if (value == null) obj[key] = null;
+
+    return binding;
+  }
+
+  function initTextarea(
+    binding: BindingApi,
+    obj: any,
+    key: string,
+    path: string,
+  ) {
+    (
+      binding.controller.valueController.value as MonitorBindingValue<any>
+    ).ticker.disabled = true;
+    const textarea = jQuery(binding.element).find('textarea');
+
+    textarea.removeAttr('readonly').on('change', (ev) => {
+      obj[key] = ev.target.value;
+      _onChange(path, ev.target.value);
+    });
+
+    equationTextArea(textarea[0], (value) => {
+      obj[key] = value;
+      _onChange(path, value);
+    });
+  }
+}
+function isPrimitive(value: any): boolean {
+  return (
+    typeof value != 'function' &&
+    (typeof value !== 'object' || value == null || value?.__primitive)
+  );
+}

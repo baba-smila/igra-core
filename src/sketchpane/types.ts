@@ -1,0 +1,29 @@
+import { BindingApi, ListItem } from '@tweakpane/core';
+
+export type PaneList<T extends object> = {
+  all: { [key: string]: T };
+  state: PaneListState<T>;
+  current?: T;
+  emptyLabel: string;
+  selectLabel: string;
+};
+
+export type PaneListState<T extends object = any> = {
+  one?: T;
+  empty: boolean;
+  length: number;
+  options?: ListItem<string>[];
+  currentValue?: string;
+  inputValue?: string;
+};
+
+export type PaneBindingMap = {
+  [path: string]: BindingApi;
+};
+
+export enum PaneActions {
+  close = '× close',
+  refresh = '🗘 refresh',
+  restart = '⟳ restart',
+  reset = '♻ reset',
+}
