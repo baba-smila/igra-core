@@ -1,3 +1,5 @@
+/** @preserve @no-export */
+
 import p5 from 'p5';
 import { WebGLRenderer } from 'three';
 
