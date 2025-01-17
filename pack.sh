@@ -16,7 +16,7 @@ node_modules=$package/node_modules
 echo -e "${B}${C1}Packing IGRA..."
 
 # Pack main
-../.sh/pack.sh core core
+../.sh/pack.sh core true
 
 # Core and base merge
 # Pack base
@@ -29,7 +29,7 @@ echo -e "${B}${C1}Packing IGRA..."
 #../.sh/mergeModules.sh ../base $package && \
 
 # Pack backend
-../.sh/pack.sh backend backend
+../.sh/pack.sh backend true
 
 # Move backend to core package root
 echo -ne "  ${C2}Moving backend to package..."
