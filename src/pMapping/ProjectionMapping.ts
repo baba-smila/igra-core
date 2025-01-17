@@ -1,13 +1,13 @@
-import { createProjectionMapper, ProjectionMapper } from './mapper';
-import { IDisposable } from '@igrajs/common/interfaces';
-import { onKeyUp } from '@igrajs/core/dom';
+import { createProjectionMapper, ProjectionMapper } from './mapper/index.js';
+import { IDisposable } from '@igrajs/base/interfaces/index.js';
+import { onKeyUp } from '@igrajs/core/dom.js';
 import { random } from 'lodash';
-import { ProjectionMappingOptions, ProjectionMappingDisplay } from './types';
-import { defaults } from '@igrajs/common/defaults';
-import { multipleForEach } from '@igrajs/common/extensions';
+import { ProjectionMappingOptions, ProjectionMappingDisplay } from './types.js';
+import { defaults } from '@igrajs/base/defaults.js';
+import { multipleForEach } from '@igrajs/base/extensions/index.js';
 import $ from 'jquery';
 import { Subject } from 'rxjs';
-import { DrawingContext } from '@igrajs/core/dContext';
+import { DrawingContext } from '@igrajs/core/types/DrawingContext.js';
 
 // TODO: Finish implementing ProjectionMapping
 // TODO: Implement masked projection mapping

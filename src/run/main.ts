@@ -1,37 +1,40 @@
 import $ from 'jquery';
 import canvasSketch from 'canvas-sketch';
-import {
-  MainSketchInit,
-  IgraContext,
-  SketchLife,
-  IgraOptions,
-  SketchRender,
-  SketchSettings,
-} from './types';
-import { mergeToOrigin } from '@igrajs/common/merge';
-import { CSProps, SketchLifeObject } from './types';
+import { mergeToOrigin } from '@igrajs/base/merge.js';
 import {
   Ctor,
   PaneBindings,
   SketchSettingsChange,
-} from '@igrajs/common/types';
-import { ProjectionMapping } from '@igrajs/core/mapping';
-import { hideMessageBar, showMessageBar } from '@igrajs/core/messagebar';
-import { SketchPane } from '@igrajs/core/sketchpane';
-import { createContextMenu } from './contextMenu';
-import { Plugin, PluginOptions, PluginsOptions } from './plugins';
-import VanillaContextMenu from 'vanilla-context-menu';
-import { mapObject } from '@igrajs/common/object';
-import { defaults } from '@igrajs/common/defaults';
-import { arrayOrObject, defaultTrue } from '@igrajs/common/util';
-import { CanvasSketchSettings } from 'canvas-sketch-types/canvas-sketch/lib/core/SketchManager';
-import { documentReady } from '@igrajs/core/dom';
-import { DrawingContext } from '@igrajs/core/dContext';
-import { IgraDefaults } from './defaults';
+} from '@igrajs/base/types/index.js';
+import { ProjectionMapping } from '@igrajs/core/pMapping/index.js';
+import { hideMessageBar, showMessageBar } from '@igrajs/core/messagebar.js';
+import { SketchPane } from '@igrajs/core/sketchpane/index.js';
+import { createContextMenu } from './contextMenu.js';
+import { Plugin, PluginOptions, PluginsOptions } from '../types/plugins.js';
+import { mapObject } from '@igrajs/base/object.js';
+import { defaults } from '@igrajs/base/defaults.js';
+import { arrayOrObject, defaultTrue } from '@igrajs/base/util.js';
+import { CanvasSketchSettings } from 'canvas-sketch-types/canvas-sketch/lib/core/SketchManager.js';
+import { documentReady } from '@igrajs/core/dom.js';
+import { DrawingContext } from '@igrajs/core/types/DrawingContext.js';
+import { IgraDefaults } from './defaults.js';
 import { WebGLRenderer } from 'three';
 import _p5 from 'p5';
+import { IgraContext } from '../types/IgraContext.js';
+import { IgraOptions } from '../types/IgraOptions.js';
+import { IgraRuntime } from '../types/IgraRuntime.js';
+import { CSProps } from '../types/Props.js';
+import {
+  SketchLife,
+  SketchLifeObject,
+  MainSketchInit,
+  SketchRender,
+} from '../types/SketchLife.js';
+import { SketchSettings } from '../types/SketchSettings.js';
 // import { enableWebGLCanvas } from '@igrajs/core/gl2d';
 
+// TODO: Session storage - settings and nickname
+// TODO: Current frame restore - using canvas-sketch's frame or time
 export async function igra<
   TSettings extends SketchSettings, // Settings object
 >(
@@ -137,7 +140,6 @@ export async function igra<
   const context: IgraContext<TSettings, TPlugins, TP5, TWebGLRenderer> = {
     settings,
     props: {} as any,
-    // TODO: Add optional resources
     resources: {},
     plugin: {
       apis: {},
@@ -145,8 +147,10 @@ export async function igra<
     },
   };
 
+  const runtime: IgraRuntime<TSettings> = {};
+
   // Assign the context to the global window object
-  window['IGRA'] = context;
+  window['IGRA'] = { context, runtime };
   //#endregion
 
   //#region Plugins
@@ -213,7 +217,7 @@ export async function igra<
   //#endregion
 
   //#region UI related + Projection Mapping
-  let contextMenu: VanillaContextMenu;
+  // runtime.contextMenu: VanillaContextMenu;
 
   //#region Sketch pane
   // TODO: Consider splitting pane logic from settings load logic
@@ -221,7 +225,7 @@ export async function igra<
   const paneBindings: PaneBindings[] = arrayOrObject(
     bindings ?? pane?.bindings,
   );
-  context.pane = new SketchPane(
+  runtime.pane = new SketchPane(
     {
       ...pane,
       bindings: [
@@ -236,18 +240,18 @@ export async function igra<
 
   // CONSIDER: Breaking changes implementation
   // Subscribe to the pane changes
-  context.pane.onChanged.subscribe((change) => {
+  runtime.pane.onChanged.subscribe((change) => {
     startOrStateChanged(true, change);
   });
 
-  await context.pane.init();
+  await runtime.pane.init();
   //#endregion
 
   //#region Projection mapping
-  context.pMapping = new ProjectionMapping(settings.pMapping);
+  runtime.pMapping = new ProjectionMapping(settings.pMapping);
 
   // Subscribe to the mapping changes
-  context.pMapping.onChanged.subscribe(() => {
+  runtime.pMapping.onChanged.subscribe(() => {
     startOrStateChanged(false, new SketchSettingsChange('mapping.state', null));
   });
   //#endregion
@@ -255,7 +259,7 @@ export async function igra<
   //#region Message bars
   function messageBars() {
     // Projection mapping message bars
-    if (context.pMapping.options.enable && !context.pMapping.anySurfaces)
+    if (runtime.pMapping.options.enable && !runtime.pMapping.anySurfaces)
       showMessageBar(
         'no-surfaces',
         'No mapping surfaces - add surface or cancel mapping',
@@ -319,19 +323,19 @@ export async function igra<
     }
 
     // Only showing the panes here - after all settings have been filled up by the various processes
-    if (!pane.hidden) await context.pane.showPanes();
+    if (!pane.hidden) await runtime.pane.showPanes();
 
     //#region UI Related + Projection Mapping
     // Message bars
     messageBars();
 
     // If the mapping settings have changed, refresh the mapping
-    if (change.affected('mapping' as any)) context.pMapping.refresh();
+    if (change.affected('mapping' as any)) runtime.pMapping.refresh();
 
     // Context menu
-    if (contextMenu) contextMenu.off(); // Remove old one
-    if (context.pMapping.options.enable)
-      contextMenu = createContextMenu(context); // Create new one
+    // if (runtime.contextMenu) runtime.contextMenu.off(); // Remove old one
+    // if (runtime.pMapping.options.enable)
+    //   runtime.contextMenu = createContextMenu(context); // Create new one
     //#endregion
   }
   //#endregion
@@ -450,10 +454,10 @@ export async function igra<
 
   //#region Dispose previous sketch
   function disposePreviousSketch() {
-    if (context.sketchManager) {
-      context.sketchManager.unload();
-      context.sketchManager.unmount();
-      context.sketchManager.destroy();
+    if (runtime.sketchManager) {
+      runtime.sketchManager.unload();
+      runtime.sketchManager.unmount();
+      runtime.sketchManager.destroy();
 
       if (context.dContext?.three) context.dContext.three.dispose();
       if (sketchLife?.clean) sketchLife.clean(context.props);
@@ -474,12 +478,12 @@ export async function igra<
           sketchLife.render({
             ...context.props,
             multiMapping: (...displays) =>
-              context.pMapping.render(context.dContext, ...displays),
+              runtime.pMapping.render(context.dContext, ...displays),
           });
         } else {
           // Single display projection mapping
-          if (context.pMapping.anySurfaces)
-            context.pMapping.render(context.dContext, (dContext) => {
+          if (runtime.pMapping.anySurfaces)
+            runtime.pMapping.render(context.dContext, (dContext) => {
               sketchLife.render({ ...context.props, dContext });
             });
         }
@@ -498,7 +502,7 @@ export async function igra<
     const canvasSettings = prepareCSSettings();
 
     // Run canvas sketch and assign the sketch manager to the context
-    context.sketchManager = await canvasSketch(
+    runtime.sketchManager = await canvasSketch(
       async (firstProps: CSProps<TP5>) => {
         // const { p5: p, width, height } = firstProps;
 
@@ -513,7 +517,7 @@ export async function igra<
         });
 
         // Initialize projection mapping
-        context.pMapping.init(dContext);
+        runtime.pMapping.init(dContext);
 
         // Preload resources if provided (call for sketchLife.preload)
         await preload();
@@ -549,9 +553,9 @@ export async function igra<
           render: (csProps: CSProps<TP5>) => {
             updateContextProps(csProps);
 
-            context.pane?.fpsBegin();
+            runtime.pane?.fpsBegin();
             render(context.props);
-            context.pane?.fpsEnd();
+            runtime.pane?.fpsEnd();
           },
         };
       },
@@ -626,18 +630,18 @@ export async function igra<
 //     >;
 
 //     sketchRender = (props) => {
-//       context.pane?.fpsBegin();
+//       runtime.pane?.fpsBegin();
 
 //       // Render the sketch to the offscreen canvas
 //       asyncRender(prepareDBProps(props)).then(() => {
 //         renderOffscreenToMain();
 
-//         context.pane?.fpsEnd();
+//         runtime.pane?.fpsEnd();
 //       });
 //     };
 //   } else {
 //     sketchRender = (props) => {
-//       context.pane?.fpsBegin();
+//       runtime.pane?.fpsBegin();
 
 //       // Render the sketch to the offscreen canvas
 //       sketchLife.render(prepareDBProps(props));
@@ -645,15 +649,15 @@ export async function igra<
 //       // Don't wait, it's synchronous
 //       renderOffscreenToMain();
 
-//       context.pane?.fpsEnd();
+//       runtime.pane?.fpsEnd();
 //     };
 //   }
 // } else
 //   sketchRender = (props) => {
-//     context.pane?.fpsBegin();
+//     runtime.pane?.fpsBegin();
 
 //     sketchLife.render(props);
 
-//     context.pane?.fpsEnd();
+//     runtime.pane?.fpsEnd();
 //   };
 //#endregion

@@ -1,11 +1,10 @@
 import p5 from 'p5';
-import { ColorNames } from './colorNames';
-import { ColorParam } from './types';
-import { hexToRgba, hslaToRgba, rgbaToHex, rgbaToHsla } from './utils';
-import '@igrajs/common/extensions';
+import { ColorNames } from './colorNames.js';
+import { ColorParam } from './types.js';
+import { hexToRgba, hslaToRgba, rgbaToHex, rgbaToHsla } from './utils.js';
+import '@igrajs/base/extensions/index.js';
 
 export type Color = ColorNames | Lowercase<ColorNames> | `#${string}` | string;
-
 
 export class RGBA /*extends Primitive*/ {
   // constructor(props: Partial<RGBA>);

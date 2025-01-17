@@ -1,8 +1,8 @@
-import { Shapes } from '@igrajs/core/shape';
-import { CompositeOperation } from '@igrajs/core/composition';
-import { PaneBindings } from '@igrajs/common/types';
-import { keyObject } from '@igrajs/common/object';
-import '@igrajs/common/extensions';
+import { Shapes } from '../shape.js';
+import { CompositeOperation } from '@igrajs/core/composition.js';
+import { PaneBindings } from '@igrajs/base/types/index.js';
+import { keyObject } from '@igrajs/base/object.js';
+import '@igrajs/base/extensions/index.js';
 
 export const globalBindings: PaneBindings = {
   '^name': {

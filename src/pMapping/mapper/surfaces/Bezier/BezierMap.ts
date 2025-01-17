@@ -1,10 +1,10 @@
 // Credit:
 // https://geeksoutofthebox.com/2020/11/23/simons-bezier-editor-in-p5-js/
-import BezierPoint from './BezierPoint';
-import Surface from '../Surface';
+import BezierPoint from './BezierPoint.js';
+import Surface from '../Surface.js';
 import p5 from 'p5';
-import { pMapper } from '../../ProjectionMapper';
-import { vert, frag } from './webgl';
+import { pMapper, ProjectionMapper } from '../../ProjectionMapper.js';
+import { vert, frag } from './webgl.js';
 
 class BezierMap extends Surface {
   constructor(id, numPoints, pMapper, pInst) {
@@ -21,6 +21,14 @@ class BezierMap extends Surface {
     this.r = 8;
   }
 
+  pMapper: ProjectionMapper;
+  bufferSpace: number;
+  points: any[];
+  mode: string;
+  r: number;
+  closed: boolean;
+  auto: boolean;
+
   initEmpty(numAnchors = 5) {
     this.points = [];
     this.x = 0;
@@ -34,8 +42,8 @@ class BezierMap extends Surface {
     let y0 = -lineW * Math.sin(Math.PI / 2);
     let x1 = -x0;
     let y1 = -y0;
-    this.points.push(new BezierPoint(x, y, this, this.pInst));
-    this.points.push(new BezierPoint(x + x1, y + y1, this, this.pInst));
+    this.points.push(new BezierPoint(x, y, this as any, this.pInst));
+    this.points.push(new BezierPoint(x + x1, y + y1, this as any, this.pInst));
 
     for (let i = 1; i < numAnchors; i++) {
       let ang = (i * 2 * Math.PI) / numAnchors;
@@ -46,12 +54,16 @@ class BezierMap extends Surface {
       let y0 = lineW * Math.sin(Math.PI / 2 - ang);
       let x1 = -x0;
       let y1 = -y0;
-      this.points.push(new BezierPoint(x + x1, y + y1, this, this.pInst));
-      this.points.push(new BezierPoint(x, y, this, this.pInst));
+      this.points.push(
+        new BezierPoint(x + x1, y + y1, this as any, this.pInst),
+      );
+      this.points.push(new BezierPoint(x, y, this as any, this.pInst));
 
-      this.points.push(new BezierPoint(x + x0, y + y0, this, this.pInst));
+      this.points.push(
+        new BezierPoint(x + x0, y + y0, this as any, this.pInst),
+      );
     }
-    this.points.push(new BezierPoint(x + x0, y + y0, this, this.pInst));
+    this.points.push(new BezierPoint(x + x0, y + y0, this as any, this.pInst));
     //
     // this.points.push(new BezierPoint( r * Math.cos(ang2),  r * sin(ang2), this));
     //
@@ -91,7 +103,7 @@ class BezierMap extends Surface {
     this.closed = json.closed;
     this.auto = json.auto;
     for (const p of json.points) {
-      this.points.push(new BezierPoint(p.x, p.y, this, this.pInst));
+      this.points.push(new BezierPoint(p.x, p.y, this as any, this.pInst));
     }
     this.setDimensions();
   }
@@ -173,16 +185,16 @@ class BezierMap extends Surface {
       const control2 = this.points[1].pos;
       const newControl1 = p5.Vector.lerp(anchor1, control1, -1);
       const cp1 = new BezierPoint(
-        newControl1.x,
-        newControl1.y,
-        this,
+        newControl1,
+        newControl1,
+        this as any,
         this.pInst,
       );
       const newControl2 = p5.Vector.lerp(anchor2, control2, -1);
       const cp2 = new BezierPoint(
-        newControl2.x,
-        newControl2.y,
-        this,
+        newControl2,
+        newControl2,
+        this as any,
         this.pInst,
       );
       this.points.push(cp1, cp2);
@@ -230,13 +242,13 @@ class BezierMap extends Surface {
     const nextControl = this.points[nextControlID].pos;
 
     const anchor = this.pInst.createVector(x, y);
-    const aP = new BezierPoint(anchor.x, anchor.y, this, this.pInst);
+    const aP = new BezierPoint(anchor.x, anchor.y, this as any, this.pInst);
 
     const control1 = p5.Vector.lerp(prevControl, anchor, 1 - 0.3);
     const control2 = p5.Vector.lerp(anchor, nextControl, 0.3);
 
-    const cp1 = new BezierPoint(control1.x, control1.y, this, this.pInst);
-    const cp2 = new BezierPoint(control2.x, control2.y, this, this.pInst);
+    const cp1 = new BezierPoint(control1, control1, this as any, this.pInst);
+    const cp2 = new BezierPoint(control2, control2, this as any, this.pInst);
 
     this.points.splice(closestAnchorId + 2, 0, cp1, aP, cp2);
   }

@@ -5,8 +5,8 @@
 
 import $ from 'jquery';
 import _ from 'lodash';
-import { merge } from '@igrajs/common/merge';
-import { NumbersOnly, ReplaceNumbers } from '@igrajs/common/types/utils';
+import { merge } from '@igrajs/base/merge.js';
+import { NumbersOnly, ReplaceNumbers } from '@igrajs/base/types/utils.js';
 
 const DEFAULT_OPTIONS: GradualOptions = {
   easing: 'swing',

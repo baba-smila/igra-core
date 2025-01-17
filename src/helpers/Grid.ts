@@ -1,6 +1,6 @@
-import { d, defaults } from '@igrajs/common/defaults';
-import { defaultTrue } from '@igrajs/common/util';
-import { DrawingContext } from '@igrajs/core/dContext';
+import { d, defaults } from '@igrajs/base/defaults.js';
+import { defaultTrue } from '@igrajs/base/util.js';
+import { DrawingContext } from '@igrajs/core/types/DrawingContext.js';
 
 export type GridProps = {
   width: number;

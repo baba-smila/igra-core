@@ -1,3 +1,3 @@
-export * from './RGBA';
-export * from './color';
-export * from './types';
+export * from './RGBA.js';
+export * from './color.js';
+export * from './types.js';

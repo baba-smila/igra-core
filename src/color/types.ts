@@ -1,5 +1,5 @@
-import { ColorNames } from './colorNames';
-import { RGBA } from './RGBA';
+import { ColorNames } from './colorNames.js';
+import { RGBA } from './RGBA.js';
 
 type RGBStr = `rgb(${number}, ${number}, ${number})`;
 type RGBAStr = `rgba(${number}, ${number}, ${number}, ${number})`;

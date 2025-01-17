@@ -1,18 +1,18 @@
 // import QuadMap from './surfaces/QuadMap';
 // import TriMap from './surfaces/TriMap';
 // import PolyMap from './surfaces/PolyMap';
-import LineMap from './lines/LineMap';
-import BezierMap from './surfaces/Bezier/BezierMap';
+// import LineMap from './lines/LineMap.js';
+import BezierMap from './surfaces/Bezier/BezierMap.js';
 
-import { getPercentWave } from './helpers';
+import { getPercentWave } from './helpers.js';
 import p5 from 'p5';
-import Surface from './surfaces/Surface';
+import Surface from './surfaces/Surface.js';
 
 export class ProjectionMapper {
   buffer: p5.Graphics;
   bufferWEBGL: p5.Graphics;
   surfaces: Surface[] = [];
-  lines: LineMap[] = [];
+  // lines: LineMap[] = [];
   dragged: any;
   selected: any;
   calibrate: boolean;
@@ -87,23 +87,23 @@ export class ProjectionMapper {
     }
   }
 
-  createLineMap(
-    x0: number = 0,
-    y0: number = 0,
-    x1: number = 0,
-    y1: number = 0,
-  ) {
-    if (this.pInst) {
-      if (x0 == 0 && y0 == 0 && x1 == 0 && y1 == 0) {
-        x1 = 200;
-        y0 = 30 * this.lines.length;
-        y1 = 30 * this.lines.length;
-      }
-      const l = new LineMap(x0, y0, x1, y1, this.lines.length, this.pInst);
-      this.lines.push(l);
-      return l;
-    }
-  }
+  // createLineMap(
+  //   x0: number = 0,
+  //   y0: number = 0,
+  //   x1: number = 0,
+  //   y1: number = 0,
+  // ) {
+  //   if (this.pInst) {
+  //     if (x0 == 0 && y0 == 0 && x1 == 0 && y1 == 0) {
+  //       x1 = 200;
+  //       y0 = 30 * this.lines.length;
+  //       y1 = 30 * this.lines.length;
+  //     }
+  //     const l = new LineMap(x0, y0, x1, y1, this.lines.length, this.pInst);
+  //     this.lines.push(l);
+  //     return l;
+  //   }
+  // }
 
   // createPolyMap(numPoints: number = 3) {
   //   if (this.pInst && this.buffer) {
@@ -193,13 +193,13 @@ export class ProjectionMapper {
   }
 
   checkSurfacesClick() {
-    for (let i = this.lines.length - 1; i >= 0; i--) {
-      let s = this.lines[i];
-      this.dragged = s.selectSurface();
-      if (this.dragged != null) {
-        return true;
-      }
-    }
+    // for (let i = this.lines.length - 1; i >= 0; i--) {
+    //   let s = this.lines[i];
+    //   this.dragged = s.selectSurface();
+    //   if (this.dragged != null) {
+    //     return true;
+    //   }
+    // }
 
     for (let i = this.surfaces.length - 1; i >= 0; i--) {
       let s = this.surfaces[i];
@@ -214,13 +214,13 @@ export class ProjectionMapper {
   }
 
   checkPointsClick() {
-    for (let i = this.lines.length - 1; i >= 0; i--) {
-      let s = this.lines[i];
-      this.dragged = s.selectPoints();
-      if (this.dragged != null) {
-        return true;
-      }
-    }
+    // for (let i = this.lines.length - 1; i >= 0; i--) {
+    //   let s = this.lines[i];
+    //   this.dragged = s.selectPoints();
+    //   if (this.dragged != null) {
+    //     return true;
+    //   }
+    // }
 
     for (let i = this.surfaces.length - 1; i >= 0; i--) {
       let s = this.surfaces[i];
@@ -278,7 +278,7 @@ export class ProjectionMapper {
       const state = JSON.parse(json);
 
       if (state.surfaces) this.loadSurfaces(state.surfaces);
-      if (state.lines) this.loadLines(state.lines);
+      // if (state.lines) this.loadLines(state.lines);
     } catch (e) {}
   }
 
@@ -336,19 +336,19 @@ export class ProjectionMapper {
     }
   }
 
-  loadLines(lines: any) {
-    if (lines.length !== this.lines.length) {
-      console.warn(
-        `json calibration file has ${lines.length} line maps but there are ${this.lines.length} line maps in memory`,
-      );
-    }
+  // loadLines(lines: any) {
+  //   if (lines.length !== this.lines.length) {
+  //     console.warn(
+  //       `json calibration file has ${lines.length} line maps but there are ${this.lines.length} line maps in memory`,
+  //     );
+  //   }
 
-    let index = 0;
-    while (index < lines.length && index < this.lines.length) {
-      this.lines[index].load(lines[index]);
-      index++;
-    }
-  }
+  //   let index = 0;
+  //   while (index < lines.length && index < this.lines.length) {
+  //     this.lines[index].load(lines[index]);
+  //     index++;
+  //   }
+  // }
 
   toJSON() {
     let json = { surfaces: [], lines: [] };
@@ -357,9 +357,9 @@ export class ProjectionMapper {
       json.surfaces.push(surface.getJson());
     }
 
-    for (const line of this.lines) {
-      json.lines.push(line.getJson());
-    }
+    // for (const line of this.lines) {
+    //   json.lines.push(line.getJson());
+    // }
 
     return json;
   }
@@ -398,10 +398,10 @@ export class ProjectionMapper {
         surface.displayControlPoints();
       }
 
-      for (const lineMap of this.lines) {
-        lineMap.displayCalibration();
-        lineMap.displayControlPoints();
-      }
+      // for (const lineMap of this.lines) {
+      //   lineMap.displayCalibration();
+      //   lineMap.displayControlPoints();
+      // }
     }
   }
 

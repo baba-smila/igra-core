@@ -1,6 +1,6 @@
-import { Ctor, PaneBindings } from '@igrajs/common/types';
-import { IgraContext } from './types';
-import { IDisposable } from '@igrajs/common/interfaces';
+import { Ctor, PaneBindings } from '@igrajs/base/types/index.js';
+import { IDisposable } from '@igrajs/base/interfaces/index.js';
+import { IgraContext } from './IgraContext.js';
 
 // Sketch settings inferred object
 export type PluginSettings<T extends object> = {

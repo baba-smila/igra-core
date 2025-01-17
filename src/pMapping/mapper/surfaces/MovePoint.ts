@@ -1,7 +1,7 @@
 import p5 from 'p5';
 
-import Draggable from './Draggable';
-import pMapper from '../ProjectionMapper';
+import Draggable from './Draggable.js';
+import pMapper from '../ProjectionMapper.js';
 
 class MovePoint {
   x: number;

@@ -1,1 +1,1 @@
-export * from './SketchPane';
+export * from './SketchPane.js';

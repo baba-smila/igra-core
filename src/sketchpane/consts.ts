@@ -1,4 +1,4 @@
-import { PaneListState } from './types';
+import { PaneListState } from './types.js';
 export const emptyListState: PaneListState = {
   empty: true,
   length: 0,

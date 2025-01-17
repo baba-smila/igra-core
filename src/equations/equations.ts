@@ -4,8 +4,8 @@ import {
   EquationResult,
   Equations,
   EquationsResults,
-} from './types';
-import '@igrajs/common/extensions/number';
+} from './types.js';
+import '@igrajs/base/extensions/number.js';
 
 // TODO: Add equation variables
 // TODO: Improve equations appearance and usage

@@ -1,6 +1,6 @@
-import Draggable from './Draggable';
-import { getRandomizedColor } from '../helpers';
-import { pMapper } from '../ProjectionMapper';
+import Draggable from './Draggable.js';
+import { getRandomizedColor } from '../helpers.js';
+import { pMapper } from '../ProjectionMapper.js';
 import p5 from 'p5';
 
 abstract class Surface extends Draggable {

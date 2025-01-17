@@ -1,7 +1,7 @@
-import { DrawingContext } from '@igrajs/core/dContext';
-import { EquationsResults, EquationString } from './types';
-import { Angle } from '@igrajs/common/class';
-import { RGBA } from '@igrajs/core/color';
+import { DrawingContext } from '@igrajs/core/types/DrawingContext.js';
+import { EquationsResults, EquationString } from './types.js';
+import { Angle } from '@igrajs/base/class/index.js';
+import { RGBA } from '@igrajs/core/color/index.js';
 
 export type DrawEquations = {
   translate?: EquationString;

@@ -1,6 +1,5 @@
-import { d } from '@igrajs/common/defaults';
-import { ColorParam } from '@igrajs/core/color';
-import { THE_STYLE, HORIZ_ALIGN, VERT_ALIGN } from 'p5';
+import { d } from '@igrajs/base/defaults.js';
+import { ColorParam } from '@igrajs/core/color/index.js';
 
 export type IndexedStyle<TGroups extends string = any> = {
   enable: boolean;

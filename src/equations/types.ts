@@ -1,5 +1,5 @@
-import { ReplaceStrings } from '@igrajs/common/types/utils';
-import { Vector } from '@igrajs/common/class';
+import { ReplaceStrings } from '@igrajs/base/types/utils.js';
+import { Vector } from '@igrajs/base/class/index.js';
 
 export type EquationString = string; // A simple string that represents an equation (eg. 'a + b')
 export type Equation = (params: object, thisArg?: any) => EquationResult;

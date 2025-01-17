@@ -1,7 +1,7 @@
 import uniqolor from 'uniqolor';
-import math from 'canvas-sketch-util/math';
-import { RGBA } from './RGBA';
-import { ColorParam, ColorString } from './types';
+import math from 'canvas-sketch-util/math.js';
+import { RGBA } from './RGBA.js';
+import { ColorParam, ColorString } from './types.js';
 
 const defaultOpacity = 0.2;
 
@@ -51,7 +51,10 @@ export function palette(
 }
 
 export function beautifulRandomPalette(amount = 5, opacity = defaultOpacity) {
-  return palette(RGBA.resolve(beatifulRandomColor()).setOpacity(opacity), amount);
+  return palette(
+    RGBA.resolve(beatifulRandomColor()).setOpacity(opacity),
+    amount,
+  );
 }
 
 export function randomPalette(amount = 5, opacity = defaultOpacity) {

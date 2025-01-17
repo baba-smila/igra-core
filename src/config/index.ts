@@ -1,2 +1,3 @@
-export * from './defineConfig';
-export * from './types';
+export * from './defineConfig.js';
+export * from './defaults.js';
+export * from './types.js';

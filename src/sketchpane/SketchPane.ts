@@ -1,5 +1,5 @@
-import { SocketClientBase } from '@igrajs/common/socket';
-import { SketchSettings } from '@igrajs/core';
+import { SocketClientBase } from '@igrajs/base/socket/index.js';
+import { SketchSettings } from '../types/SketchSettings.js';
 import {
   SketchSettingsChange,
   Sketch,
@@ -8,23 +8,23 @@ import {
   SketchPreset,
   SketchPresets,
   PaneOptionsBase,
-} from '@igrajs/common/types';
+} from '@igrajs/base/types/index.js';
 import { Pane } from 'tweakpane';
-import { autoBind } from './autoBind';
-import { IDisposable } from '@igrajs/common/interfaces';
+import { autoBind } from './autoBind.js';
+import { IDisposable } from '@igrajs/base/interfaces/index.js';
 import { Subject } from 'rxjs';
-import { PaneButtons, SketchPaneOptions } from '@igrajs/common/types';
-import { mergeToOriginIncludingArrays } from '@igrajs/common/merge';
+import { PaneButtons, SketchPaneOptions } from '@igrajs/base/types/index.js';
+import { mergeToOriginIncludingArrays } from '@igrajs/base/merge.js';
 import * as EssentialsPlugin from '@tweakpane/plugin-essentials';
 import { FpsGraphBladeApi } from '@tweakpane/plugin-essentials';
 import { InputBindingApi, ListInputBindingApi } from '@tweakpane/core';
 import _ from 'lodash';
-import { emptyListState } from './const';
-import { PaneBindingMap, PaneList, PaneActions } from './types';
-import { SettingsEvents } from '@igrajs/common/socket/contracts/SketchSettings.contracts';
+import { emptyListState } from './consts.js';
+import { PaneBindingMap, PaneList, PaneActions } from './types.js';
+import { SettingsEvents } from '@igrajs/base/socket/contracts/SketchSettings.contract.js';
 import { throttle } from '@martinstark/throttle-ts';
 import hotkeys from 'hotkeys-js';
-import { defaults } from '@igrajs/common/defaults';
+import { defaults } from '@igrajs/base/defaults.js';
 
 // TODO: Separate Tweakpane UI logic from SketchPane logic
 export class SketchPane<TSettings extends SketchSettings = any>
@@ -109,10 +109,10 @@ export class SketchPane<TSettings extends SketchSettings = any>
   }
 
   events() {
-    hotkeys('shift+p', (e) => {
-      e.preventDefault();
-      this.showPanes();
-    });
+    // hotkeys('shift+p', (e) => {
+    //   e.preventDefault();
+    //   this.showPanes();
+    // });
   }
   //#endregion
 

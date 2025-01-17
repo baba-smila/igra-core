@@ -1,17 +1,13 @@
-import { ConfigEnv, defineConfig as _defineConfig } from 'vite';
-import { defaults } from '@igrajs/common/defaults';
-import { IgraConfig } from './types';
-import { IGRA_DEFAULTS } from './defaults';
-
-type IgraConfigFnObject = (env: ConfigEnv) => IgraConfig;
-type IgraConfigFnPromise = (env: ConfigEnv) => Promise<IgraConfig>;
-type IgraConfigFn = (env: ConfigEnv) => IgraConfig | Promise<IgraConfig>;
-type IgraConfigExport =
-  | IgraConfig
-  | Promise<IgraConfig>
-  | IgraConfigFnObject
-  | IgraConfigFnPromise
-  | IgraConfigFn;
+import { defineConfig as _defineConfig } from 'vite';
+import { defaults } from '@igrajs/base/defaults.js';
+import {
+  IgraConfig,
+  IgraConfigExport,
+  IgraConfigFn,
+  IgraConfigFnObject,
+  IgraConfigFnPromise,
+} from './types.js';
+import { IGRA_DEFAULTS } from './defaults.js';
 
 export function defineConfig(config: IgraConfig): IgraConfig;
 export function defineConfig(config: Promise<IgraConfig>): Promise<IgraConfig>;
@@ -22,7 +18,7 @@ export function defineConfig(config: IgraConfigExport): IgraConfigExport {
   let result: IgraConfig | Promise<IgraConfig>;
 
   if (typeof config == 'object') {
-    defaults(config, IGRA_DEFAULTS);
+    defaults(config, IGRA_DEFAULTS());
 
     result = _defineConfig(config) as any;
   } else {
@@ -32,11 +28,13 @@ export function defineConfig(config: IgraConfigExport): IgraConfigExport {
       if (userResult instanceof Promise) {
         const userConfig = await userResult;
 
-        defaults(userConfig, IGRA_DEFAULTS);
+        defaults(userConfig, IGRA_DEFAULTS());
 
         result = userConfig;
+
+        return userConfig;
       } else {
-        defaults(userResult, IGRA_DEFAULTS);
+        defaults(userResult, IGRA_DEFAULTS());
 
         return userResult;
       }

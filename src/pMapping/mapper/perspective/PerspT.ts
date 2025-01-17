@@ -1,5 +1,4 @@
-import numeric from './numeric';
-import dotMV from './numeric';
+import numeric from './numeric.js';
 type Point = [number, number];
 
 function round(num: number): number {

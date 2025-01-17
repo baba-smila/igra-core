@@ -1,25 +1,25 @@
 import { Pane } from 'tweakpane';
-import { globalBindings } from './globalBindings';
+import { globalBindings } from './globalBindings.js';
 import { BindingApi, ContainerApi, MonitorBindingValue } from '@tweakpane/core';
-import '@igrajs/common/extensions';
-import { SketchSettings } from '@igrajs/core';
+import '@igrajs/base/extensions/index.js';
+import { SketchSettings } from '../types/SketchSettings.js';
 import {
   PaneObjectBindings,
   SketchSettingsChange,
   SketchSettingsChangeCallback,
-} from '@igrajs/common/types';
-import { globalIgnore } from './globalIgnore';
+} from '@igrajs/base/types/index.js';
+import { globalIgnore } from './globalIgnore.js';
 import jQuery from 'jquery';
 import {
   PaneBindingParams,
   PaneBindings,
   SketchPaneOptions,
-} from '@igrajs/common/types';
-import { PaneBindingMap } from './types';
-import { filterObject } from '@igrajs/common/object';
-import '@igrajs/common/extensions';
-import { matchFromArray } from '@igrajs/common/regex';
-import { equationTextArea } from '@igrajs/core/equations';
+} from '@igrajs/base/types/index.js';
+import { PaneBindingMap } from './types.js';
+import { filterObject } from '@igrajs/base/object.js';
+import '@igrajs/base/extensions/index.js';
+import { matchFromArray } from '@igrajs/base/regex.js';
+import { equationTextArea } from '@igrajs/core/equations/index.js';
 // import '@igrajs/core/jquery/highlight-within-textarea';
 
 export function autoBind<TSettings extends SketchSettings>(

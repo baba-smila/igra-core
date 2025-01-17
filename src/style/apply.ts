@@ -1,8 +1,8 @@
-import { Style, TextStyle, StrokeStyle } from './types';
-import { getStyleColor } from './utils';
-import { RGBA } from '@igrajs/core/color';
-import { Index } from '@igrajs/common/types';
-import { DrawingContext } from '@igrajs/core/dContext';
+import { Style, TextStyle, StrokeStyle } from './types.js';
+import { getStyleColor } from './utils.js';
+import { RGBA } from '../color/index.js';
+import { DrawingContext } from '../types/DrawingContext.js';
+import { Index } from '@igrajs/base/types/index.js';
 
 export function applyStyle<TGroups extends string>(
   dContext: DrawingContext,

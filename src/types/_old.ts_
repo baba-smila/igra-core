@@ -1,28 +1,29 @@
-import SketchManager, {
+import {
   CanvasSketchProps,
   CanvasSketchSettings,
-} from 'canvas-sketch-types/canvas-sketch/lib/core/SketchManager';
-import { DrawingContext } from '@igrajs/core/dContext';
+} from 'canvas-sketch-types/canvas-sketch/lib/core/SketchManager.js';
+
+import { DrawingContext } from '@igrajs/core/index.js';
 import {
   ProjectionMapping,
   ProjectionMappingDisplay,
   ProjectionMappingOptions,
-} from '@igrajs/core/mapping';
+} from '@igrajs/core/pMapping/index.js';
 import {
   PaneBindings,
   SketchPaneOptions,
   SketchSettingsBase,
   SketchSettingsChange,
-} from '@igrajs/common/types';
-import { SketchPane } from '@igrajs/core/sketchpane';
-import { PluginAPIs, Plugin, PluginAPI } from './plugins';
-import { Video } from '@igrajs/common/resources';
-import { d } from '@igrajs/common/defaults';
+} from '@igrajs/base/types/index.js';
+import { SketchPane } from '@igrajs/core/sketchpane/index.js';
+import { PluginAPIs, Plugin, PluginAPI } from './Plugins.js';
+import { Video } from '@igrajs/base/resources/index.js';
+import { d } from '@igrajs/base/defaults.js';
 import p5 from 'p5';
 import { WebGLRenderer } from 'three';
-import { Vector } from '@igrajs/common/class';
-// import { VideoResourceOptions } from 'resources/video/types';
-// import { AudioResourceOptions } from 'resources/audio/types';
+import { Vector } from '@igrajs/base/class/index.js';
+// import { VideoResourceOptions } from 'resources/video/types.js';
+// import { AudioResourceOptions } from 'resources/audio/types.js';
 
 export type Props<
   TSettings extends SketchSettings,
@@ -135,10 +136,6 @@ export type SketchLife<
 //   audio?: AudioResourceOptions | AudioResourceOptions[];
 // };
 
-export type SketchResources = {
-  video?: Video[];
-  audio?: MediaStream[];
-};
 
 export type CSProps<TP5 extends object = any> = Omit<
   CanvasSketchProps<CanvasSketchSettings>,
@@ -170,6 +167,13 @@ export const IgraOptions: IgraOptions<any, any> = {
   pane: {},
 };
 
+export type IgraRuntime<TSettings extends SketchSettings = any> = {
+  sketchManager?: any;
+  pane?: SketchPane<TSettings>;
+  pMapping?: ProjectionMapping;
+  resources?: SketchResources;
+};
+
 export type IgraContext<
   TSettings extends SketchSettings = any,
   TPlugins extends object = any,
@@ -177,12 +181,8 @@ export type IgraContext<
   TWebGLRenderer extends WebGLRenderer = any,
 > = {
   dContext?: DrawingContext<TP5, TWebGLRenderer>;
-  sketchManager?: SketchManager<CanvasSketchSettings>;
   props?: Props<TSettings, TPlugins, TP5, TWebGLRenderer>;
-  pane?: SketchPane<TSettings>;
-  pMapping?: ProjectionMapping;
   settings?: TSettings;
-  resources?: SketchResources;
   plugin?: {
     instances?: Record<string, Plugin>;
     apis?: Record<string, PluginAPI>;
@@ -193,6 +193,13 @@ export type SketchSettings = SketchSettingsBase & {
   canvas?: SketchCanvasSettings;
   resources?: SketchResources;
   pMapping?: ProjectionMappingOptions;
+};
+
+export const SketchSettings: SketchSettings = {
+  name: null,
+  nickname: '',
+  pMapping: d(ProjectionMappingOptions),
+  canvas: d(SketchCanvasSettings),
 };
 
 export type SketchCanvasSettings = {
@@ -275,11 +282,4 @@ export const SketchCanvasSettings: SketchCanvasSettings = {
     encoding: 'image/png',
     encodingQuality: 0.95,
   },
-};
-
-export const SketchSettings: SketchSettings = {
-  name: null,
-  nickname: '',
-  pMapping: d(ProjectionMappingOptions),
-  canvas: d(SketchCanvasSettings),
 };

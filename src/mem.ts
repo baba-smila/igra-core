@@ -1,5 +1,5 @@
-import { randPlusMinus } from '@igrajs/common/util';
-import { plusMinus } from '@igrajs/common/util';
+import { randPlusMinus } from '@igrajs/base/util.js';
+import { plusMinus } from '@igrajs/base/util.js';
 
 const resetEveryConst = 0;
 
