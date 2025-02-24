@@ -1,0 +1,109 @@
+import fs from 'fs/promises';
+import { existsSync, readdirSync } from 'fs';
+import glob from 'glob';
+import path from 'path';
+import { matchInArray } from '@core/regex.js';
+
+// Scan a dir recursively and create an index object
+// If relativeTo is provided, the paths will be relative to that path - otherwise they will be absolute
+export async function dirIndexObject(
+  dir: string,
+  relativeFrom: string = '',
+  rootSlash = false,
+) {
+  async function scan(dir: string, relativeTo: string) {
+    const entries = await fs.readdir(dir);
+    const index: any = {};
+
+    for (const entry of entries) {
+      const entryPath = path.join(dir, entry);
+
+      const stats = await fs.stat(entryPath);
+
+      if (stats.isDirectory()) index[entry] = await scan(entryPath, relativeTo);
+      else
+        index[entry] = relativeTo
+          ? (rootSlash ? '/' : '') + path.relative(relativeTo, entryPath)
+          : entryPath;
+    }
+
+    return index;
+  }
+
+  return await scan(dir, relativeFrom);
+}
+
+export async function deleteFile(...paths: string[]) {
+  const file = path.join(...paths);
+
+  if (!existsSync(file)) return;
+
+  await fs.unlink(file);
+}
+
+export async function createDir(...paths: string[]) {
+  const dir = path.join(...paths);
+
+  if (!existsSync(dir)) await fs.mkdir(dir, { recursive: true });
+}
+
+export async function* readDirs(...paths: string[]) {
+  const dir = path.join(...paths);
+  await createDir(dir);
+  const entries = await fs.readdir(dir);
+
+  for (const entry of entries) {
+    const entryPath = path.join(dir, entry);
+    const stats = await fs.stat(entryPath);
+
+    if (stats.isDirectory()) yield entry;
+  }
+}
+
+export function searchFilesSync(pattern: string, ...paths: string[]) {
+  const dir = path.join(...paths);
+
+  if (!existsSync(dir)) return [];
+
+  const files = readdirSync(dir, { recursive: true }) as string[];
+
+  return files.filter(matchInArray(pattern, 'exact'));
+}
+
+export function findClosest(
+  startPath: string,
+  globPattern: string,
+  maxDepth = 3,
+) {
+  let currentPath = startPath;
+
+  while (currentPath !== path.parse(currentPath).root && maxDepth-- > 0) {
+    const find = glob.sync(globPattern, { cwd: currentPath });
+
+    if (find.length) return find.map((file) => path.join(currentPath, file));
+
+    currentPath = path.dirname(currentPath);
+  }
+
+  return null;
+}
+
+export function findInDir(dir: string, globPattern: string) {
+  return glob
+    .sync(globPattern, { cwd: dir })
+    .map((file) => path.join(dir, file));
+}
+
+export function ifExists(path: string) {
+  return existsSync(path) ? path : null;
+}
+
+export function metaDirFile(metaUrl: string) {
+  const __filename = metaUrl.replace('file://', '');
+  const __dirname = path.dirname(__filename);
+
+  return {
+    __filename,
+    __dirname,
+  };
+}

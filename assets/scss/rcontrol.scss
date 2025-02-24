@@ -1,0 +1,11 @@
+@use 'common';
+
+body {
+  background: #000;
+}
+
+.sketchpane {
+  position: static !important;
+  margin: 0 auto !important;
+  max-width: 500px !important;
+}

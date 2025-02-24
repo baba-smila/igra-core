@@ -12,9 +12,6 @@ dist=$package/dist
 src=$dist/core/src
 node_modules=$package/node_modules
 
-# Begin
-echo -e "${B}${C1}Packing IGRA..."
-
 # Pack main
 ../.sh/pack.sh core true
 
@@ -32,10 +29,7 @@ echo -e "${B}${C1}Packing IGRA..."
 ../.sh/pack.sh backend true
 
 # Move backend to core package root
-echo -ne "  ${C2}Moving backend to package..."
+echo -ne "[$name] ${C3}Copying backend...${X}"
 mv $packages/backend $package/backend && \
 echo -e " OK"
-
-# Done
-echo -e "${B}${C1}Done packing IGRA.${FN}"
 

@@ -1,4 +1,56 @@
 import $ from 'jquery';
+import { createCanvas as createNodeCanvas } from 'canvas';
+import { isServer } from '@core/internal/state.js';
+
+export type Canvas = HTMLCanvasElement;
+
+function createCanvasElement(width: number, height: number): Canvas {
+  if (isServer) return createNodeCanvas(width, height) as any;
+
+  return new OffscreenCanvas(width, height) as any;
+}
+
+export function createCanvas(
+  width: number,
+  height: number,
+  willReadFrequently = false,
+): {
+  canvas: Canvas;
+  context: CanvasRenderingContext2D;
+} {
+  const canvas = createCanvasElement(width, height);
+  const context = canvas.getContext('2d', { willReadFrequently });
+
+  return {
+    canvas,
+    context,
+  };
+}
+
+export function createVideoElement(width: number, height: number) {
+  const element = document.createElement('video');
+
+  element.width = width;
+  element.height = height;
+
+  return element;
+}
+
+export async function tryThenOnBodyClick<T>(callback: () => Promise<T>) {
+  try {
+    return await callback();
+  } catch {
+    return await onBodyClick(callback);
+  }
+}
+
+export async function onBodyClick<T>(callback: () => T) {
+  return new Promise<T>((resolve) => {
+    $('body').one('click', () => {
+      resolve(callback());
+    });
+  });
+}
 
 export function onKeyUp(
   key: KeyboardKeys,
@@ -12,15 +64,6 @@ export function onKeyUp(
   $(document).on(namespace ? `keyup.${namespace}` : 'keyup', handler);
 
   return handler;
-}
-
-export function createVideoElement(width: number, height: number) {
-  const element = document.createElement('video');
-
-  element.width = width;
-  element.height = height;
-
-  return element;
 }
 
 export function documentReady() {

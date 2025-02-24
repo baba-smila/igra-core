@@ -1,0 +1,76 @@
+import { d } from '@core/defaults.js';
+import type { InlineConfig, SassPreprocessorOptions, UserConfig } from 'vite';
+export type { ConfigEnv, UserConfig } from 'vite';
+
+export type IgraConfig = {
+  root?: string;
+  main?: string;
+  sketchesDir?: string;
+  assetsDir?: string;
+  outDir?: string;
+  port?: number;
+  host?: string;
+  open?: boolean;
+  resolveTSPaths?: boolean;
+  backend?: {
+    port?: number;
+    host?: string;
+  };
+  viteOptions?: UserConfig;
+};
+
+export const IgraConfig: IgraConfig = {
+  sketchesDir: 'sketches',
+  port: 1337,
+  open: false,
+  resolveTSPaths: true,
+  assetsDir: 'assets',
+  backend: {
+    port: 13373,
+  },
+  viteOptions: {
+    root: './',
+    mode: 'development',
+    appType: 'mpa',
+    publicDir: false,
+    plugins: [],
+    build: {
+      outDir: 'dist',
+      emptyOutDir: true,
+      sourcemap: true,
+      chunkSizeWarningLimit: 5000,
+      assetsInlineLimit: 1,
+    },
+    resolve: {},
+    server: {
+      port: 1337,
+      open: false,
+      origin: '*', // Allow all connections
+    },
+    preview: {
+      port: 1337,
+      open: false,
+    },
+    css: {
+      preprocessorOptions: {
+        sass: {} as SassPreprocessorOptions,
+      },
+    },
+    optimizeDeps: {
+      include: ['**/*.scss'],
+      exclude: ['@mapbox'],
+    },
+    define: {
+      __VITE: true,
+    },
+  },
+};
+
+export type IgraInlineConfig = Omit<IgraConfig, 'viteOptions'> & {
+  viteOptions?: InlineConfig;
+};
+export const IgraInlineConfig: IgraInlineConfig = d(IgraConfig, {
+  viteOptions: {
+    configFile: false,
+  },
+});

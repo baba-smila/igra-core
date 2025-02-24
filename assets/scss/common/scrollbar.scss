@@ -1,0 +1,21 @@
+/* Scrollbar */
+* {
+  --sb-track-color: #232e33;
+  --sb-thumb-color: #525252;
+  --sb-size: 6px;
+}
+
+*::-webkit-scrollbar {
+  width: var(--sb-size);
+}
+
+*::-webkit-scrollbar-track {
+  background: var(--sb-track-color);
+  border-radius: 3px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--sb-thumb-color);
+  border-radius: 3px;
+}
+/* /Scrollbar */

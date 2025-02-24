@@ -1,0 +1,627 @@
+import { SocketClientBase } from '@core/internal/socket/index.js';
+import {
+  SketchSettings,
+  SketchSettingsChange,
+  Sketch,
+  Sketches,
+  SketchSettingsUpdate,
+  SketchPreset,
+  SketchPresets,
+  PaneOptionsBase,
+  PaneButtons,
+  SketchPaneOptions,
+} from '@core/types/entities/index.js';
+import { Pane } from 'tweakpane';
+import { autoBind } from './autoBind.js';
+import { IDisposable } from '@core/types/interfaces/index.js';
+import { Subject } from 'rxjs';
+import { mergeToOrigin, mergeToOriginWithArrays } from '@core/merge.js';
+import * as EssentialsPlugin from '@tweakpane/plugin-essentials';
+import { FpsGraphBladeApi } from '@tweakpane/plugin-essentials';
+import { InputBindingApi, ListInputBindingApi } from '@tweakpane/core';
+import _ from 'lodash';
+import { emptyListState } from './consts.js';
+import { PaneBindingMap, PaneList, PaneActions } from './types.js';
+import { SketchGatewayEvents } from '@core/internal/socket/contracts/Sketch.contract.js';
+import { throttle } from '@martinstark/throttle-ts';
+import { defaults } from '@core/defaults.js';
+
+// TODO: Separate Tweakpane UI logic from SketchPane logic - create abstraction
+export class SketchPane<TSettings extends SketchSettings = any>
+  extends SocketClientBase<SketchGatewayEvents<TSettings>>
+  implements IDisposable
+{
+  constructor(
+    options?: SketchPaneOptions<TSettings>,
+    public settings?: TSettings,
+    sketch?: Partial<Sketch<TSettings>>,
+  ) {
+    super('settings');
+
+    this.options = defaults(
+      options,
+      SketchPaneOptions,
+    ) as SketchPaneOptions<TSettings>;
+    this.settings = settings;
+
+    this.sketch.current = sketch as any;
+
+    this.isRemote = !settings;
+    this.isSketch = !!settings;
+  }
+
+  async dispose() {
+    super.dispose();
+    this.removeCurrentPane();
+  }
+
+  //#region Fields
+  // Flags
+  isRemote: boolean;
+  isSketch: boolean;
+
+  // Events
+  onSettingsChanged: Subject<SketchSettingsChange<TSettings>> = new Subject();
+  onSketchChanged: Subject<Sketch<TSettings>> = new Subject();
+  onReset: Subject<void> = new Subject();
+
+  // Common
+  id: number;
+  options: SketchPaneOptions<TSettings>;
+  preset: PaneList<SketchPreset<TSettings>> = {
+    all: {},
+    state: emptyListState,
+    emptyLabel: 'no existing presets',
+    selectLabel: 'select a preset',
+    itemLabel: (item) => item.name,
+  };
+  presetBindings: {
+    list?: ListInputBindingApi<string>;
+    title?: InputBindingApi;
+  } = {};
+
+  // UI
+  main: Pane;
+  panes: Pane[];
+  bindingMap: PaneBindingMap;
+  selectSketchPane: Pane;
+  fpsGraph: FpsGraphBladeApi;
+
+  // Remote
+  sketch: PaneList<Sketch<TSettings>> = {
+    all: {},
+    state: emptyListState,
+    emptyLabel: 'no sketches running',
+    selectLabel: 'select a sketch',
+    itemLabel: (item) =>
+      `${item.nickname} (${item.name})` || `${item.name} (${item.id})`,
+  };
+  sketchBindings: {
+    list?: ListInputBindingApi<string>;
+  } = {};
+  //#endregion
+
+  //#region Initialization
+  async init() {
+    this.id = _.random(10000000, 99999999);
+
+    await this.connect();
+
+    if (this.isSketch) await this.initSketch();
+    if (this.isRemote) await this.initRemote();
+
+    this.events();
+  }
+
+  events() {
+    // hotkeys('shift+p', (e) => {
+    //   e.preventDefault();
+    //   this.showPanes();
+    // });
+  }
+  //#endregion
+
+  //#region Sketch
+  // TODO: Don't wait for SketchPane to load for sketch to start
+  async initSketch() {
+    const options = _.cloneDeep(this.options);
+
+    this.on('execute', (action: string) => this.executeAction(action));
+
+    this.on('update', (update: SketchSettingsUpdate<TSettings>) =>
+      this.applySettingsUpdate(update),
+    );
+
+    try {
+      this.sketch.current = await this.emit('sketch', {
+        ...this.sketch.current,
+        name: this.settings.name,
+        settings: this.settings,
+        options: {
+          ...options,
+          buttons: this.emptyButtonCallbacks(options.buttons),
+        },
+      } as Sketch<TSettings>);
+
+      mergeToOrigin(this.settings, this.sketch.current.settings);
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  private emptyButtonCallbacks(buttons: PaneButtons): PaneButtons {
+    if (!buttons) return;
+
+    buttons = _.cloneDeep(buttons);
+
+    buttons.forEach((row) => {
+      for (let title in row) {
+        row[title] = null;
+      }
+    });
+
+    return buttons;
+  }
+
+  refresh() {
+    this.panes.forEach((pane) => pane.refresh());
+  }
+
+  reset() {
+    this.preset.state.inputValue = '';
+    this.preset.state.currentValue = null;
+
+    this.onReset.next();
+
+    this.refresh();
+  }
+
+  private applySettings(settings: TSettings, inBetween?: () => void) {
+    this.suspendChanges();
+
+    inBetween?.();
+
+    mergeToOrigin(this.settings, settings);
+
+    this.refresh();
+
+    this.sendUpdate();
+  }
+
+  //#endregion
+
+  //#region Remote
+  private async initRemote() {
+    await this.emit('remote'); // Subscribe as a remote (general)
+
+    this.on('fps', (time) => {
+      this.fpsGraph?.begin();
+      setTimeout(() => this.fpsGraph?.end(), time);
+    });
+
+    this.on('update', (update) => this.applySettingsUpdate(update));
+
+    await this.loadSketches();
+
+    this.createSelectSketchPane(!!this.sketch.state.one);
+
+    if (this.sketch.state.one) this.loadSketch(this.sketch.state.one);
+  }
+
+  private async loadSketches() {
+    this.on('sketches', (sketches) => {
+      this.setSketches(sketches);
+
+      if (this.sketch.state.empty) {
+        this.removeCurrentPane();
+        this.selectSketchPane.hidden = false;
+      }
+
+      if (this.sketch.state.one) this.loadSketch(this.sketch.state.one);
+    });
+
+    this.setSketches(await this.emit('sketches'));
+  }
+
+  private setSketches(sketches: Sketches<TSettings>) {
+    this.setList(this.sketch, sketches, this.sketchBindings.list);
+  }
+
+  private createSelectSketchPane(hidden: boolean) {
+    if (this.selectSketchPane) return;
+
+    this.selectSketchPane = new Pane();
+    this.selectSketchPane.hidden = hidden;
+    this.addPaneClasses(this.selectSketchPane, 'select');
+
+    this.createSelectSketchControl(this.selectSketchPane);
+  }
+
+  // TODO: Finish up sketch selection
+  private createSelectSketchControl(pane: Pane) {
+    this.sketchBindings.list = pane
+      .addBinding(this.sketch.state, 'currentValue', {
+        label: 'sketch',
+        options: this.sketch.state.options,
+        disabled: this.sketch.state.empty,
+      })
+      .on('change', (ev) => {
+        if (this._changesSuspended) return;
+
+        if (ev.value) this.loadSketch(this.sketch.all[ev.value]);
+      }) as ListInputBindingApi<string>;
+  }
+
+  private removeCurrentPane() {
+    this.panes?.forEach((pane) => pane.dispose());
+    this.panes = null;
+    this.presetBindings = {};
+  }
+
+  private async loadSketch(sketch: Sketch<TSettings>) {
+    this.selectSketchPane.hidden = true;
+
+    await this.emit('remote', sketch.id); // Subscribe as a remote (specific)
+
+    this.sketch.current = sketch;
+    this.settings = sketch.settings;
+    this.options = sketch.options;
+    this.options.buttons = this.buttonsEmitExecute(this.options.buttons);
+
+    await this.show();
+  }
+
+  private buttonsEmitExecute(buttons: PaneButtons) {
+    buttons?.forEach((row) => {
+      for (let title in row) {
+        row[title] = () => this.emit('execute', title);
+      }
+    });
+
+    return buttons;
+  }
+  //#endregion
+
+  //#region Common
+  applySettingsUpdate(update: SketchSettingsUpdate<TSettings>) {
+    if (update.paneId == this.id) return;
+
+    this.suspendChanges();
+
+    mergeToOrigin(this.settings, update.settings);
+
+    if (update.change) this.bindingMap[update.change.path].refresh();
+    else this.refresh();
+  }
+
+  private throttledSendUpdate = throttle(
+    (change) => this.sendUpdate(change),
+    30,
+  )[0];
+
+  async sendUpdate(change?: SketchSettingsChange<TSettings>) {
+    const update: SketchSettingsUpdate<TSettings> = {
+      id: this.sketch.current.id,
+      settings: this.settings,
+      isSketch: this.isSketch,
+      paneId: this.id,
+      change,
+    };
+
+    await this.emit('update', update);
+  }
+
+  private _beginFpsTime: number;
+  async fpsBegin() {
+    if (this.isSketch) this.fpsGraph?.begin();
+
+    this._beginFpsTime = performance.now();
+  }
+
+  async fpsEnd() {
+    if (this.isSketch) this.fpsGraph?.end();
+
+    await this.emit('fps', performance.now() - this._beginFpsTime);
+  }
+
+  async deletePreset() {
+    if (this.preset.current)
+      await this.emit('deletePreset', this.preset.current.name);
+  }
+
+  async savePreset(name: string) {
+    await this.emit('savePreset', {
+      name,
+      sketch: this.sketch.current.name,
+      settings: this.settings,
+    } as SketchPreset<TSettings>);
+  }
+
+  private _changesSuspended = false;
+  private _resumeChanges = _.debounce(
+    () => (this._changesSuspended = false),
+    1000,
+  );
+  private suspendChanges() {
+    this._changesSuspended = true;
+    this._resumeChanges();
+  }
+
+  private triggerChange(change: SketchSettingsChange<TSettings>) {
+    if (this.isSketch) this.onSettingsChanged.next(change);
+
+    if (!this._changesSuspended) this.throttledSendUpdate(change);
+  }
+
+  async show() {
+    if (this.panes) {
+      this.panes.forEach((pane) => (pane.hidden = false));
+      return;
+    }
+
+    await this.initPresets();
+
+    this.createPanes();
+  }
+
+  hide() {
+    this.panes.forEach((pane) => (pane.hidden = true));
+  }
+
+  private createPanes() {
+    if (this.panes) return;
+
+    this.createMainPane();
+
+    this.options.subPanes &&
+      Object.entries(this.options.subPanes).forEach(
+        ([name, options], index) => {
+          this.panes.push(this.createPane(options, index + 1, name)); // Main is 0
+        },
+      );
+  }
+
+  private createMainPane() {
+    this.main = new Pane();
+
+    this.createPane();
+    this.creatFpsGraph();
+
+    this.panes = [this.main];
+  }
+
+  private createPane(
+    options?: PaneOptionsBase,
+    index: number = 0,
+    subName?: string,
+  ) {
+    const isMain = index == 0;
+    const pane = isMain ? this.main : new Pane();
+    options = options || this.options;
+    pane.registerPlugin(EssentialsPlugin);
+
+    this.addPaneClasses(pane, index);
+    if (options.expanded) pane.element.parentElement.classList.add('expanded');
+
+    let exclude: string[];
+    if (isMain) {
+      this.createMainPaneButtons();
+
+      if (this.isRemote) this.createSelectSketchControl(this.main);
+
+      pane.addBlade({
+        view: 'separator',
+      });
+
+      exclude = this.options.subPanes
+        ? (Object.values(this.options.subPanes)
+            .map((p) => p.include)
+            .flat() as any)
+        : [];
+    }
+
+    this.createPaneButtons(pane, options);
+
+    this.bindingMap = autoBind(
+      pane,
+      this.settings,
+      this.options,
+      (change) => {
+        this.triggerChange(change);
+      },
+      exclude,
+      subName,
+    );
+
+    pane.addBlade({
+      view: 'separator',
+    });
+
+    if (isMain) {
+      this.createSketchControls();
+      pane.addBlade({
+        view: 'separator',
+      });
+    }
+
+    return pane;
+  }
+
+  private addPaneClasses(pane: Pane, id: string | number) {
+    pane.element.parentElement.classList.add(`sketchpane`);
+    pane.element.parentElement.classList.add(`pane-${id.toString()}`);
+  }
+
+  private createPaneButtons(pane: Pane, options: PaneOptionsBase) {
+    const { buttons } = options;
+
+    if (!buttons?.length) return;
+
+    const paneButtons = pane.addBlade({
+      view: 'buttongrid',
+      size: [buttons.length, buttons[0].length],
+      cells: (x, y) => ({
+        title: buttons.map((row) => Object.keys(row))[y][x],
+      }),
+    }) as EssentialsPlugin.ButtonGridApi;
+
+    const flatButtons = Object.fromEntries(
+      buttons.map((row) => Object.entries(row)).flat(),
+    );
+
+    paneButtons.on('click', (ev) => {
+      const title = ev.cell.title;
+
+      if (this.isSketch) flatButtons[title]();
+      else this.emit('execute', title);
+    });
+  }
+
+  private createMainPaneButtons() {
+    const buttons = this.main.addBlade({
+      view: 'buttongrid',
+      size: [3, 1],
+      cells: (x, y) => ({
+        title: [
+          [
+            PaneActions.restart,
+            PaneActions.reset,
+            this.isSketch ? PaneActions.close : PaneActions.refresh,
+          ],
+        ][y][x],
+      }),
+    }) as EssentialsPlugin.ButtonGridApi;
+
+    buttons.on('click', (ev) => {
+      this.executeAction(ev.cell.title);
+    });
+  }
+
+  private executeAction(action: string) {
+    switch (action) {
+      case PaneActions.restart:
+        if (this.isSketch) this.onSettingsChanged.next(null);
+        else this.emit('execute', PaneActions.restart);
+        break;
+      case PaneActions.reset:
+        if (this.isSketch) this.reset();
+        else this.emit('execute', PaneActions.reset);
+        break;
+      case PaneActions.refresh:
+        if (this.isSketch) location.reload();
+        else this.emit('execute', PaneActions.refresh);
+        break;
+      case PaneActions.close:
+        if (this.panes) this.hide();
+        break;
+    }
+  }
+
+  private creatFpsGraph() {
+    this.fpsGraph = this.main.addBlade({
+      view: 'fpsgraph',
+      rows: 3,
+    }) as any;
+  }
+
+  private createSketchControls() {
+    if (this.isSketch) {
+      this.main.addBinding(this.sketch.current, 'nickname').on('change', () => {
+        this.emit('updateSketch', this.sketch.current);
+        this.onSketchChanged.next(this.sketch.current);
+      });
+    }
+    this.createPresetControls();
+  }
+
+  private createPresetControls() {
+    this.presetBindings.title = this.main.addBinding(
+      this.preset.state,
+      'inputValue',
+      {
+        label: 'preset name',
+      },
+    ) as InputBindingApi;
+
+    this.presetBindings.list = this.main
+      .addBinding(this.preset.state, 'currentValue', {
+        label: 'load preset',
+        options: this.preset.state.options,
+        disabled: this.preset.state.empty,
+      })
+      .on('change', (ev) => {
+        if (this._changesSuspended) return;
+
+        this.preset.state.inputValue = ev.value;
+        this.preset.state.currentValue = null;
+
+        this.preset.current = this.preset.all[ev.value];
+        this.applyPreset(this.preset.current);
+      }) as ListInputBindingApi<string>;
+
+    const buttons = this.main.addBlade({
+      view: 'buttongrid',
+      size: [2, 1],
+      cells: (x, y) => ({
+        title: [['add', 'remove']][y][x],
+      }),
+      label: ' ',
+    }) as EssentialsPlugin.ButtonGridApi;
+
+    buttons.on('click', (ev) => {
+      if (ev.cell.title == 'add') this.savePreset(this.preset.state.inputValue);
+      else this.deletePreset();
+    });
+  }
+
+  private async initPresets() {
+    this.on('presets', (presets) => {
+      this.setPresets(presets);
+    });
+
+    this.setPresets(await this.emit('presets', this.sketch.current.name));
+  }
+
+  private setPresets(presets: SketchPresets<TSettings>) {
+    this.setList(this.preset, presets, this.presetBindings.list);
+  }
+
+  private applyPreset(preset: SketchPreset<TSettings>) {
+    this.applySettings(preset.settings);
+  }
+
+  private setList<T extends object>(
+    list: PaneList<T>,
+    loaded: { [key: string]: T },
+    listBinding?: ListInputBindingApi<string>,
+  ) {
+    list.all = loaded;
+
+    const entries = Object.entries(loaded);
+
+    const state = Object.assign(list.state, {
+      one: entries.length == 1 ? entries[0][1] : null,
+      empty: !entries.length,
+      length: entries.length,
+      value: !entries.length ? '' : list.state.currentValue,
+      options: !entries.length
+        ? [{ text: list.emptyLabel, value: '' }]
+        : [
+            { text: list.selectLabel, value: '' },
+            ...entries.map(([key, entry]) => ({
+              text: list.itemLabel(entry),
+              value: key,
+            })),
+          ],
+    });
+
+    if (listBinding) {
+      listBinding.disabled = state.empty;
+      listBinding.options = state.options;
+      listBinding.refresh();
+    }
+
+    Object.assign(list.state, state);
+  }
+  //#endregion
+}

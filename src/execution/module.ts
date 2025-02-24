@@ -1,0 +1,38 @@
+import { findClosest } from '../file.js';
+import { isWindows } from '../internal/state.js';
+
+export function addFileNodeModules(scriptPath: string, maxDepth = 5) {
+  const node_modules = findClosest(scriptPath, 'node_modules', maxDepth);
+
+  if (!node_modules.length)
+    throw new Error(`node_modules not found for ${scriptPath}`);
+
+  addDirToNodePath(node_modules[0]);
+}
+
+export async function addDirToNodePath(moduleDir: string) {
+  const separator = isWindows ? ';' : ':';
+
+  process.env.NODE_PATH =
+    moduleDir +
+    (process.env.NODE_PATH ? separator + process.env.NODE_PATH : '');
+
+  const { Module } = await importDefless('module');
+
+  Module._initPaths();
+}
+
+export function importDefless(id: string) {
+  return import(/* @vite-ignore */ id);
+}
+
+export async function importTS(file: string) {
+  const { register } = await import('ts-node');
+
+  register({
+    esm: true,
+    require: ['tsconfig-paths/register'],
+  });
+
+  return await import(/* @vite-ignore */ file);
+}
