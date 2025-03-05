@@ -1,4 +1,6 @@
-import { DefaultDimensions } from '@core/types/index.js';
+import { DEFAULT_DIMENSIONS_STR, DimensionsString } from '@core/types/index.js';
+import { ResourceInstance } from '../types/Resource.js';
+import { ResourceOptions } from '../types/ResourceOptions.js';
 import { d } from '@core/defaults.js';
 
 export type VideoResourceSource = 'camera' | 'file';
@@ -8,33 +10,36 @@ export type VideoResourceOptions = {
   enable?: boolean;
   source?: VideoResourceSource;
   device?: number;
+  resolution?: DimensionsString;
   file?: string;
-  sourceOptions?: VideoSourceOptions;
-};
-
-export type VideoSourceOptions = {
-  width?: number;
-  height?: number;
   fps?: number;
-  aspectRatio?: number;
-  backgroundBlur?: boolean;
   facingMode?: 'user' | 'environment' | 'left' | 'right';
-  resizeMode?: 'none' | 'crop-and-scale';
-};
-
-export const VideoSourceOptions: VideoSourceOptions = {
-  ...DefaultDimensions,
-  fps: 30,
-  aspectRatio: null,
-  backgroundBlur: false,
-  facingMode: 'user',
-  resizeMode: 'none',
+  // aspectRatio?: number;
+  // backgroundBlur?: boolean;
+  // resizeMode?: 'none' | 'crop-and-scale';
 };
 
 export const VideoResourceOptions: VideoResourceOptions = {
+  ...d(ResourceOptions),
   enable: true,
   source: 'camera',
   device: 0,
+  resolution: DEFAULT_DIMENSIONS_STR,
   file: '',
-  sourceOptions: d(VideoSourceOptions),
+  fps: 30,
+  facingMode: 'user',
+  // aspectRatio: null,
+  // backgroundBlur: false,
+  // resizeMode: 'none',
 };
+
+export type VideoInfo = {
+  width: number;
+  height: number;
+  fps: number;
+};
+
+export type VideoResourceInstance = ResourceInstance &
+  VideoInfo & {
+    element?: HTMLVideoElement;
+  };

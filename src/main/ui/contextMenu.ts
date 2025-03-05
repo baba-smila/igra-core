@@ -1,8 +1,6 @@
-import VanillaContextMenu from 'vanilla-context-menu';
-import { IgraContext } from '../types/IgraContext.js';
-import { IgraRuntime } from '../types/IgraRuntime.js';
+import { SketchRuntime } from '@core/types/sketch/runtime/SketchRuntime.js';
 
-export function createContextMenu({ pMapping: mapping }: IgraRuntime) {
+export function createContextMenu({ projection: mapping }: SketchRuntime) {
   // return new Menu({
   //   scope: document.querySelector('main'),
   //   transitionDuration: 0,

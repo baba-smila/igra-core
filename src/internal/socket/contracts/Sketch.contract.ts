@@ -5,7 +5,7 @@ import {
   SketchPresets,
   SketchSettings,
   SketchSettingsUpdate,
-} from '@core/types/entities/index.js';
+} from '@core/types/sketch/index.js';
 
 // CONSIDER: Separation to actions and events (emit, subscribe)
 export type SketchGatewayEvents<TSettings extends SketchSettings = any> = {

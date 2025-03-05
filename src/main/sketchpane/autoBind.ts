@@ -3,14 +3,14 @@ import { globalBindings } from './globalBindings.js';
 import { BindingApi, ContainerApi, MonitorBindingValue } from '@tweakpane/core';
 import '@core/extensions/index.js';
 import {
-  PaneBindingParams,
-  PaneBindings,
+  SketchPaneBindingParams,
+  SketchPaneBindings,
   SketchPaneOptions,
-  PaneObjectBindings,
+  SketchPaneObjectBindings,
   SketchSettings,
   SketchSettingsChange,
   SketchSettingsChangeCallback,
-} from '@core/types/entities/index.js';
+} from '@core/types/sketch/index.js';
 import { globalIgnore } from './globalIgnore.js';
 import jQuery from 'jquery';
 import { PaneBindingMap } from './types.js';
@@ -19,6 +19,8 @@ import '@core/extensions/index.js';
 import { matchFromArray } from '@core/regex.js';
 import { equationTextArea } from '@core/art/equations/index.js';
 // import '@core/jquery/highlight-within-textarea';
+
+const SYSTEM_TABS = ['canvas', 'resources', 'plugins', 'projection'];
 
 export function autoBind<TSettings extends SketchSettings>(
   pane: Pane,
@@ -31,7 +33,7 @@ export function autoBind<TSettings extends SketchSettings>(
   const include = options.subPanes?.[subPane]?.include;
   const ignore = [...globalIgnore, ...(options.ignore || [])];
 
-  let bindingConfig: PaneBindings = globalBindings;
+  let bindingConfig: SketchPaneBindings = globalBindings;
   if (options.bindings) {
     if (Array.isArray(options.bindings)) {
       options.bindings.forEach((b) => {
@@ -64,8 +66,8 @@ export function autoBind<TSettings extends SketchSettings>(
     let primitives: [string, any][];
     let objects: [string, any][];
     let firstObject = settings;
-    let currentBindings: PaneObjectBindings;
-    let parentBindings: PaneObjectBindings;
+    let currentBindings: SketchPaneObjectBindings;
+    let parentBindings: SketchPaneObjectBindings;
 
     do {
       const entries = Object.entries(filtered);
@@ -113,14 +115,16 @@ export function autoBind<TSettings extends SketchSettings>(
     });
   }
 
+  // TODO: System tabs
+
   function createObjectBindings(
     obj: any,
     filter: any,
     parent: ContainerApi,
-    bindingConfig: PaneObjectBindings,
-    root = false,
-    parentPath: string = '',
-    parentBindings?: PaneObjectBindings,
+    bindingConfig: SketchPaneObjectBindings,
+    root: boolean,
+    parentPath: string,
+    parentBindings: SketchPaneObjectBindings,
   ): PaneBindingMap {
     let bindingMap: { [path: string]: BindingApi } = {};
 
@@ -141,7 +145,7 @@ export function autoBind<TSettings extends SketchSettings>(
         bindingParams = {
           ...parentBindings,
           ...bindingParams,
-        } as PaneBindingParams;
+        } as SketchPaneBindingParams;
 
       bindingMap[parentPath + key] = addPrimitiveBinding(
         obj,
@@ -161,34 +165,8 @@ export function autoBind<TSettings extends SketchSettings>(
 
     // If root - use tabs if there are multiple root objects
     if (root && objects.length > 1) {
-      let tabs = createPaneTabs(pane, objects);
-
-      for (const [key, obj] of objects) {
-        const path = `${parentPath}${key}`;
-
-        const currentBindings = getBindings(
-          bindingConfig,
-          parentBindings,
-          path,
-        );
-        parentBindings = getParentBindings(currentBindings, parentBindings);
-
-        const tab = tabs.pages.find((page) => page.title == key);
-        const added = createObjectBindings(
-          obj,
-          filter[key],
-          tab,
-          bindingConfig,
-          false,
-          path + '.',
-          parentBindings,
-        );
-
-        // Remove tab if no bindings were added
-        if (!added) tabs.pages.splice(tabs.pages.indexOf(tab), 1);
-        // Add bindings to the bindings object otherwise
-        else Object.assign(bindingMap, added);
-      }
+      createTabBindings();
+      createTabBindings(true);
     }
     // Otherwise, recursively add folders
     else {
@@ -228,12 +206,49 @@ export function autoBind<TSettings extends SketchSettings>(
     }
 
     return Object.entries(bindingMap).length ? bindingMap : null;
+
+    function createTabBindings(systemTabs = false) {
+      const filtered = systemTabs
+        ? objects
+            .filter(([key]) => SYSTEM_TABS.includes(key))
+            .sort(([a], [b]) => SYSTEM_TABS.indexOf(a) - SYSTEM_TABS.indexOf(b))
+        : objects.filter(([key]) => !SYSTEM_TABS.includes(key));
+
+      let tabs = createPaneTabs(pane, filtered);
+
+      for (const [key, obj] of filtered) {
+        const path = `${parentPath}${key}`;
+
+        const currentBindings = getBindings(
+          bindingConfig,
+          parentBindings,
+          path,
+        );
+        parentBindings = getParentBindings(currentBindings, parentBindings);
+
+        const tab = tabs.pages.find((page) => page.title == key);
+        const added = createObjectBindings(
+          obj,
+          filter[key],
+          tab,
+          bindingConfig,
+          false,
+          path + '.',
+          parentBindings,
+        );
+
+        // Remove tab if no bindings were added
+        if (!added) tabs.pages.splice(tabs.pages.indexOf(tab), 1);
+        // Add bindings to the bindings object otherwise
+        else Object.assign(bindingMap, added);
+      }
+    }
   }
 
   function getParentBindings(
-    bindings: PaneObjectBindings,
-    parentBindings: PaneObjectBindings,
-  ): PaneObjectBindings {
+    bindings: SketchPaneObjectBindings,
+    parentBindings: SketchPaneObjectBindings,
+  ): SketchPaneObjectBindings {
     return {
       ...(parentBindings || {}),
       ...(bindings?.inherit ? bindings : {}),
@@ -241,12 +256,12 @@ export function autoBind<TSettings extends SketchSettings>(
   }
 
   function getBindings(
-    bindingConfig: PaneObjectBindings,
-    parentBindings: PaneObjectBindings,
+    bindingConfig: SketchPaneObjectBindings,
+    parentBindings: SketchPaneObjectBindings,
     propPath: string,
   ) {
     const predicate = matchFromArray(propPath, 'end');
-    let match: [string, PaneObjectBindings] = Object.entries(
+    let match: [string, SketchPaneObjectBindings] = Object.entries(
       bindingConfig,
     ).find(predicate) as any;
 
@@ -262,7 +277,7 @@ export function autoBind<TSettings extends SketchSettings>(
     value: any,
     path: string,
     parent: ContainerApi,
-    bindingParams: PaneBindingParams,
+    bindingParams: SketchPaneBindingParams,
   ) {
     const textarea = bindingParams?.textarea;
 

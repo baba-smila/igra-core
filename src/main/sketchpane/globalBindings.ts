@@ -1,10 +1,10 @@
 import { Shapes } from '@core/art/shape.js';
 import { CompositeOperation } from '@core/art/composition.js';
-import { PaneBindings } from '@core/types/entities/index.js';
+import { SketchPaneBindings } from '@core/types/sketch/index.js';
 import { keyObject } from '@core/object.js';
 import '@core/extensions/index.js';
 
-export const globalBindings: PaneBindings = {
+export const globalBindings: SketchPaneBindings = {
   '^name': {
     disabled: true,
   },

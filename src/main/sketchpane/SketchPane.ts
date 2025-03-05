@@ -7,15 +7,15 @@ import {
   SketchSettingsUpdate,
   SketchPreset,
   SketchPresets,
-  PaneOptionsBase,
-  PaneButtons,
+  SketchPaneOptionsBase,
+  SketchPaneButtons,
   SketchPaneOptions,
-} from '@core/types/entities/index.js';
+} from '@core/types/sketch/index.js';
 import { Pane } from 'tweakpane';
 import { autoBind } from './autoBind.js';
-import { IDisposable } from '@core/types/interfaces/index.js';
+import { Disposable } from '@core/types/index.js';
 import { Subject } from 'rxjs';
-import { mergeToOrigin, mergeToOriginWithArrays } from '@core/merge.js';
+import { mergeToOrigin } from '@core/merge.js';
 import * as EssentialsPlugin from '@tweakpane/plugin-essentials';
 import { FpsGraphBladeApi } from '@tweakpane/plugin-essentials';
 import { InputBindingApi, ListInputBindingApi } from '@tweakpane/core';
@@ -23,13 +23,13 @@ import _ from 'lodash';
 import { emptyListState } from './consts.js';
 import { PaneBindingMap, PaneList, PaneActions } from './types.js';
 import { SketchGatewayEvents } from '@core/internal/socket/contracts/Sketch.contract.js';
-import { throttle } from '@martinstark/throttle-ts';
 import { defaults } from '@core/defaults.js';
+import { debounce } from 'ts-debounce';
 
 // TODO: Separate Tweakpane UI logic from SketchPane logic - create abstraction
 export class SketchPane<TSettings extends SketchSettings = any>
   extends SocketClientBase<SketchGatewayEvents<TSettings>>
-  implements IDisposable
+  implements Disposable
 {
   constructor(
     options?: SketchPaneOptions<TSettings>,
@@ -61,6 +61,14 @@ export class SketchPane<TSettings extends SketchSettings = any>
   isSketch: boolean;
 
   // Events
+  private onSettingsChangedDebounced = debounce(
+    (change: SketchSettingsChange<TSettings>) =>
+      this.onSettingsChanged.next(change),
+    50,
+    {
+      maxWait: 150,
+    },
+  );
   onSettingsChanged: Subject<SketchSettingsChange<TSettings>> = new Subject();
   onSketchChanged: Subject<Sketch<TSettings>> = new Subject();
   onReset: Subject<void> = new Subject();
@@ -149,7 +157,7 @@ export class SketchPane<TSettings extends SketchSettings = any>
     }
   }
 
-  private emptyButtonCallbacks(buttons: PaneButtons): PaneButtons {
+  private emptyButtonCallbacks(buttons: SketchPaneButtons): SketchPaneButtons {
     if (!buttons) return;
 
     buttons = _.cloneDeep(buttons);
@@ -271,7 +279,7 @@ export class SketchPane<TSettings extends SketchSettings = any>
     await this.show();
   }
 
-  private buttonsEmitExecute(buttons: PaneButtons) {
+  private buttonsEmitExecute(buttons: SketchPaneButtons) {
     buttons?.forEach((row) => {
       for (let title in row) {
         row[title] = () => this.emit('execute', title);
@@ -294,9 +302,12 @@ export class SketchPane<TSettings extends SketchSettings = any>
     else this.refresh();
   }
 
-  private throttledSendUpdate = throttle(
+  private sendUpdateDebounced = debounce(
     (change) => this.sendUpdate(change),
-    30,
+    50,
+    {
+      maxWait: 150,
+    },
   )[0];
 
   async sendUpdate(change?: SketchSettingsChange<TSettings>) {
@@ -348,9 +359,9 @@ export class SketchPane<TSettings extends SketchSettings = any>
   }
 
   private triggerChange(change: SketchSettingsChange<TSettings>) {
-    if (this.isSketch) this.onSettingsChanged.next(change);
+    if (this.isSketch) this.onSettingsChangedDebounced(change);
 
-    if (!this._changesSuspended) this.throttledSendUpdate(change);
+    if (!this._changesSuspended) this.sendUpdateDebounced(change);
   }
 
   async show() {
@@ -391,7 +402,7 @@ export class SketchPane<TSettings extends SketchSettings = any>
   }
 
   private createPane(
-    options?: PaneOptionsBase,
+    options?: SketchPaneOptionsBase,
     index: number = 0,
     subName?: string,
   ) {
@@ -452,7 +463,7 @@ export class SketchPane<TSettings extends SketchSettings = any>
     pane.element.parentElement.classList.add(`pane-${id.toString()}`);
   }
 
-  private createPaneButtons(pane: Pane, options: PaneOptionsBase) {
+  private createPaneButtons(pane: Pane, options: SketchPaneOptionsBase) {
     const { buttons } = options;
 
     if (!buttons?.length) return;

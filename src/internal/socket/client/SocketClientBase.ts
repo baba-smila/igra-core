@@ -1,10 +1,10 @@
 import { Path, PathType } from '@core/types/utils.js';
 import { Socket } from 'socket.io-client';
 import { emit, openSocket } from './client.js';
-import { IDisposable } from '@core/types/interfaces/index.js';
+import { Disposable } from '@core/types/index.js';
 
 export abstract class SocketClientBase<TEvents extends object>
-  implements IDisposable
+  implements Disposable
 {
   constructor(namespace: string) {
     this.namespace = namespace;

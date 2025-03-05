@@ -1,5 +1,6 @@
+import { Sketch } from '@core/types/sketch/Sketch.js';
+import { SketchSettings } from '@core/types/sketch/SketchSettings.js';
 import _ from 'lodash';
-import { Sketch, SketchSettings } from '../types/index.js';
 
 const KEYS = {
   settings: 'settings',
@@ -52,11 +53,11 @@ export class SessionStore<TSettings extends SketchSettings> {
     this.set(KEYS.settings, value);
   }
 
-  get originSettings(): TSettings {
+  get originalSettings(): TSettings {
     return this.get<TSettings>(KEYS.originalSettings);
   }
 
-  set originSettings(value: TSettings) {
+  set originalSettings(value: TSettings) {
     this.set(KEYS.originalSettings, value);
   }
 

@@ -1,2 +1,2 @@
 export * from './types.js';
-export * from './createAudioResource.js';
+export * from './AudioResource.js';

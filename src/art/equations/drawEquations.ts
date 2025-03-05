@@ -1,6 +1,6 @@
 import { DrawingContext } from '@core/types/DrawingContext.js';
 import { EquationsResults, EquationString } from './types.js';
-import { Angle } from '@core/types/classes/index.js';
+import { Angle } from '@core/classes/index.js';
 import { RGBA } from '@core/art/style/color/index.js';
 
 export type DrawEquations = {

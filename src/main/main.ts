@@ -1,45 +1,45 @@
 import $ from 'jquery';
 import canvasSketch from 'canvas-sketch';
-import { mergeToOrigin, mergeToOriginWithArrays } from '@core/merge.js';
+import { mergeToOrigin } from '@core/merge.js';
 import {
-  PaneBindings,
+  SketchPaneBindings,
   SketchSettings,
   SketchSettingsChange,
-} from '@core/types/entities/index.js';
-import { ProjectionMapping } from './pMapping/index.js';
+} from '@core/types/sketch/index.js';
+import { ProjectionMapping } from './projection/index.js';
 import { hideMessageBar, showMessageBar } from './ui/messagebar.js';
 import { SketchPane } from './sketchpane/index.js';
 import {
-  IgraPlugin,
-  IgraPluginCtors,
-  IgraPluginOptions,
-  IgraPluginsOptions,
-} from '../plugins/index.js';
+  Plugin,
+  PluginCtors,
+  PluginOptions,
+  PluginsFromCtors,
+} from '../internal/plugins/index.js';
 import { mapObject } from '@core/object.js';
 import { defaults } from '@core/defaults.js';
 import { arrayOrObject, defaultTrue } from '@core/misc.js';
 import { CanvasSketchSettings } from 'canvas-sketch-types/canvas-sketch/lib/core/SketchManager.js';
-import { documentReady } from '@core/dom.js';
+import { documentReady, tryThenOnBodyClick } from '@core/dom.js';
 import { DrawingContext } from '@core/types/DrawingContext.js';
 import { IgraDefaults } from './defaults.js';
 import { WebGLRenderer } from 'three';
 import _p5 from 'p5';
-import { IgraContext } from './types/IgraContext.js';
-import { IgraOptions } from './types/IgraOptions.js';
-import { IgraRuntime } from './types/IgraRuntime.js';
-import { CSProps } from './types/IgraProps.js';
 import {
+  CSProps,
+  MainSketchInit,
+  SketchContext,
   SketchLife,
   SketchLifeObject,
-  MainSketchInit,
+  SketchOptions,
   SketchRender,
-} from './types/IgraLife.js';
+  SketchRuntime,
+} from '@core/types/sketch/runtime/index.js';
 import { Ctor } from '@core/types/Ctor.js';
 import { banner } from '@core/internal/banner.js';
 import { matchFromArray } from '@core/regex.js';
-import { SessionStore } from '@core/main/SessionStore.js';
 import _ from 'lodash';
-import { IgraResourceCtors } from '@core/resources/types/Resource.js';
+import { Resource, ResourceCtors } from '@core/resources/types/Resource.js';
+import { ResourceOptions } from '@core/resources/types/ResourceOptions.js';
 // import { enableWebGLCanvas } from '@core/gl2d';
 
 // TODO: Composition layering - create a layering system for sketches - with an option to import and export igra runtimes as layers
@@ -49,25 +49,40 @@ import { IgraResourceCtors } from '@core/resources/types/Resource.js';
 // TODO: Resources - create global resources for sketches - provided in options
 
 export async function igra<
-  TSettings extends SketchSettings<TPlugins>, // Settings object
-  TPlugins extends IgraPluginCtors = any, // Plugins object - settings and apis will be inferred from this
-  TResources extends IgraResourceCtors = any,
+  TSettings extends SketchSettings<PluginsFromCtors<TPlugins>>, // Settings object
+  TPlugins extends PluginCtors = any, // Plugins object - settings and apis will be inferred from this
+  TResources extends ResourceCtors = any,
+  // TLibs extends LibCtors = any
   TP5 extends object = any,
   TWebGLRenderer extends WebGLRenderer = any,
 >(
   settings: TSettings, // Settings object
-  life: SketchLife<TSettings, TPlugins, TP5, TWebGLRenderer>, // Life cycle functions
-  options?: IgraOptions<TSettings, TPlugins, TResources, TP5, TWebGLRenderer>,
-): Promise<IgraContext<TSettings, TPlugins, TP5, TWebGLRenderer>> {
+  life: SketchLife<TSettings, TPlugins, TResources, TP5, TWebGLRenderer>, // Life cycle functions
+  options?: SketchOptions<TSettings, TPlugins, TResources, TP5, TWebGLRenderer>,
+): Promise<
+  SketchContext<TSettings, TPlugins, TResources, TP5, TWebGLRenderer>
+> {
   await banner(true);
 
   options = options ?? {};
-  defaults(options, IgraOptions);
+  defaults(options, SketchOptions);
   defaults(settings, SketchSettings);
 
-  let mainInit: MainSketchInit<TSettings, TPlugins, TP5, TWebGLRenderer>;
-  let sketchLife: SketchLifeObject<TSettings, TPlugins, TP5, TWebGLRenderer>;
-  const { p5, three, plugins, pane, bindings } = options;
+  let mainInit: MainSketchInit<
+    TSettings,
+    TPlugins,
+    TResources,
+    TP5,
+    TWebGLRenderer
+  >;
+  let sketchLife: SketchLifeObject<
+    TSettings,
+    TPlugins,
+    TResources,
+    TP5,
+    TWebGLRenderer
+  >;
+  const { p5, three, plugins, resources, pane, bindings } = options;
 
   //#region State break
   function didStateBreak(change: SketchSettingsChange<TSettings>) {
@@ -77,67 +92,134 @@ export async function igra<
     return (
       breaking.some(predicate) ||
       change.affects('canvas' as any) ||
-      didPluginsStateBreak(change)
+      change.affects('plugins' as any) ||
+      change.affects('projection' as any) ||
+      change.affects('resources' as any)
     );
   }
 
-  function didPluginsStateBreak(change: SketchSettingsChange<TSettings>) {
-    const { instances } = context.plugin;
-
-    for (const name in instances) {
-      // If no change or the change affects the plugin - create the API
-      if (change.affects(name as any)) return true;
-    }
-  }
   //#endregion
 
   //#region Create context
   if (!settings.name)
-    throw new Error("The name property is required in the sketch's settings");
+    throw new Error("The name property is required in the sketch's settings object (unique to each sketch).");
 
-  const context: IgraContext<TSettings, TPlugins, TP5, TWebGLRenderer> = {
-    settings,
-    session: new SessionStore(settings.name),
-    props: {} as any,
-    plugin: {
-      apis: {},
-      instances: {},
-    },
-  };
+  // Context object
+  const context: SketchContext<
+    TSettings,
+    TPlugins,
+    TResources,
+    TP5,
+    TWebGLRenderer
+  > = new SketchContext(settings);
 
-  const runtime: IgraRuntime<TSettings> = {};
+  // Runtime object
+  const runtime: SketchRuntime<TSettings> = {};
 
   // Assign the context to the global window object
   const IGRA = (window['IGRA'] = { context, runtime });
   //#endregion
 
-  //#region Plugins
-  if (plugins) {
-    const pluginOptions = settings as IgraPluginsOptions<TPlugins>;
+  //#region Resources
+  if (resources) {
+    settings.resources ??= {};
 
-    // Instantiate plugins
-    for (const key in plugins) {
-      const ctor = plugins[key] as Ctor<IgraPlugin>;
-      const plugin = (context.plugin.instances[key] = new ctor());
+    // Instantiate resource factories
+    for (const name in resources) {
+      const ctor = resources[name] as Ctor<Resource>;
+      const resource = (context.resources.factories[name] = new ctor());
+
+      resource.name = name;
 
       // Assign the defaults
-      if (!pluginOptions[key]) pluginOptions[key] = {} as any;
-      defaults(pluginOptions[key], plugin.defaults);
+      if (!settings.resources[name]) settings.resources[name] = {} as any;
+      defaults(settings.resources[name], resource.defaults);
 
-      if (plugin.loadBindings) await plugin.loadBindings();
+      if (resource.loadBindings) await resource.loadBindings(context);
+    }
+  }
+
+  function prepareResourcesBindings() {
+    if (!resources) return [];
+
+    let resourceBindings: SketchPaneBindings[] = [];
+
+    for (const [name, instance] of Object.entries(
+      context.resources.factories,
+    )) {
+      if (instance.bindings)
+        resourceBindings.push(
+          mapObject(instance.bindings, (key, value) => [
+            `resources.${name}.${key}`,
+            value,
+          ]), // Add the plugin prefix to the path
+        );
+    }
+
+    return resourceBindings;
+  }
+
+  async function createResourceInstances(
+    change: SketchSettingsChange<TSettings>,
+  ) {
+    const { instances, factories } = context.resources;
+
+    for (const name in factories) {
+      const factory = factories[name];
+      let options = settings.resources[name] as ResourceOptions;
+
+      // If no change or the change affects the plugin - create the API
+      // TODO: Check if resource changes work
+      if (change.affects(`resources.${name}` as any)) {
+        const instance = instances[name];
+
+        // Dispose the previous API if it exists
+        if (instance) {
+          await instance.dispose();
+          delete instances[name];
+        }
+
+        if (!defaultTrue(options.enable)) continue;
+
+        // Create the new instance - any data copying should be done inside the plugin
+        await tryThenOnBodyClick(async () => {
+          instances[name] = await factory.createInstance(options);
+          instances[name].name = name;
+        });
+      }
+    }
+
+    return instances;
+  }
+  //#endregion
+
+  //#region Plugins
+  if (plugins) {
+    settings.plugins ??= {};
+
+    // Instantiate plugins
+    for (const name in plugins) {
+      const ctor = plugins[name] as Ctor<Plugin>;
+      const plugin = (context.plugins.instances[name] = new ctor());
+
+      // Assign the defaults
+      if (!settings.plugins[name]) settings.plugins[name] = {} as any;
+      defaults(settings.plugins[name], plugin.defaults);
+
+      if (plugin.loadBindings) await plugin.loadBindings(context);
     }
   }
 
   function preparePluginBindings() {
     if (!plugins) return [];
 
-    let pluginBindings: PaneBindings[] = [];
+    let pluginBindings: SketchPaneBindings[] = [];
 
-    for (const [name, instance] of Object.entries(context.plugin.instances)) {
+    for (const [name, instance] of Object.entries(context.plugins.instances)) {
       if (instance.bindings)
         pluginBindings.push(
           mapObject(instance.bindings, (key, value) => [
-            `${name}.${key}`,
+            `plugins.${name}.${key}`,
             value,
           ]), // Add the plugin prefix to the path
         );
@@ -147,14 +229,18 @@ export async function igra<
   }
 
   async function createPluginApis(change: SketchSettingsChange<TSettings>) {
-    const { instances, apis } = context.plugin;
+    const { instances, apis } = context.plugins;
 
     for (const name in instances) {
       const instance = instances[name];
-      let options = settings[name] as IgraPluginOptions;
+      let options = settings.plugins[name] as PluginOptions;
 
       // If no change or the change affects the plugin - create the API
-      if (change.affects(name as any)) {
+      // TODO: Check if resource change triggers the plugin change
+      if (
+        change.affects(`plugins.${name}` as any) ||
+        change.affects(`resources.${options.resource}` as any)
+      ) {
         const api = apis[name];
 
         // Dispose the previous API if it exists
@@ -180,7 +266,7 @@ export async function igra<
   //#region Message bars
   function messageBars() {
     // Projection mapping message bars
-    if (runtime.pMapping.options.enable && !runtime.pMapping.anySurfaces)
+    if (runtime.projection.options.enable && !runtime.projection.anySurfaces)
       showMessageBar(
         'no-surfaces',
         'No mapping surfaces - add surface or cancel mapping',
@@ -189,16 +275,6 @@ export async function igra<
     else hideMessageBar('no-surfaces');
   }
   //#endregion
-  //#endregion
-
-  //#region Projection mapping
-  runtime.pMapping = new ProjectionMapping(settings.pMapping);
-
-  // Subscribe to the mapping changes
-  runtime.pMapping.onChanged.subscribe(() => {
-    context.session.settings = settings;
-    startOrStateBroke(false);
-  });
   //#endregion
 
   //#region Mouse actions
@@ -220,10 +296,14 @@ export async function igra<
   // });
   //#endregion
 
+  //#region Projection mapping
+  runtime.projection = new ProjectionMapping(settings.projection);
+  //#endregion
+
   //#region Start the system - or state broke
   // Initialize the system - run at the beginning and whenever the state breaks (settings change defined by 'breaking' option)
   async function startOrStateBroke(
-    createPlugins: boolean = true,
+    createExtensions: boolean = true,
     change: SketchSettingsChange<TSettings> = new SketchSettingsChange(),
   ) {
     $('.loader').hide();
@@ -232,32 +312,33 @@ export async function igra<
     // ORDER OF EXECUTION IS IMPORTANT
     // -----------------------------------
 
-    // Create plugins according to changes - or all of them at the beginning
-    if (createPlugins) {
+    // Create extensions according to changes - or all of them at the beginning
+    if (createExtensions) {
+      // Create resource instances
+      context.props.resources = (await createResourceInstances(change)) as any;
+
+      // Create plugin APIs
       const apis = await createPluginApis(change);
 
-      for (const name in context.plugin.instances) {
-        delete context.props[name];
-      }
+      // Dispose the previous APIs if they exist
+      for (const name in context.plugins.instances) delete context.props[name];
 
-      // Update the props object with the new or existing APIs
+      // Update the props object with the final APIs
       mergeToOrigin(context.props, apis as any);
     }
 
-    await runCanvasSketch(async () => {
-      await initializeLife(change);
-    });
+    await initCanvasSketch();
 
     //#region UI Related + Projection Mapping
     // Message bars
     messageBars();
 
     // If the mapping settings have changed, refresh the mapping
-    if (change.affects('mapping' as any)) runtime.pMapping.refresh();
+    if (change.affects('mapping' as any)) runtime.projection.refresh();
 
     // Context menu
     // if (runtime.contextMenu) runtime.contextMenu.off(); // Remove old one
-    // if (runtime.pMapping.options.enable)
+    // if (runtime.projection.options.enable)
     //   runtime.contextMenu = createContextMenu(context); // Create new one
     //#endregion
   }
@@ -266,11 +347,15 @@ export async function igra<
   //#region Determine sketch life cycle object depending on the arguments - and initialize
   // We must initialize as well in order to automatically detect what was provided as life
   let _firstInit = true;
-  async function initializeLife(change: SketchSettingsChange<TSettings>) {
+  async function initializeLife() {
     if (typeof life == 'object') sketchLife = life;
     else mainInit = life;
     const init = sketchLife?.init || mainInit;
-    const result = await init({ ...context.props, first: _firstInit, change });
+    const result = await init({
+      ...context.props,
+      first: _firstInit,
+      resources: context.resources.instances as any,
+    });
     _firstInit = false;
 
     if (typeof result == 'function') {
@@ -343,14 +428,17 @@ export async function igra<
 
   //#region Apply canvas-sketch props
   function updateContextProps(csProps: CSProps<TP5>) {
-    Object.assign(context.props, csProps, { settings });
+    Object.assign(context.props, csProps, {
+      settings,
+      context: context.drawing,
+    });
   }
   //#endregion
 
   //#region Create Drawing Context
   function createDrawingContext(csProps: CSProps<TP5>) {
     const { context: setting } = settings.canvas.render;
-    const dContext: DrawingContext<TP5, TWebGLRenderer> = (context.dContext = {
+    const dContext: DrawingContext<TP5, TWebGLRenderer> = (context.drawing = {
       p: csProps.p5,
       d2: setting != 'webgl' ? (csProps.context as any) : undefined,
       // CONSIDER: gl2d context
@@ -368,6 +456,7 @@ export async function igra<
     });
 
     if (dContext.three) dContext.three.setSize(csProps.width, csProps.height);
+
     return dContext;
   }
   //#endregion
@@ -379,7 +468,7 @@ export async function igra<
       runtime.sketchManager.unmount();
       runtime.sketchManager.destroy();
 
-      if (context.dContext?.three) context.dContext.three.dispose();
+      if (context.drawing?.three) context.drawing.three.dispose();
       if (sketchLife?.clean) sketchLife.clean(context.props);
     }
   }
@@ -387,23 +476,29 @@ export async function igra<
 
   //#region Create render function
   function createRenderFunction() {
-    let render: SketchRender<TSettings, TPlugins, TP5, TWebGLRenderer>;
-    if (settings.pMapping?.enable) {
+    let render: SketchRender<
+      TSettings,
+      TPlugins,
+      TResources,
+      TP5,
+      TWebGLRenderer
+    >;
+    if (settings.projection?.enable) {
       render = ({ d2, width, height }) => {
         d2.clearRect(0, 0, width, height);
 
-        if (settings.pMapping?.multi) {
+        if (settings.projection?.multi) {
           // Multi display projection mapping
           // Call the render function with a multi display projection mapping callback
           sketchLife.render({
             ...context.props,
             multiMapping: (...displays) =>
-              runtime.pMapping.render(context.dContext, ...displays),
+              runtime.projection.render(context.drawing, ...displays),
           });
         } else {
           // Single display projection mapping
-          if (runtime.pMapping.anySurfaces)
-            runtime.pMapping.render(context.dContext, (dContext) => {
+          if (runtime.projection.anySurfaces)
+            runtime.projection.render(context.drawing, (dContext) => {
               sketchLife.render({ ...context.props, context: dContext });
             });
         }
@@ -414,7 +509,7 @@ export async function igra<
   //#endregion
 
   //#region RUN CANVAS-SKETCH
-  async function runCanvasSketch(init: () => Promise<void>) {
+  async function initCanvasSketch() {
     // Clean up previous sketch
     disposePreviousSketch();
 
@@ -432,18 +527,18 @@ export async function igra<
         Object.assign(context.props, {
           ...firstProps, // First canvas-sketch props
           settings, // Settings object
-          dContext, // Drawing context
+          context: dContext, // Drawing context
           ...dContext, // Deconstruct drawing context as well
         });
 
         // Initialize projection mapping
-        runtime.pMapping.init(dContext);
+        runtime.projection.init(dContext);
 
         // Preload resources if provided (call for sketchLife.preload)
         await preload();
 
         // Initialize the sketch (call for sketchLife.init)
-        await init();
+        await initializeLife();
 
         // Create render function
         // Either a simple render or a projection mapped render will be returned
@@ -491,28 +586,31 @@ export async function igra<
   await startOrStateBroke();
 
   //#region Session settings
-  // TODO: Finish nickname implementation
+  // TODO: Merge sketch and its settings as a global object
   const storedSettings = context.session.settings;
-  const originSettings = context.session.originSettings;
-  const loyalToOrigin = !!originSettings && _.isEqual(settings, originSettings);
+  // Origin settings = the settings provided by the user in their code
+  const originalSettings = context.session.originalSettings;
+  // Check if the settings are loyal to the original settings
+  const loyalToOrigin = !!originalSettings && _.isEqual(settings, originalSettings);
 
   if (loyalToOrigin) {
     if (storedSettings) mergeToOrigin(settings, storedSettings);
   } else {
-    context.session.originSettings = settings;
+    context.session.originalSettings = settings;
     context.session.settings = settings;
   }
   //#endregion
 
   //#region Sketch pane
   // Create the sketch pane
-  const paneBindings: PaneBindings[] = arrayOrObject(
+  const paneBindings: SketchPaneBindings[] = arrayOrObject(
     bindings ?? pane?.bindings,
   );
   runtime.pane = new SketchPane(
     {
       ...pane,
       bindings: [
+        ...prepareResourcesBindings(),
         ...preparePluginBindings(),
         ...paneBindings,
         IgraDefaults.bindings ?? {},
@@ -528,18 +626,28 @@ export async function igra<
   });
 
   runtime.pane.onReset.subscribe(() => {
-    mergeToOrigin(settings, context.session.originSettings);
+    mergeToOrigin(settings, context.session.originalSettings);
   });
 
-  // Subscribe to the pane changesk
+  // Subscribe to the pane's settings change (every change to the settings object will be reflected in the pane)
   runtime.pane.onSettingsChanged.subscribe((change) => {
     context.session.settings = settings;
     if (didStateBreak(change)) startOrStateBroke(true, change);
   });
 
+  // Initialize the pane
   await runtime.pane.init();
 
+  // Show the pane
   runtime.pane.show();
+  //#endregion
+
+  //#region Projection mapping
+  // Subscribe to the mapping changes
+  runtime.projection.onChanged.subscribe(() => {
+    context.session.settings = settings;
+    startOrStateBroke(false);
+  });
   //#endregion
 
   // TODO: Resolve events implementation
@@ -581,7 +689,7 @@ export async function igra<
 //   }
 
 //   function prepareDBProps(
-//     props: Props<TSettings, TPlugins, TP5, TWebGLRenderer>,
+//     props: Props<TSettings, TPlugins, TResources, TP5, TWebGLRenderer>,
 //   ) {
 //     return {
 //       ...props,

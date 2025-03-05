@@ -1,46 +1,45 @@
-import { Ctor, IDisposable } from '@core/types/index.js';
+import { Ctor, Disposable } from '@core/types/index.js';
+import { ResourceOptions } from './ResourceOptions.js';
+import { Extension } from '@core/types/Extension.js';
 
-export type IgraResources = {
+export type ResourceInstance = Disposable & {
+  type: string;
+  name: string;
+};
+
+export type Resources = {
   [name: string]: Resource;
 };
 
 export type Resource<
-  TResourceConsume extends ResourceConsume = any,
+  TResourceInstance extends ResourceInstance = any,
   TOptions extends ResourceOptions = any,
-> = {
-  readonly options: TOptions;
+> = Extension<TOptions> & {
+  type: string;
+  name: string;
 
-  consume(options: TOptions): TResourceConsume;
+  createInstance(options: TOptions): Promise<TResourceInstance>;
 };
 
-export type IgraResourceCtor = Ctor<Resource>;
-export type IgraResourceCtors = {
-  [key: string]: IgraResourceCtor;
+export type ResourceCtor = Ctor<Resource>;
+export type ResourceCtors = {
+  [key: string]: ResourceCtor;
 };
 
-export type ResourceConsume = IDisposable;
-
-export type ResourceOptions = {
-  enable?: boolean;
+export type ResourcesFromCtors<TResourceCtors extends ResourceCtors> = {
+  [key in keyof TResourceCtors]: InstanceType<TResourceCtors[key]>;
 };
 
-export const ResourceOptions: ResourceOptions = {
-  enable: true,
+// export type InferCtorResource<TResourceCtor> =
+//   TResourceCtor extends Ctor<infer TResource>
+//     ? TResource extends Resource<infer TResourceInstance>
+//       ? TResourceInstance
+//       : any
+//     : any;
+
+export type InferResourceInstance<TResource extends Resource> =
+  TResource extends Resource<infer TInstance> ? TInstance : any;
+
+export type ResourceInstances<TResources extends Resources> = {
+  [key in keyof TResources]?: InferResourceInstance<TResources[key]>;
 };
-
-export type InferCtorResource<TResourceCtor> =
-  TResourceCtor extends Ctor<infer TResource>
-    ? TResource extends Resource<infer TResourceConsume>
-      ? TResourceConsume
-      : any
-    : any;
-
-export type InferCtorResourceOptions<TResourceCtor> =
-  TResourceCtor extends Ctor<infer TResource>
-    ? TResource extends Resource<any, infer TOptions>
-      ? TOptions
-      : any
-    : any;
-
-export type InferResourceOptions<TResource> =
-  TResource extends Resource<any, infer TOptions> ? TOptions : any;

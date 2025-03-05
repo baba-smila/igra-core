@@ -1,4 +1,4 @@
-import { IHasIndex } from '@core/types/interfaces/index.js';
+import { HasIndex } from '@core/types/index.js';
 import _ from 'lodash';
 
 // TODO: Convert Array functions to extensions
@@ -84,7 +84,7 @@ export function multipleForEach(...args: any[]) {
 }
 
 export function indexArrayToArray(
-  fromArr: IHasIndex[],
+  fromArr: HasIndex[],
   toArr: any[],
   reverse = false,
   useIndexProperty = false,

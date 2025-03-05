@@ -1,5 +1,6 @@
 import { d } from '@core/defaults.js';
-import { ResourceConsume, ResourceOptions } from '../types/Resource.js';
+import { ResourceOptions } from '../types/ResourceOptions.js';
+import { ResourceInstance } from '../types/Resource.js';
 
 export type AudioResourceSource = 'microphone' | 'system' | 'file';
 export const AudioResourceSource: AudioResourceSource[] = [
@@ -12,14 +13,12 @@ export type AudioResourceOptions = ResourceOptions & {
   source?: AudioResourceSource;
   device?: number;
   file?: string;
-  options?: {
-    autoGainControl?: boolean;
-    echoCancellation?: boolean;
-    noiseSuppression?: boolean;
-    sampleRate?: number;
-    sampleSize?: number;
-    latencyHint?: AudioContextLatencyCategory;
-  };
+  autoGainControl?: boolean;
+  echoCancellation?: boolean;
+  noiseSuppression?: boolean;
+  sampleRate?: number;
+  sampleSize?: number;
+  latencyHint?: AudioContextLatencyCategory;
 };
 
 export const AudioResourceOptions: AudioResourceOptions = {
@@ -27,17 +26,15 @@ export const AudioResourceOptions: AudioResourceOptions = {
   source: 'microphone',
   device: 0,
   file: '',
-  options: {
-    autoGainControl: true,
-    echoCancellation: true,
-    noiseSuppression: true,
-    sampleRate: 8192,
-    sampleSize: 16,
-    latencyHint: 'balanced',
-  },
+  autoGainControl: true,
+  echoCancellation: true,
+  noiseSuppression: true,
+  sampleRate: 8192,
+  sampleSize: 16,
+  latencyHint: 'balanced',
 };
 
-export type AudioResource = ResourceConsume & {
+export type AudioResourceInstance = ResourceInstance & {
   stream: MediaStream;
   context: AudioContext;
 };

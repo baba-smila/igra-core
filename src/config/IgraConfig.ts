@@ -9,7 +9,7 @@ export type IgraConfig = {
   assetsDir?: string;
   outDir?: string;
   port?: number;
-  host?: string;
+  host?: string | boolean;
   open?: boolean;
   resolveTSPaths?: boolean;
   backend?: {
@@ -23,6 +23,7 @@ export const IgraConfig: IgraConfig = {
   sketchesDir: 'sketches',
   port: 1337,
   open: false,
+  host: true,
   resolveTSPaths: true,
   assetsDir: 'assets',
   backend: {
@@ -45,10 +46,12 @@ export const IgraConfig: IgraConfig = {
     server: {
       port: 1337,
       open: false,
+      host: true,
       origin: '*', // Allow all connections
     },
     preview: {
       port: 1337,
+      host: true,
       open: false,
     },
     css: {
