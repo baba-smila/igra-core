@@ -1,43 +1,55 @@
 import {
-  CanvasSketchProps,
+  CanvasSketchProps as _CanvasSketchProps,
   CanvasSketchSettings,
 } from 'canvas-sketch-types/canvas-sketch/lib/core/SketchManager.js';
 
-import { ProjectionMappingDisplay } from '@core/main/projection/types.js';
+import { ProjectionMappingDisplay } from '@core/runtime/projection/types.js';
 import { PluginAPIs, Plugins } from '@core/internal/plugins/index.js';
 import p5 from 'p5';
-import { WebGLRenderer } from 'three';
 import { SketchSettings } from '@core/types/sketch/SketchSettings.js';
 import { DrawingContext } from '@core/types/DrawingContext.js';
 import { ResourceInstances, Resources } from '@core/resources/types/index.js';
+import { Path } from '@core/types/utils.js';
+import { HtmlDocumentEvent, KeyboardKeys } from '@core/dom.js';
+import { ThreeConstructor } from './SketchLibs.js';
+import { WebGLRenderer } from 'three';
 
-export type CSProps<TP5 extends object = any> = Omit<
-  CanvasSketchProps<CanvasSketchSettings>,
-  'p5'
-> & {
-  p5: p5;
-};
+export type CanvasSketchProps = _CanvasSketchProps<CanvasSketchSettings>;
 
 export type SketchProps<
   TSettings extends SketchSettings<TPlugins, TResources> = any,
   TPlugins extends Plugins = any,
   TResources extends Resources = any,
-  TP5 extends object = any,
-  TWebGLRenderer extends WebGLRenderer = any,
-> = Omit<CSProps, 'settings' | 'context'> &
-  PluginAPIs<TPlugins> & {
+> = Omit<CanvasSketchProps, 'settings' | 'context'> & // canvas-sketch props without settings and context which are overwritten
+  // Inferred plugin APIs
+  PluginAPIs<TPlugins> &
+  // Drawing context - broken up as well
+  DrawingContext & {
     // Sketch settings
     settings: TSettings;
+    // Drawing context
+    context: DrawingContext;
     // Resources
     resources: ResourceInstances<TResources>;
-    // Drawing context
-    context: DrawingContext<TP5, TWebGLRenderer>;
-    // Drawing context, broken up
-    d2: CanvasRenderingContext2D;
-    gl: WebGLRenderingContext;
-    p: p5;
-    three: TWebGLRenderer;
     // Projection mapping related
     multiMapping?: (...displays: ProjectionMappingDisplay[]) => void;
-    // mouseDrag?: Vector;
   };
+
+export type SketchInitProps<
+  TSettings extends SketchSettings<TPlugins, TResources> = any,
+  TPlugins extends Plugins = any,
+  TResources extends Resources = any,
+> = SketchProps<TSettings, TPlugins, TResources> & {
+  first: boolean;
+  // Event subscription
+  on: (event: HtmlDocumentEvent, callback: (event: any) => void) => void;
+  onKey: (key: KeyboardKeys, callback: (event: KeyboardEvent) => void) => void;
+  // Preload resources
+  preload: (...urls: string[]) => Promise<void>;
+  // Call an update on the sketch settings
+  update: (path?: Path<TSettings>) => void;
+  // Three.js renderer
+  attachThree: <TGLRenderer extends WebGLRenderer>(
+    ctor: ThreeConstructor<TGLRenderer>,
+  ) => TGLRenderer;
+};

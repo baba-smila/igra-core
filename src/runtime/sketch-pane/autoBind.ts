@@ -18,9 +18,8 @@ import { filterObject } from '@core/object.js';
 import '@core/extensions/index.js';
 import { matchFromArray } from '@core/regex.js';
 import { equationTextArea } from '@core/art/equations/index.js';
+import { SYSTEM_ROOTS } from '../const.js';
 // import '@core/jquery/highlight-within-textarea';
-
-const SYSTEM_TABS = ['canvas', 'resources', 'plugins', 'projection'];
 
 export function autoBind<TSettings extends SketchSettings>(
   pane: Pane,
@@ -210,9 +209,11 @@ export function autoBind<TSettings extends SketchSettings>(
     function createTabBindings(systemTabs = false) {
       const filtered = systemTabs
         ? objects
-            .filter(([key]) => SYSTEM_TABS.includes(key))
-            .sort(([a], [b]) => SYSTEM_TABS.indexOf(a) - SYSTEM_TABS.indexOf(b))
-        : objects.filter(([key]) => !SYSTEM_TABS.includes(key));
+            .filter(([key]) => SYSTEM_ROOTS.includes(key))
+            .sort(
+              ([a], [b]) => SYSTEM_ROOTS.indexOf(a) - SYSTEM_ROOTS.indexOf(b),
+            )
+        : objects.filter(([key]) => !SYSTEM_ROOTS.includes(key));
 
       let tabs = createPaneTabs(pane, filtered);
 

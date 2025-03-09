@@ -1,14 +1,13 @@
 import {
-  SketchPaneBindings,
-  SketchPaneOptions,
+  SketchPaneBindings
 } from '@core/types/sketch/index.js';
-import { Path } from './utils.js';
-import { SketchContext } from './sketch/runtime/SketchContext.js';
+import { AnyPath } from './utils.js';
+import { SketchContext } from '../runtime/class/SketchContext.js';
 
 export interface Extension<TOptions extends object = any> {
   loadBindings?(context?: SketchContext): Promise<void>;
 
   defaults: TOptions;
   bindings?: SketchPaneBindings<TOptions>;
-  breaking?: (Path<TOptions> | string)[];
+  breaking?: AnyPath<TOptions>[];
 }

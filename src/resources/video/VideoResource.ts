@@ -8,7 +8,7 @@ import {
   VideoResourceSource,
 } from './types.js';
 import { SketchPaneBindings } from '@core/types/sketch/SketchPaneOptions.js';
-import { Path } from '@core/types/utils.js';
+import { AnyPath, Path } from '@core/types/utils.js';
 
 export class VideoResource
   implements Resource<VideoResourceInstance, VideoResourceOptions>
@@ -40,7 +40,7 @@ export class VideoResource
     },
   };
   // TODO: Implement video breaking
-  breaking?: (Path<VideoResourceOptions> | string)[] = [];
+    breaking?: AnyPath<VideoResourceOptions>[] = [];
 
   // TODO: Implement dynamic bindings according to chosen options
   async loadBindings() {

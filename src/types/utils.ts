@@ -105,6 +105,8 @@ export type Path<T, D extends number = 2> = [D] extends [never]
       }[keyof T]
     : '';
 
+export type AnyPath<T, D extends number = 2> = Path<T, D> | string;
+
 export type PathType<
   T,
   P extends Path<T>,

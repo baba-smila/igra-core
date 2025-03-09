@@ -1,8 +1,5 @@
 import { WebGLRenderer } from 'three';
 
-export type LibCtors = {
-
-}
-
-export type ThreeConstructor<TWebGLRenderer extends WebGLRenderer> =
-  new (parameters: { context?: WebGLRenderingContext }) => TWebGLRenderer;
+export type ThreeConstructor<
+  TWebGLRenderer extends WebGLRenderer = WebGLRenderer,
+> = new (params: { context?: WebGLRenderingContext }) => TWebGLRenderer;

@@ -1,8 +1,9 @@
-import { SketchPaneBindings, SketchPaneOptions } from '@core/types/sketch/index.js';
-import { WebGLRenderer } from 'three';
-import { ThreeConstructor } from './SketchLibs.js';
+import {
+  SketchPaneBindings,
+  SketchSubPaneOptions,
+} from '@core/types/sketch/index.js';
 import { SketchSettings } from '@core/types/sketch/SketchSettings.js';
-import { Path } from '@core/types/utils.js';
+import { AnyPath } from '@core/types/utils.js';
 import { PluginCtors } from '@core/internal/plugins/Plugin.js';
 import { ResourceCtors } from '@core/resources/types/Resource.js';
 
@@ -10,16 +11,18 @@ export type SketchOptions<
   TSettings extends SketchSettings = any,
   TPlugins extends PluginCtors = any,
   TResources extends ResourceCtors = any,
-  TP5 extends object = any,
-  TWebGLRenderer extends WebGLRenderer = any,
 > = {
   plugins?: TPlugins;
   resources?: TResources;
   bindings?: SketchPaneBindings<TSettings>;
-  breaking?: (Path<TSettings> | string)[];
-  pane?: SketchPaneOptions<TSettings>;
-  p5?: TP5;
-  three?: ThreeConstructor<TWebGLRenderer>;
+  breaking?: AnyPath<TSettings>[];
+  ignore?: AnyPath<TSettings>[];
+  pane?: {
+    hidden?: boolean;
+    expanded?: boolean;
+    subPanes?: { [id: string]: SketchSubPaneOptions<TSettings> };
+  };
+  p5?: boolean;
 };
 
 export const SketchOptions: SketchOptions<any, any> = {
@@ -28,4 +31,5 @@ export const SketchOptions: SketchOptions<any, any> = {
   bindings: {},
   breaking: [],
   pane: {},
+  p5: true,
 };

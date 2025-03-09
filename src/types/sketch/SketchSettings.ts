@@ -1,6 +1,6 @@
 import { Path } from '@core/types/utils.js';
 import { SketchCanvasSettings } from './SketchCanvasSettings.js';
-import { ProjectionMappingOptions } from '@core/main/projection/types.js';
+import { ProjectionOptions } from '@core/runtime/projection/types.js';
 import { d } from '@core/defaults.js';
 import { InferPluginOptions, Plugins } from '@core/internal/plugins/index.js';
 import { InferResourceOptions } from '@core/resources/types/ResourceOptions.js';
@@ -15,19 +15,19 @@ type SketchPlugins<TPlugins extends Plugins> = {
 };
 
 export type SketchSettings<
-  TPlugins extends Plugins = any,
+TPlugins extends Plugins = any,
   TResources extends Resources = any,
 > = {
   name: string; // Sketch name
   canvas?: SketchCanvasSettings;
-  projection?: ProjectionMappingOptions;
+  projection?: ProjectionOptions;
   plugins?: SketchPlugins<TPlugins>;
   resources?: SketchResources<TResources>;
 };
 
 export const SketchSettings: SketchSettings = {
   name: null,
-  projection: d(ProjectionMappingOptions),
+  projection: d(ProjectionOptions),
   canvas: d(SketchCanvasSettings),
 };
 
@@ -45,12 +45,12 @@ export class SketchSettingsChange<
   TSettings extends SketchSettings = SketchSettings,
 > {
   constructor(path: string = '', value: any = null) {
-    this.root = path.split('.')[0] as any;
+    this.root = path?.split('.')[0] as any;
     this.path = path as any;
     this.value = value;
   }
 
-  affects(...paths: Path<TSettings>[]) {
+  affected(...paths: Path<TSettings>[]) {
     if (!this.path) return true;
 
     return paths.some((path) => this.path.startsWith(path));

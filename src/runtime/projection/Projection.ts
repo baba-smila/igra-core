@@ -2,7 +2,10 @@ import { createProjectionMapper, ProjectionMapper } from './mapper/index.js';
 import { Disposable } from '@core/types/index.js';
 import { onKeyUp } from '@core/dom.js';
 import { random } from 'lodash';
-import { ProjectionMappingOptions, ProjectionMappingDisplay } from './types.js';
+import {
+  ProjectionOptions as ProjectionOptions,
+  ProjectionMappingDisplay,
+} from './types.js';
 import { defaults } from '@core/defaults.js';
 import { multipleForEach } from '@core/extensions/index.js';
 import $ from 'jquery';
@@ -12,9 +15,9 @@ import { DrawingContext } from '@core/types/DrawingContext.js';
 // PROJECT: ProjectionMapping
 // TODO: Implement masked projection mapping
 
-export class ProjectionMapping implements Disposable {
-  constructor(options: ProjectionMappingOptions) {
-    this.options = defaults(options, ProjectionMappingOptions);
+export class Projection implements Disposable {
+  constructor(options: ProjectionOptions) {
+    this.options = defaults(options, ProjectionOptions);
   }
 
   async dispose() {
@@ -23,7 +26,7 @@ export class ProjectionMapping implements Disposable {
 
   id: number;
   context: DrawingContext;
-  options: ProjectionMappingOptions;
+  options: ProjectionOptions;
   mapper: ProjectionMapper;
   onChanged: Subject<void> = new Subject();
 

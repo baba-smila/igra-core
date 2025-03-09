@@ -1,4 +1,4 @@
-import { SketchContext } from '@core/types/sketch/runtime/SketchContext.js';
+import { SketchContext } from '@core/runtime/class/SketchContext.js';
 import { SketchPaneBindings } from '@core/types/sketch/SketchPaneOptions.js';
 import { PluginOptions as PluginOptions } from './PluginOptions.js';
 import { Ctor, Disposable } from '@core/types/index.js';

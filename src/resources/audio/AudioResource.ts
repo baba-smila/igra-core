@@ -8,7 +8,7 @@ import {
 import { tryThenOnBodyClick } from '../../dom.js';
 import { Resource } from '../types/Resource.js';
 import { SketchPaneBindings } from '@core/types/sketch/SketchPaneOptions.js';
-import { Path } from '@core/types/utils.js';
+import { AnyPath, Path } from '@core/types/utils.js';
 
 export class AudioResource
   implements Resource<AudioResourceInstance, AudioResourceOptions>
@@ -35,7 +35,7 @@ export class AudioResource
     },
   };
   // TODO: Implement audio breaking
-  breaking?: (Path<AudioResourceOptions> | string)[] = [];
+  breaking?: AnyPath<AudioResourceOptions>[] = [];
 
   async loadBindings() {
     const devices = await getDevices('audio');

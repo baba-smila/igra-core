@@ -1,6 +1,6 @@
 import { BindingParams } from '@tweakpane/core';
 import { SketchSettings } from '@core/types/sketch/SketchSettings.js';
-import { Path, PathType } from '../utils.js';
+import { AnyPath, Path, PathType } from '../utils.js';
 
 export type SketchPaneOptionsBase = {
   expanded?: boolean;
@@ -14,9 +14,9 @@ export const SketchPaneOptionsBase: SketchPaneOptionsBase = {
 export type SketchPaneOptions<TSettings extends SketchSettings = any> =
   SketchPaneOptionsBase & {
     hidden?: boolean;
-    ignore?: Path<TSettings>[];
+    ignore?: AnyPath<TSettings>[];
+    subPanes?: { [id: string]: SketchSubPaneOptions<TSettings> };
     bindings?: SketchPaneBindings<TSettings> | SketchPaneBindings<TSettings>[];
-    subPanes?: { [id: string]: SubPaneOptions<TSettings> };
     socketTimeout?: number;
   };
 
@@ -25,12 +25,12 @@ export const SketchPaneOptions: SketchPaneOptions = {
   socketTimeout: 3000,
 };
 
-export type SubPaneOptions<TSettings extends SketchSettings = any> =
+export type SketchSubPaneOptions<TSettings extends SketchSettings = any> =
   SketchPaneOptionsBase & {
-    include?: Path<TSettings>[]; // Include these paths from the main pane
+    include?: AnyPath<TSettings>[]; // Include these paths - means excluding them from main pane
   };
 
-export const SubPaneOptions: SubPaneOptions = {
+export const SketchSubPaneOptions: SketchSubPaneOptions = {
   ...SketchPaneOptionsBase,
 };
 
@@ -40,7 +40,7 @@ export type SketchPaneButtonsRow = {
 };
 export type SketchPaneButtons = SketchPaneButtonsRow[];
 
-export type SketchPaneBindingParams = BindingParams & { inherit?: boolean };
+export type SketchPaneBindingParams = BindingParams & { inherit?: boolean }; // TODO: Solve this inheritance problem
 export type SketchPaneBindings<T extends object = any> = {
   [path in Path<T>]?: PathType<T, path> extends object
     ? SketchPaneObjectBindings<PathType<T, path>>

@@ -39,10 +39,10 @@ const { __filename, __dirname } = metaDirFile(import.meta.url);
 
 type Paths = {
   current: string;
-  igra: {
+  core: {
     root: string;
     script: string;
-    main: string;
+    runtime: string;
     modules: string;
     cli: string;
     assets: string;
@@ -116,7 +116,7 @@ export class ExecutionContext {
       project: {
         root: userPackageJson && path.dirname(userPackageJson[0]),
       },
-      igra: {},
+      core: {},
     } as Paths;
 
     // Determine if in igra's dev environment
@@ -153,10 +153,10 @@ export class ExecutionContext {
     // Load sketch entries
     this.loadEntries();
 
-    // Custom logger for vite - igra's logger instead
+    // Custom logger for vite
     this.config.viteOptions.customLogger = customLogger;
 
-    // Initialize multiple asset dirs - igra's and user's
+    // Initialize multiple asset dirs - igra's and project's
     await this.initAssetDirs();
 
     // Define sketch pages and routes
@@ -285,7 +285,7 @@ export class ExecutionContext {
   }
 
   validate() {
-    const { igra, project } = this.paths;
+    const { core: igra, project } = this.paths;
 
     // Validate paths
     if (!project.root) throw new Error(ERRORS.NOT_IGRA_PROJECT);
@@ -406,11 +406,11 @@ export class ExecutionContext {
   private async initAssetDirs() {
     const { viteOptions } = this.config;
 
-    if (!this.paths.igra.assets) throw new Error('Igra assets dir not found.');
+    if (!this.paths.core.assets) throw new Error('Igra assets dir not found.');
 
     const assetDirs: IObjectAssets[] = [
       {
-        input: `${this.paths.igra.assets}/**`,
+        input: `${this.paths.core.assets}/**`,
         output: `/${IGRA_ASSETS}`,
         watch: true,
         flatten: false,
@@ -540,13 +540,13 @@ export class ExecutionContext {
     // Remote control
     sketchPages.push({
       name: '_rc',
-      entry: this.relativeToProjectRoot(this.paths.igra.rcontrol),
+      entry: this.relativeToProjectRoot(this.paths.core.rcontrol),
     });
 
     const plugin = this.config.viteOptions.plugins.push(
       createMpaPlugin({
         htmlMinify: false,
-        template: this.paths.igra.index as any,
+        template: this.paths.core.index as any,
         rewrites: routes,
         pages: sketchPages,
       }) as any,
@@ -579,7 +579,7 @@ export class ExecutionContext {
   }
 
   private loadIgraPaths() {
-    const { igra, project } = this.paths;
+    const { core: igra, project } = this.paths;
 
     const scriptRoot = path.resolve(__dirname.split(/(src|dist)/)[0]);
     igra.root = this.isIgraDev
@@ -592,8 +592,9 @@ export class ExecutionContext {
       igra.script =
         ifExists(path.resolve(igra.root, 'src')) ??
         ifExists(path.resolve(igra.root, 'dist/core/src'));
-      igra.main = igra.script && `${igra.script}/main`;
-      igra.rcontrol = igra.main && findInDir(igra.main, PATTERNS.RCONTROL)[0];
+      igra.runtime = igra.script && `${igra.script}/runtime`;
+      igra.rcontrol =
+        igra.runtime && findInDir(igra.runtime, PATTERNS.RCONTROL)[0];
       igra.index = ifExists(path.resolve(igra.root, 'index.html'));
       igra.assets = ifExists(path.resolve(igra.root, 'assets'));
     }
@@ -602,7 +603,7 @@ export class ExecutionContext {
   private loadDevPaths() {
     const dev = (this.paths.dev = {} as any);
 
-    dev.root = path.dirname(this.paths.igra.root);
+    dev.root = path.dirname(this.paths.core.root);
     dev.dist = path.join(
       dev.root,
       path.basename(this.paths.project.root),

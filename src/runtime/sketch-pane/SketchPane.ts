@@ -20,7 +20,7 @@ import * as EssentialsPlugin from '@tweakpane/plugin-essentials';
 import { FpsGraphBladeApi } from '@tweakpane/plugin-essentials';
 import { InputBindingApi, ListInputBindingApi } from '@tweakpane/core';
 import _ from 'lodash';
-import { emptyListState } from './consts.js';
+import { emptyListState } from './const.js';
 import { PaneBindingMap, PaneList, PaneActions } from './types.js';
 import { SketchGatewayEvents } from '@core/internal/socket/contracts/Sketch.contract.js';
 import { defaults } from '@core/defaults.js';
@@ -33,7 +33,6 @@ export class SketchPane<TSettings extends SketchSettings = any>
 {
   constructor(
     options?: SketchPaneOptions<TSettings>,
-    public settings?: TSettings,
     sketch?: Partial<Sketch<TSettings>>,
   ) {
     super('settings');
@@ -42,12 +41,12 @@ export class SketchPane<TSettings extends SketchSettings = any>
       options,
       SketchPaneOptions,
     ) as SketchPaneOptions<TSettings>;
-    this.settings = settings;
 
     this.sketch.current = sketch as any;
+    this.settings = sketch?.settings;
 
-    this.isRemote = !settings;
-    this.isSketch = !!settings;
+    this.isRemote = !sketch;
+    this.isSketch = !!sketch;
   }
 
   async dispose() {
@@ -76,6 +75,16 @@ export class SketchPane<TSettings extends SketchSettings = any>
   // Common
   id: number;
   options: SketchPaneOptions<TSettings>;
+  sketch: PaneList<Sketch<TSettings>> = {
+    all: {},
+    state: emptyListState,
+    emptyLabel: 'no sketches running',
+    selectLabel: 'select a sketch',
+    itemLabel: (item) =>
+      `${item.nickname} (${item.settings.name})` ||
+      `${item.settings.name} (${item.id})`,
+  };
+  settings: TSettings;
   preset: PaneList<SketchPreset<TSettings>> = {
     all: {},
     state: emptyListState,
@@ -87,6 +96,9 @@ export class SketchPane<TSettings extends SketchSettings = any>
     list?: ListInputBindingApi<string>;
     title?: InputBindingApi;
   } = {};
+  sketchBindings: {
+    list?: ListInputBindingApi<string>;
+  } = {};
 
   // UI
   main: Pane;
@@ -94,19 +106,6 @@ export class SketchPane<TSettings extends SketchSettings = any>
   bindingMap: PaneBindingMap;
   selectSketchPane: Pane;
   fpsGraph: FpsGraphBladeApi;
-
-  // Remote
-  sketch: PaneList<Sketch<TSettings>> = {
-    all: {},
-    state: emptyListState,
-    emptyLabel: 'no sketches running',
-    selectLabel: 'select a sketch',
-    itemLabel: (item) =>
-      `${item.nickname} (${item.name})` || `${item.name} (${item.id})`,
-  };
-  sketchBindings: {
-    list?: ListInputBindingApi<string>;
-  } = {};
   //#endregion
 
   //#region Initialization
@@ -343,7 +342,7 @@ export class SketchPane<TSettings extends SketchSettings = any>
   async savePreset(name: string) {
     await this.emit('savePreset', {
       name,
-      sketch: this.sketch.current.name,
+      sketch: this.sketch.current.settings.name,
       settings: this.settings,
     } as SketchPreset<TSettings>);
   }
@@ -590,7 +589,9 @@ export class SketchPane<TSettings extends SketchSettings = any>
       this.setPresets(presets);
     });
 
-    this.setPresets(await this.emit('presets', this.sketch.current.name));
+    this.setPresets(
+      await this.emit('presets', this.sketch.current.settings.name),
+    );
   }
 
   private setPresets(presets: SketchPresets<TSettings>) {

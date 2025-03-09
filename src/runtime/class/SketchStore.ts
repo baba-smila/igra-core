@@ -7,42 +7,42 @@ const KEYS = {
   originalSettings: 'originSettings',
   id: 'id',
   nickname: 'nickname',
+  sketch: 'sketch',
 };
 
-export class SessionStore<TSettings extends SketchSettings> {
+export class SketchStore<TSettings extends SketchSettings> {
   constructor(private name: string) {}
 
-  get id() {
-    const id: string = this.get(KEYS.id);
+  get sketch() {
+    let sketch: Sketch<TSettings> = this.get(KEYS.sketch);
 
-    if (!id) {
-      // const newId = _.uniqueId();
-      const newId = Math.random().toString(36).substring(2, 15);
-      this.set(KEYS.id, newId);
+    if (!sketch) {
+      sketch = {
+        id: this.generateId(),
+        nickname: this.get<string>(KEYS.nickname) ?? '',
+        settings: this.settings,
+      } as Sketch<TSettings>;
 
-      return newId;
+      this.set(KEYS.sketch, sketch);
+
+      return sketch;
     }
 
-    return id;
+    return sketch;
   }
 
-  get nickname() {
-    return this.get<string>(KEYS.nickname) ?? '';
+  set sketch(value: Sketch<TSettings>) {
+    const sketch = _.cloneDeep(value);
+
+    // Remove options from the sketch object
+    // Those are technical hard coded options that should not be saved
+    delete sketch.options;
+
+    this.set(KEYS.sketch, value);
   }
 
-  set nickname(value: string) {
-    this.set(KEYS.nickname, value);
-  }
-
-  get sketch(): Sketch {
-    return {
-      id: this.id,
-      nickname: this.nickname,
-    } as any;
-  }
-
-  set sketch(value: Sketch) {
-    this.nickname = value.nickname;
+  private generateId(): string {
+    return Math.random().toString(36).substring(2, 15);
   }
 
   get settings(): TSettings {
