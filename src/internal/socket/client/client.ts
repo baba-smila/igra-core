@@ -19,7 +19,10 @@ export type OpenSocketOptions = Partial<ManagerOptions> & {
   };
 };
 
-export function openSocket(namespace: string, options: OpenSocketOptions = {}) {
+export function createSocket(
+  namespace: string,
+  options: OpenSocketOptions = {},
+) {
   options = merge(
     {
       forceNew: true,

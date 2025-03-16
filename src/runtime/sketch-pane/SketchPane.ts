@@ -27,6 +27,7 @@ import { defaults } from '@core/defaults.js';
 import { debounce } from 'ts-debounce';
 
 // TODO: Separate Tweakpane UI logic from SketchPane logic - create abstraction
+// PROJECT: SketchPane and UI with react
 export class SketchPane<TSettings extends SketchSettings = any>
   extends SocketClientBase<SketchGatewayEvents<TSettings>>
   implements Disposable
@@ -34,6 +35,7 @@ export class SketchPane<TSettings extends SketchSettings = any>
   constructor(
     options?: SketchPaneOptions<TSettings>,
     sketch?: Partial<Sketch<TSettings>>,
+    public settings?: TSettings,
   ) {
     super('settings');
 
@@ -43,7 +45,6 @@ export class SketchPane<TSettings extends SketchSettings = any>
     ) as SketchPaneOptions<TSettings>;
 
     this.sketch.current = sketch as any;
-    this.settings = sketch?.settings;
 
     this.isRemote = !sketch;
     this.isSketch = !!sketch;
@@ -70,7 +71,7 @@ export class SketchPane<TSettings extends SketchSettings = any>
   );
   onSettingsChanged: Subject<SketchSettingsChange<TSettings>> = new Subject();
   onSketchChanged: Subject<Sketch<TSettings>> = new Subject();
-  onReset: Subject<void> = new Subject();
+  onResetClicked: Subject<void> = new Subject();
 
   // Common
   id: number;
@@ -84,7 +85,6 @@ export class SketchPane<TSettings extends SketchSettings = any>
       `${item.nickname} (${item.settings.name})` ||
       `${item.settings.name} (${item.id})`,
   };
-  settings: TSettings;
   preset: PaneList<SketchPreset<TSettings>> = {
     all: {},
     state: emptyListState,
@@ -178,7 +178,7 @@ export class SketchPane<TSettings extends SketchSettings = any>
     this.preset.state.inputValue = '';
     this.preset.state.currentValue = null;
 
-    this.onReset.next();
+    this.onResetClicked.next();
 
     this.refresh();
   }
@@ -307,7 +307,7 @@ export class SketchPane<TSettings extends SketchSettings = any>
     {
       maxWait: 150,
     },
-  )[0];
+  );
 
   async sendUpdate(change?: SketchSettingsChange<TSettings>) {
     const update: SketchSettingsUpdate<TSettings> = {
@@ -432,16 +432,22 @@ export class SketchPane<TSettings extends SketchSettings = any>
 
     this.createPaneButtons(pane, options);
 
-    this.bindingMap = autoBind(
-      pane,
-      this.settings,
-      this.options,
-      (change) => {
-        this.triggerChange(change);
-      },
-      exclude,
-      subName,
-    );
+    try {
+      this.bindingMap = autoBind(
+        pane,
+        this.settings,
+        this.options,
+        (change) => {
+          this.triggerChange(change);
+        },
+        exclude,
+        subName,
+      );
+    } catch (e) {
+      console.error('Auto bind failure:');
+      console.error(e.stack);
+      throw e;
+    }
 
     pane.addBlade({
       view: 'separator',

@@ -1,6 +1,6 @@
 import { Path, PathType } from '@core/types/utils.js';
 import { Socket } from 'socket.io-client';
-import { emit, openSocket } from './client.js';
+import { emit, createSocket } from './client.js';
 import { Disposable } from '@core/types/index.js';
 
 export abstract class SocketClientBase<TEvents extends object>
@@ -8,6 +8,7 @@ export abstract class SocketClientBase<TEvents extends object>
 {
   constructor(namespace: string) {
     this.namespace = namespace;
+    this.socket = createSocket(this.namespace);
   }
 
   namespace: string;
@@ -17,9 +18,7 @@ export abstract class SocketClientBase<TEvents extends object>
     this.socket?.disconnect();
   }
 
-  protected async connect() {
-    this.socket = openSocket(this.namespace);
-
+  protected connect() {
     const promise = new Promise<void>((resolve) => {
       this.socket.on('connect', () => {
         resolve();
@@ -40,6 +39,8 @@ export abstract class SocketClientBase<TEvents extends object>
     event: TEvent,
     data?: TData,
   ): Promise<PathType<TEvents, TEvent>> {
+    if (!this.socket) return;
+
     return emit(this.socket, event, data);
   }
 
@@ -47,10 +48,10 @@ export abstract class SocketClientBase<TEvents extends object>
     event: TEvent,
     callback: (data: PathType<TEvents, TEvent>) => void,
   ) {
-    this.socket.on(event, callback as any);
+    this.socket?.on(event, callback as any);
   }
 
   off(event: Path<TEvents>) {
-    this.socket.off(event);
+    this.socket?.off(event);
   }
 }

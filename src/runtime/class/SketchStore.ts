@@ -5,13 +5,11 @@ import _ from 'lodash';
 const KEYS = {
   settings: 'settings',
   originalSettings: 'originSettings',
-  id: 'id',
-  nickname: 'nickname',
   sketch: 'sketch',
 };
 
 export class SketchStore<TSettings extends SketchSettings> {
-  constructor(private name: string) {}
+  constructor(private _settings: TSettings) {}
 
   get sketch() {
     let sketch: Sketch<TSettings> = this.get(KEYS.sketch);
@@ -19,8 +17,7 @@ export class SketchStore<TSettings extends SketchSettings> {
     if (!sketch) {
       sketch = {
         id: this.generateId(),
-        nickname: this.get<string>(KEYS.nickname) ?? '',
-        settings: this.settings,
+        nickname: '',
       } as Sketch<TSettings>;
 
       this.set(KEYS.sketch, sketch);
@@ -34,9 +31,9 @@ export class SketchStore<TSettings extends SketchSettings> {
   set sketch(value: Sketch<TSettings>) {
     const sketch = _.cloneDeep(value);
 
-    // Remove options from the sketch object
-    // Those are technical hard coded options that should not be saved
+    // Save only the necessary data
     delete sketch.options;
+    delete sketch.settings;
 
     this.set(KEYS.sketch, value);
   }
@@ -62,7 +59,7 @@ export class SketchStore<TSettings extends SketchSettings> {
   }
 
   private key(key: string): string {
-    return `${this.name}|${key}`;
+    return `${this._settings.name}|${key}`;
   }
 
   private set<T>(key: string, value: T): void {

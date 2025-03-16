@@ -215,6 +215,8 @@ export function autoBind<TSettings extends SketchSettings>(
             )
         : objects.filter(([key]) => !SYSTEM_ROOTS.includes(key));
 
+      // if (filtered.length == 0) return;
+
       let tabs = createPaneTabs(pane, filtered);
 
       for (const [key, obj] of filtered) {

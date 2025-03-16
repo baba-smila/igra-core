@@ -1,31 +1,28 @@
-import { SketchContext } from '@core/runtime/class/SketchContext.js';
-import { SketchPaneBindings } from '@core/types/sketch/SketchPaneOptions.js';
 import { PluginOptions as PluginOptions } from './PluginOptions.js';
-import { Ctor, Disposable } from '@core/types/index.js';
-import { Extension } from '@core/types/Extension.js';
+import { Ctor } from '@core/types/index.js';
+import { Extension, ExtensionInstance } from '@core/types/Extension.js';
+import { Resource } from '@core/resources/types/Resource.js';
 
 export type Plugin<
   TAPI extends PluginAPI = any,
   TOptions extends PluginOptions = any,
-> = Extension<TOptions> & {
-  resourceType?: string;
-  createApi(options: TOptions, context?: SketchContext): Promise<TAPI>;
+> = Extension<TAPI, TOptions> & {
+  resourceType?: Ctor<Resource> | Ctor<Resource>[];
 };
 
 export type Plugins = {
   [key: string]: Plugin;
 };
 
-export type PluginCtor = Ctor<Plugin>;
 export type PluginCtors = {
-  [key: string]: PluginCtor;
+  [key: string]: Ctor<Plugin>;
 };
 
 export type PluginsFromCtors<TPluginCtors extends PluginCtors> = {
   [key in keyof TPluginCtors]: InstanceType<TPluginCtors[key]>;
 };
 
-export type PluginAPI = Disposable;
+export interface PluginAPI extends ExtensionInstance {}
 export type PluginAPIs<TPlugins extends Plugins> = {
   [key in keyof TPlugins]?: InferPluginAPI<TPlugins[key]>;
 };

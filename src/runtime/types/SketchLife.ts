@@ -1,4 +1,3 @@
-import { WebGLRenderer } from 'three';
 import { SketchInitProps, SketchProps } from './SketchProps.js';
 
 import {
@@ -9,9 +8,9 @@ import {
   ResourceCtors,
   ResourcesFromCtors,
 } from '@core/resources/types/Resource.js';
-import { SketchSettings } from '../SketchSettings.js';
+import { SketchSettings } from '@core/types/sketch/SketchSettings.js';
 
-export type SketchLife<
+export type SketchLifeFunction<
   TSettings extends SketchSettings,
   TPlugins extends PluginCtors = any,
   TResources extends ResourceCtors = any,
@@ -19,20 +18,18 @@ export type SketchLife<
   TSettings,
   TResources,
   TPlugins,
-  | SketchLifeObject<TSettings, TPlugins, TResources>
+  | SketchLifeType<TSettings, TPlugins, TResources>
   | SketchRender<TSettings, TPlugins, TResources>
 >;
 
-export type SketchLifeObject<
+export type SketchLifeType<
   TSettings extends SketchSettings,
   TPlugins extends PluginCtors = any,
   TResources extends ResourceCtors = any,
 > = {
-  render: SketchRender<TSettings, TPlugins, TResources>; // Main drawing function
-  resize?: SketchLifeEvent<TSettings, TPlugins, TResources>; // What happens on resize
+  render: SketchRender<TSettings, TPlugins, TResources>;
+  resize?: SketchLifeEvent<TSettings, TPlugins, TResources>;
   clean?: SketchLifeEvent<TSettings, TPlugins, TResources>;
-  // Apparently has no effect on performance because it is already implemented in Chromium's engine
-  // doubleBuffer?: boolean; // If to use double buffering
 };
 
 export type SketchInit<

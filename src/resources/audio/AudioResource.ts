@@ -5,16 +5,17 @@ import {
   AudioResourceOptions,
   AudioResourceSource,
 } from './types.js';
-import { tryThenOnBodyClick } from '../../dom.js';
 import { Resource } from '../types/Resource.js';
 import { SketchPaneBindings } from '@core/types/sketch/SketchPaneOptions.js';
-import { AnyPath, Path } from '@core/types/utils.js';
+import { AnyPath } from '@core/types/utils.js';
 
 export class AudioResource
   implements Resource<AudioResourceInstance, AudioResourceOptions>
 {
-  type = 'audio';
-  name: string;
+  name = 'audio';
+  type = AudioResource;
+
+  options: AudioResourceOptions;
   defaults = AudioResourceOptions;
   // TODO: Implement audio bindings
   bindings?: SketchPaneBindings<AudioResourceOptions> = {
@@ -37,7 +38,7 @@ export class AudioResource
   // TODO: Implement audio breaking
   breaking?: AnyPath<AudioResourceOptions>[] = [];
 
-  async loadBindings() {
+  async initialize() {
     const devices = await getDevices('audio');
 
     this.bindings.device.options = devices.toObject(
@@ -46,14 +47,14 @@ export class AudioResource
     );
   }
 
-  async createInstance(options: AudioResourceOptions) {
-    switch (options.source) {
+  async createInstance() {
+    switch (this.options.source) {
       case 'microphone':
-        return await this.createMicrophoneInstance(options);
+        return await this.createMicrophoneInstance(this.options);
       case 'system':
-        return await this.createSystemInstance(options);
+        return await this.createSystemInstance(this.options);
       case 'file':
-        return await this.createFileInstance(options);
+        return await this.createFileInstance(this.options);
     }
   }
 
@@ -68,7 +69,7 @@ export class AudioResource
     });
 
     return {
-      type: 'audio',
+      type: AudioResource,
       stream,
       context: await this.createAudioContext(options),
       dispose: () => {},
@@ -92,7 +93,7 @@ export class AudioResource
     await audio.play();
 
     return {
-      type: 'audio',
+      type: AudioResource,
       context,
       stream: stream.stream,
       dispose: () => {
@@ -109,7 +110,7 @@ export class AudioResource
     });
 
     return {
-      type: 'audio',
+      type: AudioResource,
       stream,
       context: await this.createAudioContext(options),
       dispose: () => {},

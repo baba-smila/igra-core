@@ -1,19 +1,18 @@
 import { Ctor } from '@core/types/index.js';
-import { Resource, ResourceCtor, ResourceCtors } from './Resource.js';
+import { Resource, ResourceCtors } from './Resource.js';
+import { ExtensionOptions } from '@core/types/Extension.js';
 
-export type ResourceOptions = {
-  enable?: boolean;
-};
+export interface ResourceOptions extends ExtensionOptions {}
 
 export const ResourceOptions: ResourceOptions = {
-  enable: true,
+  ...ExtensionOptions,
 };
 
 export type ResourcesOptions<T extends ResourceCtors> = {
   [key in keyof T]?: InferCtorResourceOptions<T[key]>;
 };
 
-export type InferCtorResourceOptions<TResourceCtor extends ResourceCtor> =
+export type InferCtorResourceOptions<TResourceCtor extends Ctor<Resource>> =
   TResourceCtor extends Ctor<infer TResource>
     ? TResource extends Resource<any, infer TOptions>
       ? TOptions

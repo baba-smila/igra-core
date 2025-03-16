@@ -5,14 +5,15 @@ import {
 
 import { ProjectionMappingDisplay } from '@core/runtime/projection/types.js';
 import { PluginAPIs, Plugins } from '@core/internal/plugins/index.js';
-import p5 from 'p5';
 import { SketchSettings } from '@core/types/sketch/SketchSettings.js';
 import { DrawingContext } from '@core/types/DrawingContext.js';
 import { ResourceInstances, Resources } from '@core/resources/types/index.js';
 import { Path } from '@core/types/utils.js';
 import { HtmlDocumentEvent, KeyboardKeys } from '@core/dom.js';
-import { ThreeConstructor } from './SketchLibs.js';
-import { WebGLRenderer } from 'three';
+import * as Tone from 'tone';
+import {
+  IncludeLibDelegates as IncludeDelegate
+} from './SketchLibs.js';
 
 export type CanvasSketchProps = _CanvasSketchProps<CanvasSketchSettings>;
 
@@ -33,6 +34,8 @@ export type SketchProps<
     resources: ResourceInstances<TResources>;
     // Projection mapping related
     multiMapping?: (...displays: ProjectionMappingDisplay[]) => void;
+    // Tone
+    tone: Tone.Context;
   };
 
 export type SketchInitProps<
@@ -48,8 +51,5 @@ export type SketchInitProps<
   preload: (...urls: string[]) => Promise<void>;
   // Call an update on the sketch settings
   update: (path?: Path<TSettings>) => void;
-  // Three.js renderer
-  attachThree: <TGLRenderer extends WebGLRenderer>(
-    ctor: ThreeConstructor<TGLRenderer>,
-  ) => TGLRenderer;
+  include: IncludeDelegate;
 };

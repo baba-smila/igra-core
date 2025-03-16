@@ -1,15 +1,14 @@
-import { SketchSettings, SketchSettingsChange } from '@core/types/index.js';
-import { SketchRuntime } from './SketchRuntime.js';
 import $ from 'jquery';
+import { SketchContext } from './SketchContext.js';
 
-export class UI<TSettings extends SketchSettings> {
-  constructor(public runtime: SketchRuntime<TSettings>) {}
+export class UI {
+  constructor(public context: SketchContext) {}
 
   // contextMenu: VanillaContextMenu;
 
   //#region Message bars
-  init(change: SketchSettingsChange<TSettings>) {
-    const { projection } = this.runtime;
+  update() {
+    const { projection } = this.context.runtime;
 
     // Projection mapping message bars
     if (projection.options.enable && !projection.anySurfaces)

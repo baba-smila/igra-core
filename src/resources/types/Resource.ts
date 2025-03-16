@@ -1,11 +1,12 @@
 import { Ctor, Disposable } from '@core/types/index.js';
 import { ResourceOptions } from './ResourceOptions.js';
-import { Extension } from '@core/types/Extension.js';
+import { Extension, ExtensionInstance } from '@core/types/Extension.js';
 
-export type ResourceInstance = Disposable & {
-  type: string;
-  name: string;
-};
+export type ResourceInstance<TResource extends Resource = any> =
+  ExtensionInstance & {
+    type: Ctor<TResource>;
+    name: string;
+  };
 
 export type Resources = {
   [name: string]: Resource;
@@ -14,16 +15,11 @@ export type Resources = {
 export type Resource<
   TResourceInstance extends ResourceInstance = any,
   TOptions extends ResourceOptions = any,
-> = Extension<TOptions> & {
-  type: string;
-  name: string;
+> = Extension<TResourceInstance, TOptions>;
 
-  createInstance(options: TOptions): Promise<TResourceInstance>;
-};
-
-export type ResourceCtor = Ctor<Resource>;
+// export type ResourceCtor = Ctor<Resource>;
 export type ResourceCtors = {
-  [key: string]: ResourceCtor;
+  [key: string]: Ctor<Resource>;
 };
 
 export type ResourcesFromCtors<TResourceCtors extends ResourceCtors> = {

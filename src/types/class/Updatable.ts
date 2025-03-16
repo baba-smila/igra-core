@@ -2,7 +2,7 @@ import { Subject } from 'rxjs';
 import { Socket } from 'socket.io-client';
 import { isServer } from '@core/internal/state.js';
 import { Disposable } from '@core/types/index.js';
-import { openSocket } from '@core/internal/socket/index.js';
+import { createSocket } from '@core/internal/socket/index.js';
 
 export type UpdatableOptions = {
   enable?: boolean;
@@ -50,7 +50,7 @@ export abstract class Updatable<TData = any> implements Disposable {
   connectSocket() {
     if (isServer) return;
 
-    const socket = openSocket(this.namespace);
+    const socket = createSocket(this.namespace);
 
     socket.on('connect', () => {
       socket.emit('init', this.options);

@@ -34,7 +34,7 @@ export type SketchCanvasSettings = {
     flush?: boolean;
   };
 };
-
+// TODO: Wrap this up and make it sweet
 export const SketchCanvasSettings: SketchCanvasSettings = {
   // Dimensions related
   dimensions: {

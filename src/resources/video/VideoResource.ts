@@ -13,8 +13,10 @@ import { AnyPath, Path } from '@core/types/utils.js';
 export class VideoResource
   implements Resource<VideoResourceInstance, VideoResourceOptions>
 {
-  type = 'video';
-  name: string;
+  name = 'video';
+  type = VideoResource;
+
+  options: VideoResourceOptions;
   defaults = VideoResourceOptions;
   // TODO: Implement video bindings
   bindings?: SketchPaneBindings<VideoResourceOptions> = {
@@ -40,10 +42,10 @@ export class VideoResource
     },
   };
   // TODO: Implement video breaking
-    breaking?: AnyPath<VideoResourceOptions>[] = [];
+  breaking?: AnyPath<VideoResourceOptions>[] = [];
 
   // TODO: Implement dynamic bindings according to chosen options
-  async loadBindings() {
+  async initialize() {
     const devices = await getDevices('video');
 
     this.bindings.device.options = devices.toObject(
@@ -52,12 +54,12 @@ export class VideoResource
     );
   }
 
-  async createInstance(options: VideoResourceOptions) {
-    switch (options.source) {
+  async createInstance() {
+    switch (this.options.source) {
       case 'camera':
-        return await this.createCameraInstance(options);
+        return await this.createCameraInstance(this.options);
       case 'file':
-        return await this.createFileInstance(options);
+        return await this.createFileInstance(this.options);
     }
   }
   async createCameraInstance(options: VideoResourceOptions) {
@@ -77,7 +79,7 @@ export class VideoResource
     const info = await this.getVideoInfo(video, stream);
 
     return {
-      type: 'video',
+      type: VideoResource,
       element: video,
       ...info,
       dispose: () => {},
@@ -95,7 +97,7 @@ export class VideoResource
     const info = await this.getVideoInfo(video);
 
     return {
-      type: 'video',
+      type: VideoResource,
       element: video,
       ...info,
       dispose: () => {

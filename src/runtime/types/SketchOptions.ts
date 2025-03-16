@@ -6,6 +6,7 @@ import { SketchSettings } from '@core/types/sketch/SketchSettings.js';
 import { AnyPath } from '@core/types/utils.js';
 import { PluginCtors } from '@core/internal/plugins/Plugin.js';
 import { ResourceCtors } from '@core/resources/types/Resource.js';
+import { ContextOptions as ToneContextOptions } from 'tone';
 
 export type SketchOptions<
   TSettings extends SketchSettings = any,
@@ -23,6 +24,7 @@ export type SketchOptions<
     subPanes?: { [id: string]: SketchSubPaneOptions<TSettings> };
   };
   p5?: boolean;
+  tone?: boolean | ToneContextOptions;
 };
 
 export const SketchOptions: SketchOptions<any, any> = {
@@ -32,4 +34,5 @@ export const SketchOptions: SketchOptions<any, any> = {
   breaking: [],
   pane: {},
   p5: true,
+  tone: false,
 };

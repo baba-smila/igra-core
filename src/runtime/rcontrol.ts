@@ -5,7 +5,7 @@ import { documentReady } from '@core/dom.js';
 
 await documentReady();
 
-let pane = new SketchPane({});
+let pane = new SketchPane();
 
 await pane.init();
 
