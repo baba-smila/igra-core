@@ -494,9 +494,7 @@ export class SketchRuntime<
       'plugins',
       this.options.plugins,
     );
-    
   }
-
 
   async createPluginInstances(change: SketchSettingsChange<TSettings>) {
     // TODO: Auto create the resource if it doesn't exist

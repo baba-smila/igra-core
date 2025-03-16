@@ -41,7 +41,7 @@ export interface ExtensionInstance extends Disposable {
 
 export type Extensions<
   TExtension extends Extension<TInstance, TOptions>,
-  TInstance extends ExtensionInstance,
+  TInstance extends ExtensionInstance = any,
   TOptions extends ExtensionOptions = any,
 > = {
   factories: Record<string, TExtension>;
