@@ -4,7 +4,7 @@ import {
 } from '@core/types/sketch/index.js';
 import { SketchSettings } from '@core/types/sketch/SketchSettings.js';
 import { AnyPath } from '@core/types/utils.js';
-import { PluginCtors } from '@core/internal/plugins/Plugin.js';
+import { PluginCtors } from '@core/internal/types/plugins/Plugin.js';
 import { ResourceCtors } from '@core/resources/types/Resource.js';
 import { ContextOptions as ToneContextOptions } from 'tone';
 

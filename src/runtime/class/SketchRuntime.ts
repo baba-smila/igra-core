@@ -11,7 +11,7 @@ import {
   PluginAPI,
   PluginCtors,
   PluginsFromCtors,
-} from '@core/internal/plugins/Plugin.js';
+} from '@core/internal/types/plugins/Plugin.js';
 import {
   Resource,
   ResourceCtors,
@@ -31,7 +31,7 @@ import { Path } from '@core/types/utils.js';
 import { HtmlDocumentEvent, KeyboardKeys } from '@core/dom.js';
 import { WebGLRenderer } from 'three';
 import {
-  IncludeLibDelegates,
+  AttachLibDelegates,
   THREE,
   ThreeRendererCtor,
   TONE,
@@ -40,7 +40,7 @@ import {
 import * as Tone from 'tone';
 import { SketchLife } from './SketchLife.js';
 import { Sketch } from '@core/types/sketch/Sketch.js';
-import { DrawingContext } from '@core/types/DrawingContext.js';
+import { DrawingContext } from '@core/runtime/types/DrawingContext.js';
 import { CanvasSketchSettings } from 'canvas-sketch-types/canvas-sketch/lib/core/SketchManager.js';
 import p5 from 'p5';
 import { mergeToOrigin } from '@core/merge.js';
@@ -49,15 +49,16 @@ import { mapObject } from '@core/object.js';
 import { ResourceOptions } from '@core/resources/types/ResourceOptions.js';
 import { Ctor } from '@core/types/Ctor.js';
 import {
-  Extension,
+  ExtensionFactory,
   ExtensionInstance,
-  ExtensionOptions,
-  Extensions,
-} from '@core/types/Extension.js';
+  ExtensionFactoryOptions,
+  ExtensionSet,
+} from '@core/internal/types/extensions/index.js';
 import { SketchPaneBindings, SketchPaneOptions } from '@core/types/index.js';
 import { IgraDefaults } from '../defaults.js';
 import { defaults } from '@core/defaults.js';
-import { PluginOptions } from '@core/internal/plugins/PluginOptions.js';
+import { PluginOptions } from '@core/internal/types/plugins/PluginOptions.js';
+import logger from '@core/internal/logger.js';
 // import { SketchLife } from './SketchLife.js';
 
 export class SketchRuntime<
@@ -65,28 +66,27 @@ export class SketchRuntime<
   TPlugins extends PluginCtors = any,
   TResources extends ResourceCtors = any,
 > {
-  constructor(
-    public context: SketchContext<TSettings, TPlugins, TResources>,
-    public sketch: Sketch<TSettings>,
-    public lifeFunc: SketchLifeFunction<TSettings, TPlugins, TResources>,
-  ) {
+  constructor(public context: SketchContext<TSettings, TPlugins, TResources>) {
     this.settings = context.settings;
     this.options = context.options;
+    this.life = context.life;
+    this.sketch = context.sketch;
   }
 
   //#region Fields
   settings: TSettings;
   options: SketchOptions<TSettings, TPlugins, TResources>;
+  sketch: Sketch<TSettings>;
   props: SketchProps<
     TSettings,
     PluginsFromCtors<TPlugins>,
     ResourcesFromCtors<TResources>
   > = {} as any;
-  lifeObject: SketchLife<TSettings, TPlugins, TResources>;
+  life: SketchLife<TSettings, TPlugins, TResources>;
   dContext: DrawingContext;
   sketchManager?: any;
   pane?: SketchPane<TSettings>;
-  projection?: Projection;
+  // projection?: Projection;
   //#endregion
 
   //#region Events
@@ -100,9 +100,6 @@ export class SketchRuntime<
 
     // Create plugin instances
     await this.createPluginFactories();
-
-    this.projection = new Projection(this.settings.projection);
-    this.lifeObject = new SketchLife(this.context, this.lifeFunc);
   }
 
   initPane() {
@@ -111,47 +108,6 @@ export class SketchRuntime<
       this.sketch,
       this.settings,
     );
-  }
-  //#endregion
-
-  //#region Init life object
-  private _firstInit = true;
-  // Initialize the life object by calling the life function
-  async initLife() {
-    this.unsubscribeDocEvents();
-
-    const { resources, plugins } = this;
-
-    const result = await this.lifeFunc({
-      ...this.props,
-      first: this._firstInit,
-      resources: resources.instances as any,
-      plugins: plugins.instances as any,
-      preload: (...urls: string[]) => this.preload(...urls),
-      on: (event: HtmlDocumentEvent, callback: (e: any) => void) =>
-        this.subscribeDocEvent(event, callback),
-      onKey: (key: KeyboardKeys, callback: (e: KeyboardEvent) => void) => {
-        this.subscribeDocEvent<KeyboardEvent>('keydown', (e) => {
-          if (e.key === key) callback(e);
-        });
-      },
-      update: (path?: Path<TSettings>) => this.onUpdateTriggered.next(path),
-      include: this.include,
-    } as SketchInitProps<
-      TSettings,
-      PluginsFromCtors<TPlugins>,
-      ResourcesFromCtors<TResources>
-    >);
-
-    this._firstInit = false;
-
-    if (typeof result == 'function') {
-      // If the life function returns a function, it is the render function
-      this.lifeObject.render = result;
-    } else {
-      // If the life function returns an object, it is the life object
-      Object.assign(this.lifeObject, result);
-    }
   }
   //#endregion
 
@@ -179,15 +135,15 @@ export class SketchRuntime<
   }
   //#endregion
 
-  //#region Third party libraries
-  private async disposeThirdParties() {
+  //#region Attaching 3rd party libraries
+  private async disposeAttachedLibs() {
     this._threeRenderer?.dispose();
 
     await this._toneContext?.close();
     this._toneContext?.dispose();
   }
 
-  include: IncludeLibDelegates = (arg: any) => {
+  attach: AttachLibDelegates = (arg: any) => {
     if (arg.WebGLRenderer) return this.createThreeRenderer(arg);
     else if (arg.Context) return this.createToneContext(arg);
   };
@@ -243,53 +199,57 @@ export class SketchRuntime<
   //#endregion
 
   //#region Dispose previous sketch
-  disposeCanvasSketch() {
+  disposeCurrent() {
     if (this.sketchManager) {
       this.sketchManager.unload();
       this.sketchManager.unmount();
       this.sketchManager.destroy();
-
-      // Dispose of thee three.js renderer if it exists
-      this.disposeThirdParties();
-
-      this.lifeObject?.clean?.(this.props);
     }
-  }
 
+    // Unsubscribe from document events
+    this.unsubscribeDocEvents();
+
+    // Dispose of thee three.js renderer if it exists
+    this.disposeAttachedLibs();
+
+    // Run life clean function if it exists
+    this.life?.clean?.(this.props);
+  }
   //#endregion
 
   //#region Create render function
   createRenderFunction(): SketchRender<TSettings, TPlugins, TResources> {
-    const { projection } = this.props;
+    return () => this.life.render(this.props);
+    // const { projection } = this.props;
 
-    if (projection?.enable) {
-      // Projection enabled render
-      return ({ d2, width, height }) => {
-        d2.clearRect(0, 0, width, height);
+    // if (projection?.enable) {
+    //   // Projection enabled render
+    //   return ({ d2, width, height }) => {
+    //     d2.clearRect(0, 0, width, height);
 
-        if (projection?.multi) {
-          // Multi display projection mapping
-          // Call the render function with a multi display projection mapping callback
-          this.lifeObject.render({
-            ...this.props,
-            multiMapping: (...displays) =>
-              this.projection.render(this.dContext, ...displays),
-          } as any);
-        } else {
-          // Single display projection mapping
-          if (this.projection.anySurfaces)
-            this.projection.render(this.dContext, (dContext) => {
-              this.lifeObject.render({
-                ...this.props,
-                context: dContext,
-              } as any);
-            });
-        }
-      };
-    } else {
-      // Simple render
-      return () => this.lifeObject.render(this.props);
-    }
+    //     if (projection?.multi) {
+    //       // Multi display projection mapping
+    //       // Call the render function with a multi display projection mapping callback
+    //       this.lifeObject.render({
+    //         ...this.props,
+    //         multiMapping: (...displays) =>
+    //           this.projection.render(this.dContext, ...displays),
+    //       } as any);
+    //     } else {
+    //       // Single display projection mapping
+    //       if (this.projection.anySurfaces)
+    //         this.projection.render(this.dContext, (dContext) => {
+    //           this.lifeObject.render({
+    //             ...this.props,
+    //             context: dContext,
+    //           } as any);
+    //         });
+    //     }
+    //   };
+    // } else {
+    //   // Simple render
+    //   return () => this.lifeObject.render(this.props);
+    // }
   }
   //#endregion
 
@@ -308,7 +268,7 @@ export class SketchRuntime<
     mergeToOrigin(this.props, apis as any);
   }
 
-  private async createExtensionFactories<T extends Extension>(
+  private async createExtensionFactories<T extends ExtensionFactory>(
     root: string,
     ctors: Record<string, Ctor<T>>,
   ) {
@@ -321,32 +281,32 @@ export class SketchRuntime<
         const ctor = ctors[name] as Ctor<T>;
         factories[name] = await this.createExtensionFactory<T>(
           ctor,
-          name,
           settings,
+          name,
         );
       }
     }
     return factories;
   }
 
-  private async createExtensionFactory<T extends Extension>(
+  private async createExtensionFactory<T extends ExtensionFactory>(
     ctor: Ctor<T>,
+    settings?: object,
     name?: string,
-    settings?: any,
   ) {
     const factory = new ctor();
 
     // Assign user provided name
     if (name) factory.name = name;
-    // Or assign the factory's name property - the default name
+    // Or assign the factory's name property - the default name - when creating a default factory
     else name = factory.name;
 
     // Get the options object from the settings
     // If it doesn't exist, create an empty object
-    let options: any;
+    let options: ExtensionFactoryOptions;
     if (settings) {
-      options = settings?.[name] as any;
-      if (!options) options = settings[name] = {} as any;
+      options = settings?.[name];
+      if (!options) options = settings[name] = {};
     } else options = {};
 
     // Populate the options object with the defaults
@@ -361,17 +321,17 @@ export class SketchRuntime<
   }
 
   private async createExtensionInstances<
-    TExtension extends Extension<TInstance, TOptions>,
+    TFactory extends ExtensionFactory<TInstance, TOptions>,
     TInstance extends ExtensionInstance,
-    TOptions extends ExtensionOptions,
+    TOptions extends ExtensionFactoryOptions,
   >(
     root: string,
-    extensions: Extensions<TExtension, TInstance, TOptions>,
-    didChangeCallback: (name: string, options: TOptions) => boolean,
-    preCreateCallback?: (
+    extensions: ExtensionSet<TFactory, TInstance, TOptions>,
+    shouldCreate: (name: string, options: TOptions) => boolean,
+    preCreate?: (
+      factory: TFactory,
       name: string,
       options: TOptions,
-      factory: TExtension,
     ) => Promise<void>,
   ) {
     const { factories, instances } = extensions;
@@ -382,7 +342,7 @@ export class SketchRuntime<
       let options = settings[name] as TOptions;
 
       // If the change affects the extension, create the instance
-      if (didChangeCallback(name, options)) {
+      if (shouldCreate(name, options)) {
         let instance = instances[name];
 
         // Dispose the previous instance if it exists
@@ -393,7 +353,7 @@ export class SketchRuntime<
 
         if (!defaultTrue(options.enable)) continue;
 
-        if (preCreateCallback) await preCreateCallback(name, options, factory);
+        if (preCreate) await preCreate(factory, name, options);
 
         instance = instances[name] = await factory.createInstance(this.context);
         instance.name = name;
@@ -404,7 +364,7 @@ export class SketchRuntime<
   }
 
   //#region Resources
-  resources: Extensions<Resource, ResourceInstance, ResourceOptions> = {
+  resources: ExtensionSet<Resource, ResourceInstance, ResourceOptions> = {
     factories: {},
     instances: {},
   };
@@ -423,10 +383,10 @@ export class SketchRuntime<
   }
 
   prepareExtensionsBindings<
-    TExtension extends Extension<TInstance, TOptions>,
+    TFactory extends ExtensionFactory<TInstance, TOptions>,
     TInstance extends ExtensionInstance,
-    TOptions extends ExtensionOptions,
-  >(root: string, extensions: Extensions<TExtension, TInstance, TOptions>) {
+    TOptions extends ExtensionFactoryOptions,
+  >(root: string, extensions: ExtensionSet<TFactory, TInstance, TOptions>) {
     const { factories } = extensions;
     let bindings: SketchPaneBindings[] = [];
 
@@ -484,7 +444,7 @@ export class SketchRuntime<
   //#endregion
 
   //#region Plugins
-  plugins: Extensions<Plugin, PluginAPI, PluginOptions> = {
+  plugins: ExtensionSet<Plugin, PluginAPI, PluginOptions> = {
     factories: {},
     instances: {},
   };
@@ -504,7 +464,7 @@ export class SketchRuntime<
       (name, options) =>
         change.affected(`plugins.${name}` as any) ||
         change.affected(`resources.${options.resource}` as any),
-      async (_, __, plugin) => {
+      async (plugin) => {
         await this.resolvePluginResources(plugin);
       },
     );
@@ -524,7 +484,10 @@ export class SketchRuntime<
     const { factories, instances } = this.resources;
 
     // Create a new resource factory
-    const factory = await this.createExtensionFactory(type);
+    const factory = await this.createExtensionFactory(
+      type,
+      this.settings.resources,
+    );
     factories[factory.name] = factory;
 
     // Create a new resource instance
@@ -533,6 +496,10 @@ export class SketchRuntime<
     // Assign the default name to the instance - factory's name property
     instance.name = factory.name;
     instances[factory.name] = instance;
+
+    logger.info(
+      `Resource of type ${type.name} was created automatically for plugin ${factory.name}, because none was configured.`,
+    );
 
     return instance;
   }
@@ -620,8 +587,8 @@ export class SketchRuntime<
     // if (change.affected('mapping' as any)) this.projection?.refresh();
 
     // Clean up previous sketch
-    this.disposeCanvasSketch();
-    this.disposeThirdParties();
+    this.disposeCurrent();
+    this.disposeAttachedLibs();
 
     // Run canvas sketch and assign the sketch manager to the context
     this.sketchManager = await canvasSketch(
@@ -639,12 +606,12 @@ export class SketchRuntime<
         });
 
         // Initialize projection mapping
-        this.projection.init(drawingContext);
+        // this.projection.init(drawingContext);
 
         // Initialize the sketch life object
         // This is called here to allow the props object to be populated by canvas-sketch
         // The life function is called with the props object
-        await this.initLife();
+        await this.life.init(this);
 
         // Create render function
         // Either a simple render or a projection enabled render will be returned
@@ -662,7 +629,7 @@ export class SketchRuntime<
             this.updateProps(csProps);
 
             // Call the resize function if provided
-            if (this.lifeObject?.resize) this.lifeObject.resize(this.props);
+            if (this.life?.resize) this.life.resize(this.props);
           },
           render: (csProps: CanvasSketchProps) => {
             this.updateProps(csProps);

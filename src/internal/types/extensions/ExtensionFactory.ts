@@ -1,11 +1,12 @@
+import { SketchContext } from '@core/runtime/index.js';
 import { SketchPaneBindings } from '@core/types/sketch/index.js';
-import { AnyPath } from './utils.js';
-import { SketchContext } from '../runtime/class/SketchContext.js';
-import { Disposable } from './Disposable.js';
+import { AnyPath } from '@core/types/utils.js';
+import { ExtensionInstance } from './ExtensionInstance.js';
+import { ExtensionFactoryOptions } from './ExtensionFactory.options.js';
 
-export type Extension<
-  TInstance extends Disposable = any,
-  TOptions extends ExtensionOptions = any,
+export type ExtensionFactory<
+  TInstance extends ExtensionInstance = any,
+  TOptions extends ExtensionFactoryOptions = any,
 > = {
   // Initialize the extension
   // Things such as loading bindings, etc.
@@ -25,25 +26,4 @@ export type Extension<
   // Paths that would break the state
   // TODO: Implement this
   breaking?: AnyPath<TOptions>[];
-};
-
-export type ExtensionOptions = {
-  enable?: boolean;
-};
-
-export const ExtensionOptions: ExtensionOptions = {
-  enable: true,
-};
-
-export interface ExtensionInstance extends Disposable {
-  name?: string;
-}
-
-export type Extensions<
-  TExtension extends Extension<TInstance, TOptions>,
-  TInstance extends ExtensionInstance = any,
-  TOptions extends ExtensionOptions = any,
-> = {
-  factories: Record<string, TExtension>;
-  instances: Record<string, TInstance>;
 };

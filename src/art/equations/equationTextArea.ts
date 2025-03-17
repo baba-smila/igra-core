@@ -1,6 +1,6 @@
 import $ from 'jquery';
 
-// TODO: Add Prismlive support to the textareas
+// UI: Add Prismlive support to the textareas
 export function equationTextArea(
   input: HTMLTextAreaElement | HTMLInputElement,
   onChange: (value: string) => void,

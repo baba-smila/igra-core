@@ -4,7 +4,7 @@ import {
   PluginCtors,
   PluginOptions,
   PluginsFromCtors,
-} from '@core/internal/plugins/index.js';
+} from '@core/internal/types/plugins/index.js';
 import {
   CanvasSketchProps,
   SketchProps,
@@ -40,11 +40,11 @@ import { mergeToOrigin } from '@core/merge.js';
 import { IgraDefaults } from '../defaults.js';
 import _ from 'lodash';
 import {
-  Extension,
+  ExtensionFactory,
   ExtensionInstance,
-  ExtensionOptions,
-  Extensions,
-} from '@core/types/Extension.js';
+  ExtensionFactoryOptions,
+  ExtensionSet,
+} from '@core/internal/types/extensions/index.js';
 import { SketchLife } from './SketchLife.js';
 import { SketchRuntime } from './SketchRuntime.js';
 import { UI } from './UI.js';
@@ -61,11 +61,13 @@ export class SketchContext<
     public lifeFunc: SketchLifeFunction<TSettings, TPlugins, TResources>,
   ) {
     this.store = new SketchStore(settings);
+    this.sketch = this.store.sketch;
     this.life = new SketchLife(this, lifeFunc);
-    this.runtime = new SketchRuntime(this, this.store.sketch, lifeFunc);
+    this.runtime = new SketchRuntime(this);
     this.ui = new UI(this);
   }
 
+  public sketch: Sketch<TSettings>;
   public store: SketchStore<TSettings>;
   public life: SketchLife<TSettings, TPlugins, TResources>;
   public runtime: SketchRuntime<TSettings, TPlugins, TResources>;

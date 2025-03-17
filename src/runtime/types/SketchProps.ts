@@ -4,16 +4,14 @@ import {
 } from 'canvas-sketch-types/canvas-sketch/lib/core/SketchManager.js';
 
 import { ProjectionMappingDisplay } from '@core/runtime/projection/types.js';
-import { PluginAPIs, Plugins } from '@core/internal/plugins/index.js';
+import { PluginAPIs, Plugins } from '@core/internal/types/plugins/index.js';
 import { SketchSettings } from '@core/types/sketch/SketchSettings.js';
-import { DrawingContext } from '@core/types/DrawingContext.js';
+import { DrawingContext } from '@core/runtime/types/DrawingContext.js';
 import { ResourceInstances, Resources } from '@core/resources/types/index.js';
 import { Path } from '@core/types/utils.js';
 import { HtmlDocumentEvent, KeyboardKeys } from '@core/dom.js';
 import * as Tone from 'tone';
-import {
-  IncludeLibDelegates as IncludeDelegate
-} from './SketchLibs.js';
+import { AttachLibDelegates as IncludeDelegate } from './SketchLibs.js';
 
 export type CanvasSketchProps = _CanvasSketchProps<CanvasSketchSettings>;
 
@@ -21,7 +19,7 @@ export type SketchProps<
   TSettings extends SketchSettings<TPlugins, TResources> = any,
   TPlugins extends Plugins = any,
   TResources extends Resources = any,
-> = Omit<CanvasSketchProps, 'settings' | 'context'> & // canvas-sketch props without settings and context which are overwritten
+> = Omit<CanvasSketchProps, 'settings' | 'context' | 'update'> & // canvas-sketch props without settings and context which are overwritten
   // Inferred plugin APIs
   PluginAPIs<TPlugins> &
   // Drawing context - broken up as well

@@ -1,6 +1,6 @@
 import { Ctor, Disposable } from '@core/types/index.js';
 import { ResourceOptions } from './ResourceOptions.js';
-import { Extension, ExtensionInstance } from '@core/types/Extension.js';
+import { ExtensionFactory, ExtensionInstance } from '@core/internal/types/extensions/index.js';
 
 export type ResourceInstance<TResource extends Resource = any> =
   ExtensionInstance & {
@@ -15,7 +15,7 @@ export type Resources = {
 export type Resource<
   TResourceInstance extends ResourceInstance = any,
   TOptions extends ResourceOptions = any,
-> = Extension<TResourceInstance, TOptions>;
+> = ExtensionFactory<TResourceInstance, TOptions>;
 
 // export type ResourceCtor = Ctor<Resource>;
 export type ResourceCtors = {

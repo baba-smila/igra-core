@@ -11,7 +11,7 @@ export type ThreeRendererCtor = <T extends THREE>(
 ) => InstanceType<T['WebGLRenderer']>;
 export type ToneContextCtor = <T extends TONE>(tone: T) => InstanceType<T['Context']>;
 
-export type IncludeLibDelegates = {
+export type AttachLibDelegates = {
   <T extends THREE>(three: T): InstanceType<T['WebGLRenderer']>;
   <T extends TONE>(tone: T): InstanceType<T['Context']>;
 };

@@ -1,7 +1,7 @@
 import { Style, TextStyle, StrokeStyle } from './types.js';
 import { getStyleColor } from './utils.js';
 import { RGBA } from '../style/color/index.js';
-import { DrawingContext } from '@core/types/DrawingContext.js';
+import { DrawingContext } from '@core/runtime/types/DrawingContext.js';
 import { Index } from '@core/types/index.js';
 
 export function applyStyle<TGroups extends string>(

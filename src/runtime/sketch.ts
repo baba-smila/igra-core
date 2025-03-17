@@ -3,8 +3,10 @@ import {
   SketchSettings,
   SketchSettingsChange,
 } from '@core/types/sketch/index.js';
-import { SketchPane } from './sketch-pane/index.js';
-import { PluginCtors, PluginsFromCtors } from '../internal/plugins/index.js';
+import {
+  PluginCtors,
+  PluginsFromCtors,
+} from '../internal/types/plugins/index.js';
 import { defaults } from '@core/defaults.js';
 import { documentReady } from '@core/dom.js';
 import { banner } from '@core/internal/banner.js';
@@ -14,14 +16,11 @@ import {
   ResourcesFromCtors,
 } from '@core/resources/types/Resource.js';
 import { SketchContext } from './class/SketchContext.js';
-import { SketchRuntime } from './class/SketchRuntime.js';
 import { SYSTEM_ROOTS } from './const.js';
-import { UI as UI } from './class/UI.js';
 import { SketchLifeFunction } from './types/SketchLife.js';
 import { SketchOptions } from './types/SketchOptions.js';
-import { SketchLife } from './class/SketchLife.js';
-import { SketchStore } from './class/SketchStore.js';
 import _ from 'lodash';
+import logger from '../internal/logger.js';
 // import { enableWebGLCanvas } from '@core/gl2d';
 
 // TODO: Composition layering - create a layering system for sketches - with an option to import and export igra runtimes as layers
@@ -77,7 +76,7 @@ export async function sketch<
   }
   //#endregion
 
-  //#region Initialize/Reinitialize
+  //#region Run/rerun
   // Run the system - run at the beginning and whenever the state breaks (settings change defined by 'breaking' option)
   async function run(
     createExtensions: boolean = true,
@@ -121,76 +120,80 @@ export async function sketch<
   }
   //#endregion
 
-  // Initialize the runtime - first thing
-  await runtime.init();
+  async function execute() {
+    // Initialize the runtime - first thing
+    await runtime.init();
 
-  // Wait for the document to be ready
-  await documentReady();
+    // Wait for the document to be ready
+    await documentReady();
 
-  // Set the title according to the sketch name
-  document.title = `${settings.name}`;
+    // Set the title according to the sketch name
+    document.title = `${settings.name}`;
 
-  // First run
-  await run();
+    // First run
+    await run();
 
-  // ----------------------
-  // After the first initialization, the settings object will be fully populated
-  // The right time to run everything else
-  // ----------------------
+    // ----------------------
+    // After the first initialization, the settings object will be fully populated
+    // The right time to run everything else
+    // ----------------------
 
-  // Validate the stored settings
-  // The user might have changed the settings object in code - therefore needing to get rid of the stored one
-  validateStoredSettings();
+    // Validate the stored settings
+    // The user might have changed the settings object in code - therefore needing to get rid of the stored one
+    validateStoredSettings();
 
-  // Initialize the sketch pane
-  runtime.initPane();
+    // Initialize the sketch pane
+    runtime.initPane();
 
-  //#region Runtime events
-  // User triggered an update using the update() function
-  // Meaning, he has changed the settings object in code and wants a reinitialization
-  runtime.onUpdateTriggered.subscribe((path) => {
-    store.settings = settings;
-    run(true, new SketchSettingsChange(path));
-  });
+    //#region Runtime events
+    // User triggered an update using the update() function
+    // Meaning, he has changed the settings object in code and wants a reinitialization
+    runtime.onUpdateTriggered.subscribe((path) => {
+      store.settings = settings;
+      run(true, new SketchSettingsChange(path));
+    });
 
-  // Subscribe to the pane's sketch change
-  // Sketch changes include specific fields in the sketch's object - but not the settings
-  runtime.pane.onSketchChanged.subscribe((sketch) => {
-    // Update the sketch in the store
-    store.sketch = sketch;
-  });
+    // Subscribe to the pane's sketch change
+    // Sketch changes include specific fields in the sketch's object - but not the settings
+    runtime.pane.onSketchChanged.subscribe((sketch) => {
+      // Update the sketch in the store
+      store.sketch = sketch;
+    });
 
-  // Subscribe to the pane's settings change event
-  // This event is triggered when the settings change in the pane
-  runtime.pane.onSettingsChanged.subscribe((change) => {
-    // Update the settings in the store
-    store.settings = settings;
-    // Reinitialize the system if the state broke
-    if (didStateBreak(change)) run(true, change);
-  });
+    // Subscribe to the pane's settings change event
+    // This event is triggered when the settings change in the pane
+    runtime.pane.onSettingsChanged.subscribe((change) => {
+      // Update the settings in the store
+      store.settings = settings;
+      // Reinitialize the system if the state broke
+      if (didStateBreak(change)) run(true, change);
+    });
 
-  // Subscribe to the pane's settings reset callback
-  // Meaning the user has clicked the reset button in the pane
-  runtime.pane.onResetClicked.subscribe(() => {
-    // Reset the settings to the original settings
-    mergeToOrigin(settings, store.originalSettings);
-  });
+    // Subscribe to the pane's settings reset callback
+    // Meaning the user has clicked the reset button in the pane
+    runtime.pane.onResetClicked.subscribe(() => {
+      // Reset the settings to the original settings
+      mergeToOrigin(settings, store.originalSettings);
+    });
 
-  // Initialize the pane
-  await runtime.pane.init();
+    // Initialize the pane
+    await runtime.pane.init();
 
-  // Show the pane
-  runtime.pane.show();
+    // Show the pane
+    runtime.pane.show();
 
-  // Subscribe to the projection system changes
-  runtime.projection?.onChanged.subscribe(() => {
-    store.settings = settings;
-    run(false);
-  });
-  //#endregion
+    // Subscribe to the projection system changes
+    // runtime.projection?.onChanged.subscribe(() => {
+    //   store.settings = settings;
+    //   run(false);
+    // });
+    //#endregion
 
-  console.log('Context & runtime (accessible via the IGRA global variable):');
-  console.dir(IGRA);
+    logger.log('Sketch context (accessible via the IGRA global variable):');
+    console.dir(IGRA);
+  }
+
+  await execute();
 
   return context;
 }

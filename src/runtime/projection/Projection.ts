@@ -10,7 +10,7 @@ import { defaults } from '@core/defaults.js';
 import { multipleForEach } from '@core/extensions/index.js';
 import $ from 'jquery';
 import { Subject } from 'rxjs';
-import { DrawingContext } from '@core/types/DrawingContext.js';
+import { DrawingContext } from '@core/runtime/types/DrawingContext.js';
 
 // PROJECT: ProjectionMapping
 // TODO: Implement masked projection mapping

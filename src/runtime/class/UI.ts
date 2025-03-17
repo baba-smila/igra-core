@@ -8,16 +8,16 @@ export class UI {
 
   //#region Message bars
   update() {
-    const { projection } = this.context.runtime;
+    // const { projection } = this.context.runtime;
 
-    // Projection mapping message bars
-    if (projection.options.enable && !projection.anySurfaces)
-      this.showMessageBar(
-        'no-surfaces',
-        'No mapping surfaces - add surface or cancel mapping',
-        'warning',
-      );
-    else this.hideMessageBar('no-surfaces');
+    // // Projection mapping message bars
+    // if (projection.options.enable && !projection.anySurfaces)
+    //   this.showMessageBar(
+    //     'no-surfaces',
+    //     'No mapping surfaces - add surface or cancel mapping',
+    //     'warning',
+    //   );
+    // else this.hideMessageBar('no-surfaces');
 
     // Context menu
     // if (runtime.contextMenu) runtime.contextMenu.off(); // Remove old one

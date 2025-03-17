@@ -2,7 +2,7 @@ import { Path } from '@core/types/utils.js';
 import { SketchCanvasSettings } from './SketchCanvasSettings.js';
 import { ProjectionOptions } from '@core/runtime/projection/types.js';
 import { d } from '@core/defaults.js';
-import { InferPluginOptions, Plugins } from '@core/internal/plugins/index.js';
+import { InferPluginOptions, Plugins } from '@core/internal/types/plugins/index.js';
 import { InferResourceOptions } from '@core/resources/types/ResourceOptions.js';
 import { Resources } from '@core/resources/types/Resource.js';
 

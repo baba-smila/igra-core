@@ -1,6 +1,6 @@
 import { d, defaults } from '@core/defaults.js';
 import { defaultTrue } from '@core/misc.js';
-import { DrawingContext } from '@core/types/DrawingContext.js';
+import { DrawingContext } from '@core/runtime/types/DrawingContext.js';
 
 export type GridProps = {
   width: number;

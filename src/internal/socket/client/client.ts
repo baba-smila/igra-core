@@ -2,6 +2,7 @@ import { defaults } from '@core/defaults.js';
 import { merge } from '@core/merge.js';
 import { isServer } from '@core/internal/state.js';
 import { io, Manager, ManagerOptions, Socket } from 'socket.io-client';
+import logger from '@core/internal/logger.js';
 
 const server = `http://${isServer ? 'localhost' : window.location.hostname}:8080`;
 
@@ -34,7 +35,7 @@ export function createSocket(
   const socket = manager.socket(`/${namespace}`);
 
   socket.on('connect', () => {
-    console.log('Socket connected:', namespace);
+    logger.log(`Socket '${namespace}' connected.`);
   });
 
   const { events = {} } = options;

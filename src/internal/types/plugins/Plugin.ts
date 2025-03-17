@@ -1,12 +1,15 @@
 import { PluginOptions as PluginOptions } from './PluginOptions.js';
 import { Ctor } from '@core/types/index.js';
-import { Extension, ExtensionInstance } from '@core/types/Extension.js';
+import {
+  ExtensionFactory,
+  ExtensionInstance,
+} from '@core/internal/types/extensions/index.js';
 import { Resource } from '@core/resources/types/Resource.js';
 
 export type Plugin<
   TAPI extends PluginAPI = any,
   TOptions extends PluginOptions = any,
-> = Extension<TAPI, TOptions> & {
+> = ExtensionFactory<TAPI, TOptions> & {
   resourceType?: Ctor<Resource> | Ctor<Resource>[];
 };
 

@@ -1,13 +1,13 @@
 import { Ctor } from '@core/types/Ctor.js';
 import { Plugin, PluginCtors } from './Plugin.js';
-import { ExtensionOptions } from '@core/types/Extension.js';
+import { ExtensionFactoryOptions } from '@core/internal/types/extensions/index.js';
 
-export type PluginOptions = ExtensionOptions & {
+export type PluginOptions = ExtensionFactoryOptions & {
   resource?: string;
 };
 
 export const PluginOptions: PluginOptions = {
-  ...ExtensionOptions,
+  ...ExtensionFactoryOptions,
 };
 
 export type PluginsOptions<T extends PluginCtors> = {

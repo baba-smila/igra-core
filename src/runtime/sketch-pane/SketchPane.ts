@@ -37,7 +37,7 @@ export class SketchPane<TSettings extends SketchSettings = any>
     sketch?: Partial<Sketch<TSettings>>,
     public settings?: TSettings,
   ) {
-    super('settings');
+    super('sketch');
 
     this.options = defaults(
       options,
@@ -183,10 +183,8 @@ export class SketchPane<TSettings extends SketchSettings = any>
     this.refresh();
   }
 
-  private applySettings(settings: TSettings, inBetween?: () => void) {
+  private applySettings(settings: TSettings) {
     this.suspendChanges();
-
-    inBetween?.();
 
     mergeToOrigin(this.settings, settings);
 

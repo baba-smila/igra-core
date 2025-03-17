@@ -2,7 +2,8 @@ import { createLogger, LogOptions } from 'vite';
 import { PACKAGE } from '@core/const.js';
 import _ from 'lodash';
 
-// TODO: Finish logger and custom messages
+// NODE AND VITE LOGGER
+
 const colors = {
   logo: '\x1b[38;5;154m',
   reset: '\x1b[0m',

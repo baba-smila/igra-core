@@ -1,4 +1,4 @@
-import { DrawingContext } from '@core/types/DrawingContext.js';
+import { DrawingContext } from '@core/runtime/types/DrawingContext.js';
 import { EquationsResults, EquationString } from './types.js';
 import { Angle } from '@core/types/class/index.js';
 import { RGBA } from '@core/art/style/color/index.js';
@@ -42,7 +42,7 @@ export function drawByEquations(
   if (eq.skew) d2.transform(1, eq.skew.x, eq.skew.y, 1, 0, 0);
 
   // Offset
-  // TODO: Solve offset angle problem
+  // LOW: Solve offset angle problem
   if (eq.offset) {
     const [distance, angle] = eq.offset.array;
     if (angle) {

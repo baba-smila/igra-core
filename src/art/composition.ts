@@ -1,4 +1,4 @@
-import { DrawingContext } from '@core/types/DrawingContext.js';
+import { DrawingContext } from '@core/runtime/types/DrawingContext.js';
 import { defaults } from 'lodash';
 import { merge } from '../merge.js';
 

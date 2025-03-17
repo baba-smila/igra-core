@@ -9,7 +9,7 @@ export async function banner(browser = false) {
     if (browser) {
       figlet.defaults({ fontPath: `/${IGRA_ASSETS}/figlet` });
       figlet.preloadFonts([font], () => {
-        print(true);
+        print(false);
         resolve();
       });
     } else {
@@ -19,11 +19,11 @@ export async function banner(browser = false) {
   });
 }
 
-function print(browser: boolean) {
+function print(lining: boolean) {
   console.log();
   console.log();
   console.log(
-    (browser ? '-'.repeat(hrWidth) + '\n' : '') +
+    (lining ? '-'.repeat(hrWidth) + '\n' : '') +
       figlet
         .textSync('I G R A', {
           font,
@@ -31,6 +31,6 @@ function print(browser: boolean) {
           width: 120,
         })
         .replace(/(^[ \t]*\n)/gm, '') +
-      (browser ? '\n' + '-'.repeat(hrWidth) : ''),
+      (lining ? '\n' + '-'.repeat(hrWidth) : ''),
   );
 }

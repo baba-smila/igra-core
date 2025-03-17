@@ -3,7 +3,7 @@ import { SketchInitProps, SketchProps } from './SketchProps.js';
 import {
   PluginCtors,
   PluginsFromCtors,
-} from '@core/internal/plugins/Plugin.js';
+} from '@core/internal/types/plugins/Plugin.js';
 import {
   ResourceCtors,
   ResourcesFromCtors,
