@@ -2,7 +2,9 @@ import fs from 'fs/promises';
 import { existsSync, readdirSync } from 'fs';
 import glob from 'glob';
 import path from 'path';
+import { normalize } from 'path';
 import { matchInArray } from '@core/regex.js';
+import { isWindows } from './internal/state.js';
 
 // Scan a dir recursively and create an index object
 // If relativeTo is provided, the paths will be relative to that path - otherwise they will be absolute
@@ -102,16 +104,30 @@ export function findInDir(dir: string, globPattern: string) {
     .map((file) => path.join(dir, file));
 }
 
+export function fileUrlIfWindows(path: string) {
+  return isWindows && !path.startsWith('file:')
+    ? `file://${normalize(path)}`
+    : normalize(path);
+}
+
+export function preparePath(path: string) {
+  return isWindows ? fileUrlIfWindows(path) : path;
+}
+
 export function ifExists(path: string) {
-  return existsSync(path) ? path : null;
+  return existsSync(normalize(path)) ? path : null;
 }
 
 export function metaDirFile(metaUrl: string) {
-  const __filename = metaUrl.replace('file://', '');
+  const __filename = metaUrl.replace('file:///', '').replace('file://', '');
   const __dirname = path.dirname(__filename);
 
   return {
     __filename,
     __dirname,
   };
+}
+
+export function forwardSlashes(path: string) {
+  return path.replace(/\\/g, '/');
 }

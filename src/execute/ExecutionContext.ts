@@ -4,8 +4,10 @@ import {
   dirIndexObject,
   findClosest,
   findInDir,
+  forwardSlashes,
   ifExists,
   metaDirFile,
+  fileUrlIfWindows,
 } from '@core/file.js';
 import { IgraInlineConfig } from '@core/config/IgraConfig.js';
 import { ParserOutput as CLIInput } from '@oclif/core/interfaces';
@@ -112,12 +114,17 @@ export class ExecutionContext {
 
   private async load() {
     // Basic paths
-    const userPackageJson = findClosest(process.cwd(), 'package.json');
+    let projectRoot =
+      (this.cli.input.flags?.project &&
+        path.resolve(this.cli.input.flags?.project)) ||
+      process.cwd();
+    const projectPackageJson = findClosest(projectRoot, 'package.json');
+
     this.inline = !this.cli;
     this.paths = {
-      current: process.cwd(),
+      current: projectRoot,
       project: {
-        root: userPackageJson && path.dirname(userPackageJson[0]),
+        root: projectPackageJson && path.dirname(projectPackageJson[0]),
       },
       core: {},
     } as Paths;
@@ -154,7 +161,7 @@ export class ExecutionContext {
     this.validate();
 
     // Load sketch entries
-    this.loadEntries();
+    this.loadSketches();
 
     // Custom logger for vite
     this.config.viteOptions.customLogger = customLogger;
@@ -315,7 +322,7 @@ export class ExecutionContext {
       try {
         let config: any;
         if (project.config.endsWith('.ts')) {
-          config = await importTS(project.config);
+          config = await importTS(project.config);ּ
         } else config = await import(project.config);
 
         if (config instanceof Promise) config = await config;
@@ -500,19 +507,19 @@ export class ExecutionContext {
     }
   }
 
-  private relativeToProjectRoot(filePath: string) {
-    return `/${path.relative(this.config.viteOptions.root, filePath)}` as any;
+  private entryRelativePath(filePath: string) {
+    return `/${forwardSlashes(path.relative(this.config.viteOptions.root, filePath))}` as any;
   }
 
   private initSketches() {
-    const sketchPages: Page[] = [];
+    const pages: Page[] = [];
     const routes: RewriteRule = [];
 
     for (const [path, entry] of Object.entries(this.sketches)) {
-      sketchPages.push({
+      pages.push({
         name: path.replaceAll('/', '#'),
         filename: `${path}/index.html`,
-        entry: this.relativeToProjectRoot(entry),
+        entry: this.entryRelativePath(entry),
       });
 
       routes.push({
@@ -544,9 +551,9 @@ export class ExecutionContext {
     this.mainSketch = mainPath;
 
     // Remote control
-    sketchPages.push({
+    pages.push({
       name: '_rc',
-      entry: this.relativeToProjectRoot(this.paths.core.rcontrol),
+      entry: this.entryRelativePath(this.paths.core.rcontrol),
     });
 
     const plugin = this.config.viteOptions.plugins.push(
@@ -554,38 +561,40 @@ export class ExecutionContext {
         htmlMinify: false,
         template: this.paths.core.index as any,
         rewrites: routes,
-        pages: sketchPages,
+        pages: pages,
       }) as any,
     );
   }
 
   private loadPaths() {
     // User related
-    this.loadUserPaths();
+    this.loadProjectPaths();
     // System related
-    this.loadIgraPaths();
+    this.loadCorePaths();
 
     if (this.isIgraDev) this.loadDevPaths();
 
-    if (isWindows) this.windowsPaths();
+    // if (isWindows) this.windowsPaths();
   }
 
-  private windowsPaths() {
-    // Windows requires file:// for paths in node
-    // We are also replacing all slashes with backslashes
-    function applyChanges(obj) {
-      for (const key in obj) {
-        const obj = this.paths[key];
-        for (const key in obj) {
-          if (typeof obj[key] == 'string')
-            obj[key] = `file://${obj[key].replace(/\//g, '\\')}`;
-          else applyChanges(obj[key]);
-        }
-      }
-    }
-  }
+  // private windowsPaths() {
+  //   // Windows requires file:// for paths in node
+  //   // We are also replacing all slashes with backslashes
+  //   function applyChanges(obj) {
+  //     for (const key in obj) {
+  //       const obj = this.paths[key];
+  //       for (const key in obj) {
+  //         if (typeof obj[key] == 'string')
+  //           obj[key] = this.windowsFilePath(obj, key);
+  //         else applyChanges(obj[key]);
+  //       }
+  //     }
+  //   }
 
-  private loadUserPaths() {
+  //   applyChanges(this.paths);
+  // }
+
+  private loadProjectPaths() {
     const { project } = this.paths;
     // Src
     project.src = ifExists(path.resolve(project.root, 'src'));
@@ -601,25 +610,25 @@ export class ExecutionContext {
     );
   }
 
-  private loadIgraPaths() {
-    const { core: igra, project } = this.paths;
+  private loadCorePaths() {
+    const { core, project } = this.paths;
 
     const scriptRoot = path.resolve(__dirname.split(/(src|dist)/)[0]);
-    igra.root = this.isIgraDev
+    core.root = this.isIgraDev
       ? scriptRoot
       : findInDir(project.modules, PACKAGE.name)[0];
 
-    if (igra.root) {
-      igra.cli = this.inline ? null : scriptRoot;
-      igra.modules = ifExists(path.resolve(igra.root, 'node_modules'));
-      igra.script =
-        ifExists(path.resolve(igra.root, 'src')) ??
-        ifExists(path.resolve(igra.root, 'dist/core/src'));
-      igra.runtime = igra.script && `${igra.script}/runtime`;
-      igra.rcontrol =
-        igra.runtime && findInDir(igra.runtime, PATTERNS.RCONTROL)[0];
-      igra.index = ifExists(path.resolve(igra.root, 'index.html'));
-      igra.assets = ifExists(path.resolve(igra.root, 'assets'));
+    if (core.root) {
+      core.cli = this.inline ? null : scriptRoot;
+      core.modules = ifExists(path.resolve(core.root, 'node_modules'));
+      core.script =
+        ifExists(path.resolve(core.root, 'src')) ??
+        ifExists(path.resolve(core.root, 'dist/core/src'));
+      core.runtime = core.script && `${core.script}/runtime`;
+      core.rcontrol =
+        core.runtime && findInDir(core.runtime, PATTERNS.RCONTROL)[0];
+      core.index = ifExists(path.resolve(core.root, 'index.html'));
+      core.assets = ifExists(path.resolve(core.root, 'assets'));
     }
   }
 
@@ -634,14 +643,14 @@ export class ExecutionContext {
     );
   }
 
-  private loadEntries() {
-    this.sketches = this.scanForEntries(this.paths.project.sketches);
+  private loadSketches() {
+    this.sketches = this.scanForSketches(this.paths.project.sketches);
 
     if (Object.entries(this.sketches).length === 0)
       throw new Error(ERRORS.SKETCHES_NOT_FOUND(this.config.sketchesDir));
   }
 
-  private scanForEntries(dir: string, recursive = true) {
+  private scanForSketches(dir: string, recursive = true) {
     const entries: { [route: string]: string } = {};
     const items = fs.readdirSync(dir, { withFileTypes: true });
 
@@ -653,7 +662,7 @@ export class ExecutionContext {
           fullPath,
         );
 
-        if (recursive) Object.assign(entries, this.scanForEntries(fullPath));
+        if (recursive) Object.assign(entries, this.scanForSketches(fullPath));
 
         const entry = findInDir(
           fullPath,

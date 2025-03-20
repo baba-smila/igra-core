@@ -1,24 +1,23 @@
-import path from 'path';
+import { resolve, dirname } from 'path';
 import fs from 'fs';
 import { importDefless } from './module.js';
 import { findClosest, metaDirFile } from '@core/file.js';
 
-export async function isIgraDev(importUrl: string) {
-  try {
-    const { __dirname } = metaDirFile(importUrl);
+export async function isIgraDev(path: string) {
+  let dir: string;
+  if (path.startsWith('file:')) {
+    const { __dirname } = metaDirFile(path);
+    dir = __dirname;
+  } else dir = path;
 
-    let packageJsonPath = findClosest(__dirname, 'package.json')?.[0];
-    if (!packageJsonPath) return false;
+  let packageJsonPath = findClosest(dir, 'package.json')?.[0];
+  if (!packageJsonPath) return false;
 
-    packageJsonPath = path.resolve(
-      path.dirname(packageJsonPath),
-      '../package.json',
-    );
+  packageJsonPath = resolve(dirname(packageJsonPath), '../package.json');
 
-    if (!fs.existsSync(packageJsonPath)) return false;
+  if (!fs.existsSync(packageJsonPath)) return false;
 
-    const packageJson = await importDefless(packageJsonPath);
+  const packageJson = await importDefless(packageJsonPath);
 
-    if (packageJson?.default?.name === '@igrajs/root') return true;
-  } catch {}
+  if (packageJson?.default?.name.includes('root')) return true;
 }

@@ -1,4 +1,4 @@
-import { findClosest } from '@core/file.js';
+import { fileUrlIfWindows, findClosest } from '@core/file.js';
 import { isWindows } from '@core/internal/state.js';
 
 export function addFileNodeModules(scriptPath: string, maxDepth = 5) {
@@ -15,7 +15,7 @@ export async function addDirToNodePath(moduleDir: string) {
 
   process.env.NODE_PATH =
     moduleDir +
-    (process.env.NODE_PATH ? separator + process.env.NODE_PATH : '');                                            
+    (process.env.NODE_PATH ? separator + process.env.NODE_PATH : '');
 
   const { Module } = await importDefless('module');
 
@@ -23,7 +23,7 @@ export async function addDirToNodePath(moduleDir: string) {
 }
 
 export function importDefless(id: string) {
-  return import(/* @vite-ignore */ id);
+  return import(/* @vite-ignore */ fileUrlIfWindows(id));
 }
 
 export async function importTS(file: string) {
@@ -34,5 +34,5 @@ export async function importTS(file: string) {
     require: ['tsconfig-paths/register'],
   });
 
-  return await import(/* @vite-ignore */ file);
+  return await import(/* @vite-ignore */ fileUrlIfWindows(file));
 }
