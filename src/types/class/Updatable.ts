@@ -3,6 +3,7 @@ import { Socket } from 'socket.io-client';
 import { isServer } from '@core/internal/state.js';
 import { Disposable } from '@core/types/index.js';
 import { createSocket } from '@core/internal/socket/index.js';
+import logger from '@core/internal/logger.js';
 
 export type UpdatableOptions = {
   enable?: boolean;
@@ -11,7 +12,7 @@ export type UpdatableOptions = {
 
 export const UpdatableOptions: UpdatableOptions = {
   enable: true,
-  useServer: false,
+  // useServer: false,
 };
 
 export abstract class Updatable<TData = any> implements Disposable {
@@ -57,7 +58,7 @@ export abstract class Updatable<TData = any> implements Disposable {
     });
 
     socket.on('update', async (data: TData) => {
-      console.log('Socket update:', this.namespace);
+      logger.log(`Socket update: ${this.namespace}`);
       console.dir(data);
       this.setData(data);
     });

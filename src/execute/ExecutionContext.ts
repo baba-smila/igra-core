@@ -35,6 +35,8 @@ const PATHS = {
   IGRA_ASSETS: 'assets',
 };
 
+const BINDED_ASSETS = ['audio', 'video', 'image'];
+
 const { __filename, __dirname } = metaDirFile(import.meta.url);
 
 type Paths = {
@@ -427,16 +429,18 @@ export class ExecutionContext {
     }
 
     // FIX: vite-multiple-assets plugin is adding too many watchers - causing a leakage
+    // Faulty module - needs to be fixed or changed
     viteOptions.publicDir = false; // Disable vite's publicDir - using vite-multiple-assets plugin
     const multipleAssets = viteMultipleAssets(assetDirs);
     viteOptions.plugins.push(
-      // react(), // LOW: Add react support
+      // react(), // TODO: Add react support
       multipleAssets,
     );
 
     await this.setAssetsEnvVar();
   }
 
+  // TODO: Restart on assets change
   async setAssetsEnvVar() {
     if (!this.paths.project.assets) return;
 
@@ -444,7 +448,9 @@ export class ExecutionContext {
       this.config.viteOptions.define.ASSETS = await dirIndexObject(
         this.paths.project.assets,
         this.paths.project.root,
-        true,
+        {
+          rootSlash: true,
+        },
       );
     } catch {}
   }
@@ -497,7 +503,6 @@ export class ExecutionContext {
     return `/${path.relative(this.config.viteOptions.root, filePath)}` as any;
   }
 
-  // TODO: Real time sketches dir structure changes
   private initSketches() {
     const sketchPages: Page[] = [];
     const routes: RewriteRule = [];

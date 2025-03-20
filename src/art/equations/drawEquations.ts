@@ -1,4 +1,4 @@
-import { DrawingContext } from '@core/runtime/types/DrawingContext.js';
+import { RenderContext } from '@core/runtime/types/RenderContext.js';
 import { EquationsResults, EquationString } from './types.js';
 import { Angle } from '@core/types/class/index.js';
 import { RGBA } from '@core/art/style/color/index.js';
@@ -25,7 +25,7 @@ export const DrawEquations: DrawEquations = {
 };
 
 export function drawByEquations(
-  { d2 }: DrawingContext,
+  { d2 }: RenderContext,
   eq: EquationsResults<DrawEquations>,
   options?: {
     color?: RGBA;

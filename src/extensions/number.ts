@@ -14,8 +14,17 @@ declare global {
     maxValue(): number;
     percentageOf(value: number): number;
     fromPercentage(value: number): number;
+    decimalRound(places: number): number;
   }
 }
+
+Number.prototype.decimalRound = function (
+  this: number,
+  places: number,
+): number {
+  const base = Math.pow(10, places);
+  return Math.round(this * base + Number.EPSILON) / base;
+};
 
 Number.prototype.in = function (this: number, ...values: number[]): boolean {
   return values.includes(this);

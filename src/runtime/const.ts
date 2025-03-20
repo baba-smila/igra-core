@@ -1,1 +1,1 @@
-export const SYSTEM_ROOTS = ['canvas', 'resources', 'plugins', 'projection'];
+export const SYSTEM_ROOTS = ['general', 'resources', 'plugins'];

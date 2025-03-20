@@ -1,4 +1,4 @@
-import { DrawingContext } from '@core/runtime/types/DrawingContext.js';
+import { RenderContext } from '@core/runtime/types/RenderContext.js';
 
 export type ProjectionOptions = {
   enable?: boolean;
@@ -13,4 +13,4 @@ export const ProjectionOptions: ProjectionOptions = {
   editMode: true,
 };
 
-export type ProjectionMappingDisplay = (context: DrawingContext) => void;
+export type ProjectionMappingDisplay = (context: RenderContext) => void;

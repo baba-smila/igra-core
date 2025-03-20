@@ -164,7 +164,7 @@ export default Surface;
 //     super(pInst, 0, 0);
 //     // https://github.com/processing/p5.js/issues/3736
 //     // let g = p5.Graphics.call(this, w, h, WEBGL, pInst);
-//     // g.drawingContext.disable(g.drawingContext.DEPTH_TEST);
+//     // g.renderContext.disable(g.renderContext.DEPTH_TEST);
 
 //     //  think about size of surface...
 //     this.width = this.pInst.constrain(w, 0, this.pInst.width);

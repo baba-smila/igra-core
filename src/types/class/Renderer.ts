@@ -6,12 +6,15 @@ import { Disposable } from '@core/types/index.js';
 export type RendererOptions = UpdatableOptions & {
   enable?: boolean;
   render?: boolean;
+  invert?: boolean;
   fps?: number;
 };
 
 export const RendererOptions: RendererOptions = {
   ...UpdatableOptions,
   enable: false,
+  render: true,
+  invert: false,
   fps: 24,
 };
 
@@ -65,6 +68,8 @@ export abstract class Renderer<TData = any>
     if (!this.options.enable) return;
 
     this.render();
+
+    if (this.options.invert) this.invert(true);
   }
 
   protected createElements() {
@@ -74,7 +79,7 @@ export abstract class Renderer<TData = any>
     this.context = context;
   }
 
-  protected flip(permanent: boolean) {
+  protected invert(permanent: boolean) {
     if (!permanent) this.context.save();
     this.context.translate(this.width, 0);
     this.context.scale(-1, 1);

@@ -1,4 +1,4 @@
-import { Angle } from './Angle.js';
+import { Angle } from './angle.js';
 
 export class Vector /* extends Primitive*/ {
   // constructor();

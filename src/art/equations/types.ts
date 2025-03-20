@@ -1,5 +1,5 @@
 import { ReplaceStrings } from '@core/types/utils.js';
-import { Vector } from '@core/types/class/Vector.js';
+import { Vector } from '@core/art/vector.js';
 
 export type EquationString = string; // A simple string that represents an equation (eg. 'a + b')
 export type Equation = (params: object, thisArg?: any) => EquationResult;

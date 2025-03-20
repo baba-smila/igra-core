@@ -23,7 +23,6 @@ export type ExtensionFactory<
   defaults: TOptions;
   // Bindings for the extension
   bindings?: SketchPaneBindings<TOptions>;
-  // Paths that would break the state
-  // TODO: Implement this
-  breaking?: AnyPath<TOptions>[];
+  // Paths that would break the state - can be patterns as well, therefore it is a string
+  breaking?: string[];
 };

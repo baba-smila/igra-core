@@ -164,6 +164,8 @@ export class RGBA /*extends Primitive*/ {
 
     if (color instanceof RGBA) return color;
 
+    if (typeof color != 'string') throw new Error('Invalid color');
+
     if (color.startsWith('rgba')) return RGBA.fromRGBAString(color);
     else if (color.startsWith('rgb')) return RGBA.fromRGBString(color);
     else if (color.startsWith('#')) return RGBA.fromHex(color);
@@ -186,7 +188,7 @@ export class RGBA /*extends Primitive*/ {
   static fromHex(hex: string): RGBA {
     const { r, g, b, a } = hexToRgba(hex);
 
-    return new RGBA(r, g, b, a / 255);
+    return new RGBA(r, g, b, a);
   }
 
   static fromRGBString(rgb: string): RGBA {

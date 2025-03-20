@@ -1,10 +1,5 @@
-import { Projection } from '@core/runtime/projection/Projection.js';
 import { SketchPane } from '@core/runtime/sketch-pane/SketchPane.js';
 import { SketchOptions } from '../types/SketchOptions.js';
-import {
-  SketchSettings,
-  SketchSettingsChange,
-} from '@core/types/sketch/SketchSettings.js';
 import { SketchContext } from './SketchContext.js';
 import {
   Plugin,
@@ -18,17 +13,13 @@ import {
   ResourceInstance,
   ResourcesFromCtors,
 } from '@core/resources/types/Resource.js';
-import {
-  CanvasSketchProps,
-  SketchInitProps,
-  SketchProps,
-} from '../types/SketchProps.js';
-import { SketchLifeFunction, SketchRender } from '../types/SketchLife.js';
+import { CanvasSketchProps, SketchProps } from '../types/SketchProps.js';
+import { SketchRender } from '../types/SketchLife.js';
 import canvasSketch from 'canvas-sketch';
 import $ from 'jquery';
 import { Subject } from 'rxjs';
 import { Path } from '@core/types/utils.js';
-import { HtmlDocumentEvent, KeyboardKeys } from '@core/dom.js';
+import { HtmlDocumentEvent } from '@core/dom.js';
 import { WebGLRenderer } from 'three';
 import {
   AttachLibDelegates,
@@ -40,7 +31,7 @@ import {
 import * as Tone from 'tone';
 import { SketchLife } from './SketchLife.js';
 import { Sketch } from '@core/types/sketch/Sketch.js';
-import { DrawingContext } from '@core/runtime/types/DrawingContext.js';
+import { RenderContext } from '@core/runtime/types/RenderContext.js';
 import { CanvasSketchSettings } from 'canvas-sketch-types/canvas-sketch/lib/core/SketchManager.js';
 import p5 from 'p5';
 import { mergeToOrigin } from '@core/merge.js';
@@ -54,12 +45,19 @@ import {
   ExtensionFactoryOptions,
   ExtensionSet,
 } from '@core/internal/types/extensions/index.js';
-import { SketchPaneBindings, SketchPaneOptions } from '@core/types/index.js';
+import {
+  SketchPaneBindings,
+  SketchPaneOptions,
+  SketchSettings,
+  SketchSettingsChange,
+} from '@core/types/index.js';
 import { IgraDefaults } from '../defaults.js';
 import { defaults } from '@core/defaults.js';
 import { PluginOptions } from '@core/internal/types/plugins/PluginOptions.js';
 import logger from '@core/internal/logger.js';
-// import { SketchLife } from './SketchLife.js';
+import _ from 'lodash';
+import { matchFromArray } from '@core/regex.js';
+import { SketchStore } from './SketchStore.js';
 
 export class SketchRuntime<
   TSettings extends SketchSettings = any,
@@ -70,12 +68,14 @@ export class SketchRuntime<
     this.settings = context.settings;
     this.options = context.options;
     this.life = context.life;
+    this.store = context.store;
     this.sketch = context.sketch;
   }
 
   //#region Fields
   settings: TSettings;
   options: SketchOptions<TSettings, TPlugins, TResources>;
+  store: SketchStore<TSettings>;
   sketch: Sketch<TSettings>;
   props: SketchProps<
     TSettings,
@@ -83,7 +83,7 @@ export class SketchRuntime<
     ResourcesFromCtors<TResources>
   > = {} as any;
   life: SketchLife<TSettings, TPlugins, TResources>;
-  dContext: DrawingContext;
+  rContext: RenderContext;
   sketchManager?: any;
   pane?: SketchPane<TSettings>;
   // projection?: Projection;
@@ -100,9 +100,81 @@ export class SketchRuntime<
 
     // Create plugin instances
     await this.createPluginFactories();
+
+    // Create resource instances
+    await this.createResourceInstances();
+
+    // Hide the loader
+    this.context.ui.loader('hide');
+
+    // Create plugin APIs
+    await this.createPluginInstances();
+
+    // Headless life initialization
+    await this.life.headlessInit(this);
+
+    // ----------------------
+    // This is the point where we know the settings object was fully populated by there different extensions
+    // ----------------------
+
+    // Validate the stored settings
+    // The user might have changed the settings object in code - therefore needing to get rid of the stored one
+    this.validateStoredSettings();
+
+    // Initialize the sketch pane
+    this.createPane();
+
+    //#region Runtime events
+    // User triggered an update using the update() function
+    // Meaning, he has changed the settings object in code and wants a reinitialization
+    this.onUpdateTriggered.subscribe((path) => {
+      this.store.settings = this.settings;
+      this.run(new SketchSettingsChange(path));
+    });
+
+    // Subscribe to the pane's sketch change
+    // Sketch changes include specific fields in the sketch's object - but not the settings
+    this.pane.onSketchChanged.subscribe((sketch) => {
+      // Update the sketch in the store
+      this.store.sketch = sketch;
+    });
+
+    // Subscribe to the pane's settings change event
+    // This event is triggered when the settings change in the pane
+    this.pane.onSettingsChanged.subscribe((change) => {
+      // Update the settings in the store
+      this.store.settings = this.settings;
+      // Reinitialize the system if the state broke
+      if (this.didStateBreak(change)) this.run(change);
+    });
+
+    // Subscribe to the pane's settings reset callback
+    // Meaning the user has clicked the reset button in the pane
+    this.pane.onResetClicked.subscribe(() => {
+      // Reset the settings to the original settings
+      mergeToOrigin(this.settings, this.store.originalSettings);
+    });
+
+    // Init the pane
+    await this.pane.init();
+
+    // Subscribe to the projection system changes
+    // runtime.projection?.onChanged.subscribe(() => {
+    //   store.settings = settings;
+    //   run(false);
+    // });
+    //#endregion
   }
 
-  initPane() {
+  async reinit(change: SketchSettingsChange<TSettings>) {
+    // Create resource instances
+    await this.createResourceInstances(change);
+
+    // Create plugin APIs
+    await this.createPluginInstances(change);
+  }
+
+  private createPane() {
     this.pane = new SketchPane(
       this.preparePaneOptions(),
       this.sketch,
@@ -111,27 +183,39 @@ export class SketchRuntime<
   }
   //#endregion
 
-  //#region Update props
-  updateProps(csProps: CanvasSketchProps) {
-    Object.assign(this.props, csProps, {
-      settings: this.settings,
-      context: this.dContext,
-    });
+  //#region Validate store
+  // If the user provides the same settings object in code, we should keep the session settings
+  // As to preserve the changes made by the user in the session
+  // If the user provides a new settings object in code, we should start afresh
+  validateStoredSettings() {
+    // Original settings - the settings provided by the user in their code
+    const originalSettings = this.store.originalSettings;
+    // Check if there are any stored original settings and if they are loyal to the provided settings
+    const loyal =
+      !!originalSettings && _.isEqual(this.settings, originalSettings);
+
+    if (loyal) {
+      // If the settings are loyal, we should merge the session settings with the provided settings
+      mergeToOrigin(this.settings, this.store.settings);
+      // And store the merged settings
+      this.store.settings = this.settings;
+    } else {
+      // If the settings are not loyal, we should store the provided settings as the original settings
+      this.store.originalSettings = this.settings;
+      // And store the provided settings as the session settings
+      this.store.settings = this.settings;
+    }
   }
   //#endregion
 
-  //#region Drawing context
-  createDrawingContext(csProps: CanvasSketchProps) {
-    const { context } = this.settings.canvas.render;
-    const dContext = {
-      p: csProps.p5,
-      d2: context != 'webgl' ? (csProps.context as any) : undefined,
-      gl: context == 'webgl' ? (csProps.context as any) : undefined,
-    } as DrawingContext;
-
-    this.dContext = dContext;
-
-    return dContext;
+  //#region Update props
+  updateProps(csProps: CanvasSketchProps) {
+    Object.assign(this.props, {
+      ...csProps, // First canvas-sketch props
+      settings: this.settings, // Settings object - overwriting the canvas-sketch settings
+      context: this.rContext, // Drawing context as the props context field - overwriting the canvas-sketch context
+      ...this.rContext, // Deconstruct drawing context as well - for d2, gl, and p comfort
+    });
   }
   //#endregion
 
@@ -150,8 +234,8 @@ export class SketchRuntime<
 
   private _threeRenderer: WebGLRenderer;
   createThreeRenderer: ThreeRendererCtor = <T extends THREE>(three: T) => {
-    const { props, dContext } = this;
-    const renderer = new three.WebGLRenderer({ context: dContext.gl });
+    const { props, rContext } = this;
+    const renderer = new three.WebGLRenderer({ context: rContext.gl });
 
     renderer.setSize(props.width, props.height);
     this._threeRenderer = renderer;
@@ -212,7 +296,7 @@ export class SketchRuntime<
     // Dispose of thee three.js renderer if it exists
     this.disposeAttachedLibs();
 
-    // Run life clean function if it exists
+    // Run life clean function if provided
     this.life?.clean?.(this.props);
   }
   //#endregion
@@ -233,15 +317,15 @@ export class SketchRuntime<
     //       this.lifeObject.render({
     //         ...this.props,
     //         multiMapping: (...displays) =>
-    //           this.projection.render(this.dContext, ...displays),
+    //           this.projection.render(this.rContext, ...displays),
     //       } as any);
     //     } else {
     //       // Single display projection mapping
     //       if (this.projection.anySurfaces)
-    //         this.projection.render(this.dContext, (dContext) => {
+    //         this.projection.render(this.rContext, (rContext) => {
     //           this.lifeObject.render({
     //             ...this.props,
-    //             context: dContext,
+    //             context: rContext,
     //           } as any);
     //         });
     //     }
@@ -254,44 +338,36 @@ export class SketchRuntime<
   //#endregion
 
   //#region Extensions
-  async createAllExtensionInstances(change: SketchSettingsChange<TSettings>) {
-    // Create resource instances
-    this.props.resources = (await this.createResourceInstances(change)) as any;
-
-    // Create plugin APIs
-    const apis = await this.createPluginInstances(change);
-
-    // Dispose the previous APIs if they exist
-    for (const name in this.plugins.factories) delete this.props[name];
-
-    // Update the props object with the final APIs
-    mergeToOrigin(this.props, apis as any);
-  }
-
-  private async createExtensionFactories<T extends ExtensionFactory>(
-    root: string,
-    ctors: Record<string, Ctor<T>>,
+  private async createExtensionFactories<
+    TFactory extends ExtensionFactory<TInstance, TOptions>,
+    TInstance extends ExtensionInstance,
+    TOptions extends ExtensionFactoryOptions,
+  >(
+    extensions: ExtensionSet<TFactory, TInstance, TOptions>,
+    ctors: Record<string, Ctor<TFactory>>,
   ) {
-    const factories: Record<string, T> = {};
+    const factories: Record<string, TFactory> = {};
+
     if (ctors) {
-      const settings = (this.settings[root] ??= {});
+      const settings = ((this.settings as any)[extensions.root] ??= {});
 
       // Instantiate resource factories
       for (const name in ctors) {
-        const ctor = ctors[name] as Ctor<T>;
-        factories[name] = await this.createExtensionFactory<T>(
+        const ctor = ctors[name] as Ctor<TFactory>;
+        factories[name] = await this.createExtensionFactory(
           ctor,
           settings,
           name,
         );
       }
     }
-    return factories;
+
+    extensions.factories = factories;
   }
 
-  private async createExtensionFactory<T extends ExtensionFactory>(
-    ctor: Ctor<T>,
-    settings?: object,
+  private async createExtensionFactory<TFactory extends ExtensionFactory>(
+    ctor: Ctor<TFactory>,
+    settings?: Record<string, ExtensionFactoryOptions>,
     name?: string,
   ) {
     const factory = new ctor();
@@ -325,7 +401,6 @@ export class SketchRuntime<
     TInstance extends ExtensionInstance,
     TOptions extends ExtensionFactoryOptions,
   >(
-    root: string,
     extensions: ExtensionSet<TFactory, TInstance, TOptions>,
     shouldCreate: (name: string, options: TOptions) => boolean,
     preCreate?: (
@@ -335,7 +410,7 @@ export class SketchRuntime<
     ) => Promise<void>,
   ) {
     const { factories, instances } = extensions;
-    const settings = this.settings[root] as any;
+    const settings = this.settings[extensions.root] as any;
 
     for (const name in factories) {
       const factory = factories[name];
@@ -363,23 +438,49 @@ export class SketchRuntime<
     return instances;
   }
 
+  didExtensionsStateBreak<
+    TFactory extends ExtensionFactory<TInstance, TOptions>,
+    TInstance extends ExtensionInstance,
+    TOptions extends ExtensionFactoryOptions,
+  >(
+    extensions: ExtensionSet<TFactory, TInstance, TOptions>,
+    change: SketchSettingsChange<TSettings>,
+  ) {
+    const { factories } = extensions;
+    const predicate = matchFromArray(change.path, 'end');
+    const root = extensions.root;
+
+    for (const [name, factory] of Object.entries(factories)) {
+      if (change.affected(`${root}.${name}`)) {
+        if (!factory.breaking) return true;
+
+        if (
+          factory.breaking
+            .map((path) => `${root}.${name}.${path}`)
+            .some(predicate)
+        )
+          return true;
+      }
+    }
+
+    return false;
+  }
   //#region Resources
   resources: ExtensionSet<Resource, ResourceInstance, ResourceOptions> = {
+    root: 'resources',
     factories: {},
     instances: {},
   };
 
   async createResourceFactories() {
-    this.resources.factories = await this.createExtensionFactories(
-      'resources',
-      this.options.resources,
-    );
+    await this.createExtensionFactories(this.resources, this.options.resources);
   }
 
-  async createResourceInstances(change: SketchSettingsChange<TSettings>) {
-    return this.createExtensionInstances('resources', this.resources, (name) =>
-      change.affected(`resources.${name}` as any),
-    );
+  async createResourceInstances(change?: SketchSettingsChange<TSettings>) {
+    this.props.resources = (await this.createExtensionInstances(
+      this.resources,
+      (name) => !change || change.affected(`resources.${name}`),
+    )) as any;
   }
 
   prepareExtensionsBindings<
@@ -445,29 +546,32 @@ export class SketchRuntime<
 
   //#region Plugins
   plugins: ExtensionSet<Plugin, PluginAPI, PluginOptions> = {
+    root: 'plugins',
     factories: {},
     instances: {},
   };
 
   async createPluginFactories() {
-    this.plugins.factories = await this.createExtensionFactories(
-      'plugins',
-      this.options.plugins,
-    );
+    await this.createExtensionFactories(this.plugins, this.options.plugins);
   }
 
-  async createPluginInstances(change: SketchSettingsChange<TSettings>) {
-    // TODO: Auto create the resource if it doesn't exist
-    return this.createExtensionInstances(
-      'plugins',
+  async createPluginInstances(change?: SketchSettingsChange<TSettings>) {
+    const apis = await this.createExtensionInstances(
       this.plugins,
       (name, options) =>
-        change.affected(`plugins.${name}` as any) ||
-        change.affected(`resources.${options.resource}` as any),
+        !change ||
+        change.affected(`plugins.${name}`) ||
+        change.affected(`resources.${options.resource}`),
       async (plugin) => {
         await this.resolvePluginResources(plugin);
       },
     );
+
+    // Remove all plugin APIs from props - every single one
+    for (const name in this.plugins.factories) delete this.props[name];
+
+    // Update the props object with the final APIs
+    mergeToOrigin(this.props, apis as any);
   }
 
   private async resolvePluginResources(plugin: Plugin) {
@@ -544,35 +648,62 @@ export class SketchRuntime<
 
   //#region Canvas sketch settings
   prepareCanvasSketchSettings() {
-    const {
-      canvas,
-      canvas: { animation, dimensions: size },
-    } = this.settings;
+    // Clone
+    const general = _.cloneDeep(this.settings.general);
 
-    const duration = animation.duration || null;
-    const totalFrames = animation.totalFrames || null;
-    const canvasSettings: CanvasSketchSettings = {};
+    // Deconstruct
+    const { dimensions, animation, output } = general;
+    let { width, height, duration, fps, gl } = general;
+
+    // The reason for deleting properties is not to supply canvas-sketch with anything unnecessary
+    delete general.dimensions;
+    delete general.animation;
+    delete general.output;
+    delete general.gl;
+    // These are supplied differently in canvas-sketch
+    delete general.width;
+    delete general.height;
+
+    // If zero, then undefined
+    duration = duration || undefined;
+    fps = fps || undefined;
+
+    // Either duration or totalFrames should be provided - or neither
+    const totalFrames = !!duration
+      ? undefined
+      : animation.totalFrames || undefined;
+
+    // Playback rate is set to throttle if fps is provided
+    // Otherwise, it is the maximum possible by providing undefined for both fps and playbackRate
+    let playbackRate = undefined;
+    if (fps) playbackRate = 'throttle';
+
+    // First construct the canvas-sketch settings object
+    const canvasSettings: CanvasSketchSettings = {
+      ...general,
+      fps,
+      playbackRate,
+      context: gl ? 'webgl' : '2d',
+    } as any;
 
     // Set dimensions if they are provided
-    if (size.width || size.height)
+    if (width || height)
       canvasSettings.dimensions = [
-        size.width || window.innerWidth,
-        size.height || window.innerHeight,
+        width || window.innerWidth,
+        height || window.innerHeight,
       ];
-    else delete size.units;
+    // Remove units if dimensions are not provided
+    else delete dimensions.units;
 
-    delete size.width;
-    delete size.height;
-
+    // Assign the rest of the settings
     Object.assign(canvasSettings, {
-      ...canvas.render,
-      ...canvas.dimensions,
-      ...canvas.export,
+      ...dimensions,
+      ...output,
       ...{
         ...animation,
         frame: this.props.frame ?? 0,
         duration,
-        totalFrames: duration ? undefined : totalFrames,
+        totalFrames,
       },
       p5: this.options.p5 ? { p5 } : undefined,
     });
@@ -581,32 +712,60 @@ export class SketchRuntime<
   }
   //#endregion
 
+  //#region Create drawing context
+  createRenderContext(csProps: CanvasSketchProps) {
+    const { gl } = this.settings.general;
+    const rContext = {
+      p: csProps.p5,
+      d2: !gl ? (csProps.context as any) : undefined,
+      gl: gl ? (csProps.context as any) : undefined,
+    } as RenderContext;
+
+    return rContext;
+  }
+  //#endregion
+
+  //#region Did state break
+  didStateBreak(change: SketchSettingsChange<TSettings>) {
+    if (this.options.allBreaking || change.affected('general')) return true;
+
+    if (this.didExtensionsStateBreak(this.resources, change)) return true;
+    if (this.didExtensionsStateBreak(this.plugins, change)) return true;
+
+    const breaking = this.options.breaking ?? [];
+
+    if (!breaking.length) return false;
+
+    const predicate = matchFromArray(change.path, 'end');
+
+    return breaking.some(predicate);
+  }
+  //#endregion
+
   //#region Run the system
-  async run(change: SketchSettingsChange<TSettings>) {
+  async run(change?: SketchSettingsChange<TSettings>) {
     // If the mapping settings have changed, refresh the mapping
-    // if (change.affected('mapping' as any)) this.projection?.refresh();
+    // if (change.affected('mapping')) this.projection?.refresh();
+
+    // Create resources and plugins if necessary
+    if (change) await this.reinit(change);
 
     // Clean up previous sketch
     this.disposeCurrent();
-    this.disposeAttachedLibs();
 
     // Run canvas sketch and assign the sketch manager to the context
     this.sketchManager = await canvasSketch(
       async (firstProps: CanvasSketchProps) => {
         // const { p5: p, width, height } = firstProps;
 
-        const drawingContext = this.createDrawingContext(firstProps);
+        // Create drawing context
+        this.rContext = this.createRenderContext(firstProps);
 
         // Assign first canvas-sketch props + settings + drawing context
-        Object.assign(this.props, {
-          ...firstProps, // First canvas-sketch props
-          settings: this.settings, // Settings object
-          context: drawingContext, // Drawing context as the props context field
-          ...drawingContext, // Deconstruct drawing context as well
-        });
+        this.updateProps(firstProps);
 
         // Initialize projection mapping
-        // this.projection.init(drawingContext);
+        // this.projection.init(renderContext);
 
         // Initialize the sketch life object
         // This is called here to allow the props object to be populated by canvas-sketch
@@ -642,6 +801,9 @@ export class SketchRuntime<
       },
       this.prepareCanvasSketchSettings(),
     );
+
+    // Initialize or reinitialize the runtime
+    this.context.ui.update();
   }
   //#endregion
 }

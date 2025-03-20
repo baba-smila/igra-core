@@ -17,6 +17,7 @@ export type SketchOptions<
   resources?: TResources;
   bindings?: SketchPaneBindings<TSettings>;
   breaking?: AnyPath<TSettings>[];
+  allBreaking?: boolean;
   ignore?: AnyPath<TSettings>[];
   pane?: {
     hidden?: boolean;
@@ -25,6 +26,7 @@ export type SketchOptions<
   };
   p5?: boolean;
   tone?: boolean | ToneContextOptions;
+  boot?: boolean;
 };
 
 export const SketchOptions: SketchOptions<any, any> = {
@@ -33,6 +35,8 @@ export const SketchOptions: SketchOptions<any, any> = {
   bindings: {},
   breaking: [],
   pane: {},
-  p5: true,
+  allBreaking: false,
+  p5: false,
   tone: false,
+  boot: true,
 };

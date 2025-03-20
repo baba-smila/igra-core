@@ -1,77 +1,17 @@
 import { Shapes } from '@core/art/shape.js';
 import { CompositeOperation } from '@core/art/composition.js';
 import { SketchPaneBindings } from '@core/types/sketch/index.js';
-import { keyObject } from '@core/object.js';
+import { objectFromStrings } from '@core/object.js';
 import '@core/extensions/index.js';
+import { SketchGeneralSettingsBindings } from '@core/types/sketch/SketchGeneralSettings.js';
 
 export const globalBindings: SketchPaneBindings = {
   '^name': {
     disabled: true,
   },
-  canvas: {
+  general: {
     inherit: true,
-    render: {
-      inherit: true,
-      context: {
-        options: ['2d', 'webgl'].toObject(),
-      },
-    },
-    dimensions: {
-      inherit: true,
-      orientation: {
-        options: ['landscape', 'portrait'].toObject(),
-      },
-      units: {
-        options: ['px', 'in', 'cm', 'mm', 'pt', 'pc'].toObject(),
-      },
-      width: {
-        step: 1,
-        min: 0,
-        max: 2000,
-      },
-      height: {
-        step: 1,
-        min: 0,
-        max: 2000,
-      },
-      pixelsPerInch: {
-        step: 1,
-        min: 0,
-        max: 600,
-      },
-      pixelRatio: {
-        step: 0.1,
-        min: 0,
-        max: 10,
-      },
-    },
-    animation: {
-      inherit: true,
-      fps: {
-        step: 1,
-        min: 0,
-        max: 1000,
-      },
-      duration: {
-        step: 1,
-        min: 0,
-        max: 10000,
-      },
-      totalFrames: {
-        step: 1,
-        min: 0,
-        max: 100000,
-      },
-      playbackRate: {
-        options: ['throttle', 'fixed', 'synchronized'].toObject(),
-      },
-    },
-    export: {
-      inherit: true,
-      encoding: {
-        options: ['image/png', 'image/jpeg', 'image/webp'].toObject(),
-      },
-    },
+    ...SketchGeneralSettingsBindings,
   },
   shape: {
     options: Shapes.toObject(),
@@ -82,12 +22,12 @@ export const globalBindings: SketchPaneBindings = {
     step: 0.01,
   },
   vertex: {
-    options: keyObject('normal', 'curved'),
+    options: objectFromStrings('normal', 'curved'),
   },
   composition: {
     inherit: true,
     timing: {
-      options: keyObject('before', 'after'),
+      options: objectFromStrings('before', 'after'),
     },
     operation: {
       options: CompositeOperation.toObject(),

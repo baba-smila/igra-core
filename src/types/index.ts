@@ -1,4 +1,4 @@
-export * from '../runtime/types/DrawingContext.js';
+export * from '../runtime/types/RenderContext.js';
 export * from './Disposable.js';
 export * from './HasIndex.js';
 export * from './Ctor.js';

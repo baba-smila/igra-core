@@ -1,4 +1,4 @@
-import { DrawingContext } from '@core/runtime/types/DrawingContext.js';
+import { RenderContext } from '@core/runtime/types/RenderContext.js';
 import { defaults } from 'lodash';
 import { merge } from '../merge.js';
 
@@ -71,7 +71,7 @@ export const CompositeOperation: CompositeOperation[] = [
 ];
 
 export function compose(
-  context: DrawingContext,
+  context: RenderContext,
   composition: Composition,
   drawMask: () => void,
   draw: () => void,

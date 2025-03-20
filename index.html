@@ -46,4 +46,15 @@
       <div class="container"></div>
     </div>
   </body>
+  <script type="text/javascript">
+    // Will run any function stored in the BOOT variable
+    // This is used to run the main function after the igra has been loaded and initialized
+    // Any chained sketches will not be booted - making the main sketch the only one to boot
+    const boot = setInterval(() => {
+      if (typeof BOOT === 'function') {
+        clearInterval(boot);
+        BOOT();
+      }
+    }, 10);
+  </script>
 </html>

@@ -7,6 +7,7 @@ export type ExtensionSet<
   TInstance extends ExtensionInstance = any,
   TOptions extends ExtensionFactoryOptions = any,
 > = {
+  root: string;
   factories: Record<string, TExtension>;
   instances: Record<string, TInstance>;
 };

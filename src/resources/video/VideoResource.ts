@@ -1,14 +1,13 @@
 import { getDevice, getDevices } from '../../device.js';
-import { tryThenOnBodyClick } from '../../dom.js';
 import { Resource } from '../types/Resource.js';
 import {
   VideoInfo,
   VideoResourceInstance,
   VideoResourceOptions,
-  VideoResourceSource,
+  VideoResourceOptionsBindings,
 } from './types.js';
-import { SketchPaneBindings } from '@core/types/sketch/SketchPaneOptions.js';
-import { AnyPath, Path } from '@core/types/utils.js';
+import { AnyPath } from '@core/types/utils.js';
+import '@core/global.js';
 
 export class VideoResource
   implements Resource<VideoResourceInstance, VideoResourceOptions>
@@ -18,40 +17,25 @@ export class VideoResource
 
   options: VideoResourceOptions;
   defaults = VideoResourceOptions;
-  // TODO: Implement video bindings
-  bindings?: SketchPaneBindings<VideoResourceOptions> = {
-    device: {
-      options: null,
-    },
-    resolution: {
-      options: {
-        '320x240': '320x240',
-        '640x480': '640x480',
-        '1280x720': '1280x720',
-        '1920x1080': '1920x1080',
-      },
-    },
-    facingMode: {
-      options: ['user', 'environment', 'left', 'right'].toObject(),
-    },
-    // resizeMode: {
-    //   options: ['none', 'crop-and-scale'].toObject(),
-    // },
-    source: {
-      options: VideoResourceSource.toObject(),
-    },
-  };
-  // TODO: Implement video breaking
-  breaking?: AnyPath<VideoResourceOptions>[] = [];
+  bindings = VideoResourceOptionsBindings;
+  breaking?: AnyPath<VideoResourceOptions>[];
 
-  // TODO: Implement dynamic bindings according to chosen options
+  // UI: Implement dynamic bindings according to chosen options
   async initialize() {
     const devices = await getDevices('video');
+
+    this.options.device = Math.min(devices.length - 1, this.options.device);
 
     this.bindings.device.options = devices.toObject(
       (device) => device.label,
       (_, index) => index,
     );
+
+    // if (ASSETS.video) {
+    //   this.bindings.file = {
+    //     options: ASSETS.video,
+    //   };
+    // }
   }
 
   async createInstance() {
@@ -65,10 +49,15 @@ export class VideoResource
   async createCameraInstance(options: VideoResourceOptions) {
     const device = await getDevice('video', options.device);
 
+    // CONSIDER: Changing resolution format
+    const [width, height] = options.resolution.split(' ')[0].split('x');
     const stream = await navigator.mediaDevices.getUserMedia({
       video: {
-        deviceId: device.deviceId,
         ...options,
+        deviceId: device.deviceId,
+        width: parseInt(width),
+        height: parseInt(height),
+        frameRate: options.fps || undefined,
       },
     });
 

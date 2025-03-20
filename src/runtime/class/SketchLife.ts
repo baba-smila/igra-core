@@ -11,13 +11,15 @@ import {
   SketchRender,
   SketchLifeEvent,
   SketchLifeFunction,
+  SketchLifeType,
 } from '../types/SketchLife.js';
 import { HtmlDocumentEvent, KeyboardKeys } from '@core/dom.js';
-import { SketchInitProps } from '../types/SketchProps.js';
+import { CanvasSketchProps, SketchInitProps } from '../types/SketchProps.js';
 import { Path } from '@core/types/utils.js';
 import { SketchContext } from './SketchContext.js';
 import { SketchOptions } from '../types/SketchOptions.js';
 import { SketchRuntime } from './SketchRuntime.js';
+import canvasSketch from 'canvas-sketch';
 
 export class SketchLife<
   TSettings extends SketchSettings,
@@ -41,15 +43,25 @@ export class SketchLife<
   //#endregion
 
   //#region Init life object
+
   initialized = false;
-  // Initialize the life class by calling the life function
+
   async init(runtime?: SketchRuntime) {
     runtime = runtime ?? this.context.runtime;
 
-    const result = await this._func(this.prepareInitProps(runtime));
+    const props = this.prepareProps(runtime);
+    const result = await this._func(props);
 
     this.initialized = true;
 
+    this.applyFuncResult(result);
+  }
+
+  private applyFuncResult(
+    result:
+      | SketchLifeType<TSettings, TPlugins, TResources>
+      | SketchRender<TSettings, TPlugins, TResources, false>,
+  ) {
     if (typeof result == 'function') {
       // If the life function returns a function, it is the render function
       this.render = result;
@@ -59,14 +71,37 @@ export class SketchLife<
     }
   }
 
-  private prepareInitProps(runtime: SketchRuntime) {
-    const { resources, plugins } = runtime;
+  // Initialize the life class by calling the life function
+  async headlessInit(runtime?: SketchRuntime) {
+    runtime = runtime ?? this.context.runtime;
 
+    // Initialize the life class
+    // This is a pseudo run of canvas-sketch
+    // In order to get the life object while providing the user with the necessary props
+    const manager = await canvasSketch(
+      async (firstProps: CanvasSketchProps) => {
+        // const { p5: p, width, height } = firstProps;
+
+        const props = this.prepareHeadlessProps(runtime, firstProps);
+
+        const result = await this._func(props);
+
+        this.applyFuncResult(result);
+
+        return () => {};
+      },
+      runtime.prepareCanvasSketchSettings(),
+    );
+
+    manager.unmount();
+    manager.unload();
+    manager.destroy();
+  }
+
+  private prepareProps(runtime: SketchRuntime) {
     return {
       ...runtime.props,
       first: !this.initialized,
-      resources: resources.instances as any,
-      plugins: plugins.instances as any,
       preload: (...urls: string[]) => runtime.preload(...urls),
       on: (event: HtmlDocumentEvent, callback: (e: any) => void) =>
         runtime.subscribeDocEvent(event, callback),
@@ -77,6 +112,30 @@ export class SketchLife<
       },
       update: (path?: Path<TSettings>) => runtime.onUpdateTriggered.next(path),
       include: runtime.attach,
+    } as SketchInitProps<
+      TSettings,
+      PluginsFromCtors<TPlugins>,
+      ResourcesFromCtors<TResources>
+    >;
+  }
+
+  private prepareHeadlessProps(
+    runtime: SketchRuntime,
+    firstProps: CanvasSketchProps,
+  ) {
+    const rContext = runtime.createRenderContext(firstProps);
+
+    return {
+      ...runtime.props,
+      first: true,
+      preload: async () => {},
+      on: () => {},
+      onKey: () => {},
+      update: () => {},
+      include: () => {},
+      settings: this.settings,
+      context: rContext,
+      ...rContext,
     } as SketchInitProps<
       TSettings,
       PluginsFromCtors<TPlugins>,

@@ -10,7 +10,7 @@ import { defaults } from '@core/defaults.js';
 import { multipleForEach } from '@core/extensions/index.js';
 import $ from 'jquery';
 import { Subject } from 'rxjs';
-import { DrawingContext } from '@core/runtime/types/DrawingContext.js';
+import { RenderContext } from '@core/runtime/types/RenderContext.js';
 
 // PROJECT: ProjectionMapping
 // TODO: Implement masked projection mapping
@@ -25,13 +25,13 @@ export class Projection implements Disposable {
   }
 
   id: number;
-  context: DrawingContext;
+  context: RenderContext;
   options: ProjectionOptions;
   mapper: ProjectionMapper;
   onChanged: Subject<void> = new Subject();
 
   private _initialized = false;
-  init(context: DrawingContext) {
+  init(context: RenderContext) {
     if (this._initialized) return;
     this._initialized = true;
 
@@ -81,7 +81,7 @@ export class Projection implements Disposable {
     this.onChanged.next();
   }
 
-  render(context: DrawingContext, ...displays: ProjectionMappingDisplay[]) {
+  render(context: RenderContext, ...displays: ProjectionMappingDisplay[]) {
     if (!this.options.enable) {
       displays.forEach((display) => display(context));
       return;

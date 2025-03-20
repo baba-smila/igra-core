@@ -1,11 +1,11 @@
 import { Style, TextStyle, StrokeStyle } from './types.js';
 import { getStyleColor } from './utils.js';
 import { RGBA } from '../style/color/index.js';
-import { DrawingContext } from '@core/runtime/types/DrawingContext.js';
+import { RenderContext } from '@core/runtime/types/RenderContext.js';
 import { Index } from '@core/types/index.js';
 
 export function applyStyle<TGroups extends string>(
-  context: DrawingContext,
+  context: RenderContext,
   style: Style<TGroups>,
   index?: Index<TGroups>,
 ): { color: RGBA; strokeColor: RGBA } {
@@ -45,7 +45,7 @@ export function applyStyle<TGroups extends string>(
 }
 
 export function applyStrokeStyle<TGroups extends string>(
-  context: DrawingContext,
+  context: RenderContext,
   style: StrokeStyle<TGroups>,
   index?: Index<TGroups>,
 ): RGBA {
@@ -80,13 +80,13 @@ export function applyStrokeStyle<TGroups extends string>(
   return color;
 }
 
-export function clearStroke(context: DrawingContext) {
+export function clearStroke(context: RenderContext) {
   // context.p.clearStroke();
   context.d2.strokeStyle = context.d2.lineWidth = null;
 }
 
 export function applyTextStyle<TGroups extends string>(
-  context: DrawingContext,
+  context: RenderContext,
   style: TextStyle<TGroups>,
   index?: Index<TGroups>,
 ): { color: RGBA; strokeColor: RGBA } {
@@ -117,7 +117,7 @@ export function applyTextStyle<TGroups extends string>(
   return applyStyle(context, style, index);
 }
 
-export function clearStyle(context: DrawingContext) {
+export function clearStyle(context: RenderContext) {
   // context.p.noFill();
   // context.p.clearStroke();
   context.d2.fillStyle =

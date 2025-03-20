@@ -1,4 +1,4 @@
-import { DrawingContext } from '@core/runtime/types/DrawingContext.js';
+import { RenderContext } from '@core/runtime/types/RenderContext.js';
 
 // LOW: Add more shapes
 
@@ -26,7 +26,7 @@ export const Shapes: Shape[] = [
 ];
 
 export function drawShape(
-  context: DrawingContext,
+  context: RenderContext,
   shape: Shape,
   radius: number,
 ) {
@@ -61,14 +61,14 @@ export function drawShape(
   }
 }
 
-function drawCircle({ d2 }: DrawingContext, radius: number) {
+function drawCircle({ d2 }: RenderContext, radius: number) {
   d2.beginPath();
   d2.arc(0, 0, radius, 0, 2 * Math.PI);
   d2.fill();
 }
 
 export function drawPolygon(
-  { d2 }: DrawingContext,
+  { d2 }: RenderContext,
   sides: number,
   radius: number,
 ) {
@@ -86,7 +86,7 @@ export function drawPolygon(
   d2.fill();
 }
 
-function drawSquare({ d2 }: DrawingContext, radius: number) {
+function drawSquare({ d2 }: RenderContext, radius: number) {
   const sideLength = radius * Math.sqrt(2); // Calculate the side length of the square
   const halfSide = sideLength / 2;
 

@@ -100,7 +100,7 @@ export class SketchPane<TSettings extends SketchSettings = any>
     list?: ListInputBindingApi<string>;
   } = {};
 
-  // UI
+  // ui
   main: Pane;
   panes: Pane[];
   bindingMap: PaneBindingMap;

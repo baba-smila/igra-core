@@ -41,6 +41,8 @@ export class AudioResource
   async initialize() {
     const devices = await getDevices('audio');
 
+    this.options.device = Math.min(devices.length - 1, this.options.device);
+
     this.bindings.device.options = devices.toObject(
       (device) => device.label,
       (_, index) => index,

@@ -1,6 +1,4 @@
 export * from './extensions/index.js';
+export * from './extensions/index.js';
 export * from './runtime/index.js';
-
-declare global {
-  const ASSETS: any;
-}
+export * from './global.js';

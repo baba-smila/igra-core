@@ -140,10 +140,12 @@ export function contrastObject(
   return result;
 }
 
-export function keyEntries(obj: object): { [key: string]: string } {
+export function objectFromKeys(obj: object): { [key: string]: string } {
   return Object.fromEntries(Object.entries(obj).map(([key]) => [key, key]));
 }
 
-export function keyObject(...keys: string[]): { [key: string]: string } {
+export function objectFromStrings(...keys: string[]): {
+  [key: string | number]: string;
+} {
   return Object.fromEntries(keys.map((key) => [key, key]));
 }

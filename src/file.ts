@@ -9,20 +9,28 @@ import { matchInArray } from '@core/regex.js';
 export async function dirIndexObject(
   dir: string,
   relativeFrom: string = '',
-  rootSlash = false,
+  options: {
+    rootSlash: boolean;
+  } = {
+    rootSlash: false,
+  },
 ) {
-  async function scan(dir: string, relativeTo: string) {
-    const entries = await fs.readdir(dir);
+  const { rootSlash } = options;
+
+  async function scan(dir: string, relativeTo: string, depth = 0) {
+    const dirName = path.basename(dir);
+    const entries = await fs.readdir(dir, {
+      recursive: true,
+    });
     const index: any = {};
 
-    for (const entry of entries) {
-      const entryPath = path.join(dir, entry);
+    for (const name of entries) {
+      const entryPath = path.join(dir, name);
 
-      const stats = await fs.stat(entryPath);
-
-      if (stats.isDirectory()) index[entry] = await scan(entryPath, relativeTo);
+      if ((await fs.stat(entryPath)).isDirectory())
+        index[name] = await scan(entryPath, relativeTo, depth + 1);
       else
-        index[entry] = relativeTo
+        index[name] = relativeTo
           ? (rootSlash ? '/' : '') + path.relative(relativeTo, entryPath)
           : entryPath;
     }

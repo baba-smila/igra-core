@@ -5,10 +5,10 @@
 //   TP5,
 //   TWebGLRenderer
 // >;
-// let dbDContext: DrawingContext;
+// let dbrContext: RenderContext;
 // if (sketchLife.doubleBuffer) {
 //   const offscreen = createCanvas(width, height, true);
-//   dbDContext = {
+//   dbrContext = {
 //     ...context,
 //     d2: offscreen.context,
 //     // How do we implement p5?
@@ -25,7 +25,7 @@
 //     return {
 //       ...props,
 //       context: offscreen.context,
-//       context: dbDContext,
+//       context: dbrContext,
 //     };
 //   }
 
@@ -34,7 +34,7 @@
 //     sketchLife.render({
 //       ...context.props,
 //       context: offscreen.context,
-//       context: dbDContext,
+//       context: dbrContext,
 //     }) instanceof Promise;
 
 //   if (isAsync) {

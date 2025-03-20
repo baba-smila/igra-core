@@ -114,8 +114,6 @@ export function autoBind<TSettings extends SketchSettings>(
     });
   }
 
-  // TODO: System tabs
-
   function createObjectBindings(
     obj: any,
     filter: any,
@@ -215,7 +213,7 @@ export function autoBind<TSettings extends SketchSettings>(
             )
         : objects.filter(([key]) => !SYSTEM_ROOTS.includes(key));
 
-      // if (filtered.length == 0) return;
+      if (filtered.length == 0) return;
 
       let tabs = createPaneTabs(pane, filtered);
 

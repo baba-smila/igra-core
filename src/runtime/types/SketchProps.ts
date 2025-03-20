@@ -6,7 +6,7 @@ import {
 import { ProjectionMappingDisplay } from '@core/runtime/projection/types.js';
 import { PluginAPIs, Plugins } from '@core/internal/types/plugins/index.js';
 import { SketchSettings } from '@core/types/sketch/SketchSettings.js';
-import { DrawingContext } from '@core/runtime/types/DrawingContext.js';
+import { RenderContext } from '@core/runtime/types/RenderContext.js';
 import { ResourceInstances, Resources } from '@core/resources/types/index.js';
 import { Path } from '@core/types/utils.js';
 import { HtmlDocumentEvent, KeyboardKeys } from '@core/dom.js';
@@ -23,11 +23,11 @@ export type SketchProps<
   // Inferred plugin APIs
   PluginAPIs<TPlugins> &
   // Drawing context - broken up as well
-  DrawingContext & {
+  RenderContext & {
     // Sketch settings
     settings: TSettings;
     // Drawing context
-    context: DrawingContext;
+    context: RenderContext;
     // Resources
     resources: ResourceInstances<TResources>;
     // Projection mapping related

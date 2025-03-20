@@ -1,6 +1,6 @@
 import { d, defaults } from '@core/defaults.js';
 import { defaultTrue } from '@core/misc.js';
-import { DrawingContext } from '@core/runtime/types/DrawingContext.js';
+import { RenderContext } from '@core/runtime/types/RenderContext.js';
 
 export type GridProps = {
   width: number;
@@ -15,8 +15,8 @@ export type GridProps = {
 export const GridProps: GridProps = {
   width: 0,
   height: 0,
-  rows: 0,
-  cols: 0,
+  rows: 5,
+  cols: 5,
   cellWidth: 0,
   cellHeight: 0,
 };
@@ -36,19 +36,21 @@ export type GridCellProps = {
   col: number;
   row: number;
   cell: number;
+  index: number;
 };
 
 export class Grid {
-  constructor(context: DrawingContext, options: GridOptions) {
-    this.context = context;
-    this.options = defaults(options, GridOptions);
+  constructor(
+    private d2: CanvasRenderingContext2D,
+    public options: GridOptions,
+  ) {
     this.translate = defaultTrue(this.options.translate);
 
     const props: GridProps = {} as any;
 
     // Width and height
-    props.width = options.width || context.p.width;
-    props.height = options.height || context.p.height;
+    props.width = options.width || this.d2.canvas.width;
+    props.height = options.height || this.d2.canvas.height;
 
     // If cellWidth is defined, calculate cols
     if (options.cellWidth)
@@ -72,13 +74,10 @@ export class Grid {
     this.props = props;
   }
 
-  context: DrawingContext;
-  options: GridOptions;
   translate: boolean;
   props: GridProps;
 
   draw(drawCell: (props: GridProps & GridCellProps) => void) {
-    const { d2 } = this.context;
     const { cellWidth, cellHeight, cells, cols } = this.props;
 
     // Draw each cell
@@ -93,13 +92,14 @@ export class Grid {
 
       // Push and translate if wanted
       if (this.translate) {
-        d2.save();
-        d2.translate(x, y);
+        this.d2.save();
+        this.d2.translate(x, y);
       }
 
       // Draw cell
       drawCell({
         cell,
+        index: cell,
         x,
         y,
         col,
@@ -108,7 +108,7 @@ export class Grid {
       });
 
       // Pop if translated
-      if (this.translate) d2.restore();
+      if (this.translate) this.d2.restore();
     }
   }
 }
