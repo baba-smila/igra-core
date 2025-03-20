@@ -24,6 +24,7 @@ import { PluginOption } from 'vite';
 import { DynamicPublicDirectory as viteMultipleAssets } from 'vite-multiple-assets';
 import * as vite from 'vite';
 import chokidar, { FSWatcher } from 'chokidar';
+import { isWindows } from '@core/internal/state.js';
 
 const PATTERNS = {
   CONFIG: 'igra.config.{ts,js,json}',
@@ -565,6 +566,23 @@ export class ExecutionContext {
     this.loadIgraPaths();
 
     if (this.isIgraDev) this.loadDevPaths();
+
+    if (isWindows) this.windowsPaths();
+  }
+
+  private windowsPaths() {
+    // Windows requires file:// for paths in node
+    // We are also replacing all slashes with backslashes
+    function applyChanges(obj) {
+      for (const key in obj) {
+        const obj = this.paths[key];
+        for (const key in obj) {
+          if (typeof obj[key] == 'string')
+            obj[key] = `file://${obj[key].replace(/\//g, '\\')}`;
+          else applyChanges(obj[key]);
+        }
+      }
+    }
   }
 
   private loadUserPaths() {
