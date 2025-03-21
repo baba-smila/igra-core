@@ -28,7 +28,7 @@ export class Gradient {
     const inverted: GradientPoints = {};
 
     Object.entries(this.points).forEach(([key, value]) => {
-      inverted[key] = value;
+      inverted[1 - parseFloat(key)] = value;
     });
 
     return new Gradient(this.d2, inverted);
@@ -42,24 +42,22 @@ export class Gradient {
     return this.concat(this);
   }
 
+  clone() {
+    return new Gradient(this.d2, this.points);
+  }
+
   concat(...gradients: Gradient[]) {
     const total = 1 + gradients.length;
     const perGrad = 1 / total;
 
+    gradients.unshift(this);
+
     let gradEntries: [string, ColorParam][] = [];
 
     // Add this gradient
-    gradEntries.push.apply(
-      gradEntries,
-      Object.entries(this.points).map(([offset, color]) => [
-        mapRange(parseFloat(offset), 0, 1, 0, perGrad),
-        color,
-      ]),
-    );
-
     // Add the other gradients
-    for (let i = 1; i <= gradients.length; i++) {
-      const gradient = gradients[i - 1];
+    for (let i = 0; i < gradients.length; i++) {
+      const gradient = gradients[i];
       gradEntries.push.apply(
         gradEntries,
         Object.entries(gradient.points).map(([offset, color]) => [

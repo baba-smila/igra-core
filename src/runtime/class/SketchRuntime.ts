@@ -653,16 +653,17 @@ export class SketchRuntime<
 
     // Deconstruct
     const { dimensions, animation, output } = general;
-    let { width, height, duration, fps, gl } = general;
+    let { gl } = general;
+    let { fps, duration } = animation;
+    let { width, height } = dimensions;
 
     // The reason for deleting properties is not to supply canvas-sketch with anything unnecessary
     delete general.dimensions;
     delete general.animation;
     delete general.output;
     delete general.gl;
-    // These are supplied differently in canvas-sketch
-    delete general.width;
-    delete general.height;
+    delete dimensions.width;
+    delete dimensions.height;
 
     // If zero, then undefined
     duration = duration || undefined;
@@ -683,7 +684,8 @@ export class SketchRuntime<
       ...general,
       fps,
       playbackRate,
-      context: gl ? 'webgl' : '2d',
+      context: gl.includes('yes') ? 'webgl' : '2d',
+      flush: gl.includes('flush'),
     } as any;
 
     // Set dimensions if they are provided
@@ -712,13 +714,13 @@ export class SketchRuntime<
   }
   //#endregion
 
-  //#region Create drawing context
+  //#region Create render context
   createRenderContext(csProps: CanvasSketchProps) {
     const { gl } = this.settings.general;
     const rContext = {
       p: csProps.p5,
-      d2: !gl ? (csProps.context as any) : undefined,
-      gl: gl ? (csProps.context as any) : undefined,
+      d2: !gl.includes('gl') ? (csProps.context as any) : undefined,
+      gl: gl.includes('gl') ? (csProps.context as any) : undefined,
     } as RenderContext;
 
     return rContext;
