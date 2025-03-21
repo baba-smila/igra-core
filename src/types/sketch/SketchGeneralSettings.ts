@@ -1,15 +1,10 @@
 import { SketchPaneBindings } from './SketchPaneOptions.js';
 
 export type SketchGeneralSettings = {
-  width?: number;
-  height?: number;
-  animate?: boolean;
-  fps?: number;
-  loop?: boolean;
-  gl?: boolean;
-  flush?: boolean;
-  duration?: number;
+  gl?: 'no' | 'yes' | 'yes (flush)';
   dimensions?: {
+    width?: number;
+    height?: number;
     units?: 'px' | 'in' | 'cm' | 'mm';
     orientation?: 'landscape' | 'portrait';
     pixelsPerInch?: number;
@@ -21,6 +16,10 @@ export type SketchGeneralSettings = {
     bleed?: number;
   };
   animation?: {
+    animate?: boolean;
+    fps?: number;
+    loop?: boolean;
+    duration?: number;
     totalFrames?: number;
     timeScale?: number;
     // playbackRate?: 'throttle' | 'fixed' | 'synchronized';
@@ -35,16 +34,10 @@ export type SketchGeneralSettings = {
 };
 // TODO: Wrap this up and make it sweet - maybe call it general settings
 export const SketchGeneralSettings: SketchGeneralSettings = {
-  // Dimensions related
-  width: 0,
-  height: 0,
-  animate: true,
-  fps: 0,
-  loop: true,
-  duration: 0,
-  gl: false,
-  flush: true,
+  gl: 'no',
   dimensions: {
+    width: 0,
+    height: 0,
     units: 'px',
     orientation: 'landscape',
     pixelsPerInch: 72,
@@ -55,13 +48,14 @@ export const SketchGeneralSettings: SketchGeneralSettings = {
     scaleToFit: true,
     styleCanvas: true,
   },
-  // Animation related
   animation: {
-    // playbackRate: 'fixed',
+    animate: true,
+    fps: 0,
+    loop: true,
+    duration: 0,
     totalFrames: 0,
     timeScale: 1,
   },
-  // Export related
   output: {
     file: '',
     suffix: '',
@@ -73,28 +67,21 @@ export const SketchGeneralSettings: SketchGeneralSettings = {
 
 export const SketchGeneralSettingsBindings: SketchPaneBindings<SketchGeneralSettings> =
   {
-    width: {
-      step: 1,
-      min: 0,
-      max: 2000,
-    },
-    height: {
-      step: 1,
-      min: 0,
-      max: 2000,
-    },
-    fps: {
-      step: 1,
-      min: 0,
-      max: 100,
-    },
-    duration: {
-      step: 1,
-      min: 0,
-      max: 10000,
+    gl: {
+      options: ['no', 'yes (no flush)', 'yes (flush)'].toObject(),
     },
     dimensions: {
       inherit: true,
+      width: {
+        step: 1,
+        min: 0,
+        max: 2000,
+      },
+      height: {
+        step: 1,
+        min: 0,
+        max: 2000,
+      },
       orientation: {
         options: ['landscape', 'portrait'].toObject(),
       },
@@ -114,6 +101,16 @@ export const SketchGeneralSettingsBindings: SketchPaneBindings<SketchGeneralSett
     },
     animation: {
       inherit: true,
+      fps: {
+        step: 1,
+        min: 0,
+        max: 100,
+      },
+      duration: {
+        step: 1,
+        min: 0,
+        max: 10000,
+      },
       totalFrames: {
         step: 1,
         min: 0,

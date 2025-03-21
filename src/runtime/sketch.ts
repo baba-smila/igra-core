@@ -1,6 +1,4 @@
-import {
-  SketchSettings
-} from '@core/types/sketch/index.js';
+import { SketchSettings } from '@core/types/sketch/index.js';
 import {
   PluginCtors,
   PluginsFromCtors,
@@ -35,7 +33,9 @@ export async function sketch<
   lifeFunc: SketchLifeFunction<TSettings, TPlugins, TResources>, // Life cycle functions
   options?: SketchOptions<TSettings, TPlugins, TResources>,
 ) {
-  await banner(true);
+  try {
+    // await banner(true);
+  } catch {}
 
   // Validate variables
   if (!settings) throw new Error('The settings object is required.');
