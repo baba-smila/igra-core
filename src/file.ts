@@ -119,7 +119,9 @@ export function ifExists(path: string) {
 }
 
 export function metaDirFile(metaUrl: string) {
-  const __filename = metaUrl.replace('file:///', '').replace('file://', '');
+  const __filename = isWindows
+    ? metaUrl.replace('file:///', '')
+    : metaUrl.replace('file://', '');
   const __dirname = path.dirname(__filename);
 
   return {

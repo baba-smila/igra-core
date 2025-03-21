@@ -322,7 +322,7 @@ export class ExecutionContext {
       try {
         let config: any;
         if (project.config.endsWith('.ts')) {
-          config = await importTS(project.config);ּ
+          config = await importTS(project.config);
         } else config = await import(project.config);
 
         if (config instanceof Promise) config = await config;
