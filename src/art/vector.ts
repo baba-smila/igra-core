@@ -73,6 +73,12 @@ export class Vector /* extends Primitive*/ {
     return new Vector(width - this.x, height - this.y);
   }
 
+  lerp(target: Vector, amount: number): Vector {
+    const x = this.x + (target.x - this.x) * amount;
+    const y = this.y + (target.y - this.y) * amount;
+    return new Vector(x, y);
+  }
+
   get p5() {
     return [this.x, this.y];
   }

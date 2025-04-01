@@ -18,7 +18,7 @@ import { filterObject } from '@core/object.js';
 import '@core/extensions/index.js';
 import { matchFromArray } from '@core/regex.js';
 import { equationTextArea } from '@core/art/equations/index.js';
-import { SYSTEM_ROOTS } from '../const.js';
+import { RUNTIME_TABS } from '../const.js';
 // import '@core/jquery/highlight-within-textarea';
 
 export function autoBind<TSettings extends SketchSettings>(
@@ -106,9 +106,9 @@ export function autoBind<TSettings extends SketchSettings>(
     return true;
   }
 
-  function createPaneTabs(pane: Pane, objects: any[]) {
+  function createPaneTabs(pane: Pane, objectEntries: [string, object][]) {
     return pane.addTab({
-      pages: objects.map(([key]) => ({
+      pages: objectEntries.map(([key]) => ({
         title: key,
       })),
     });
@@ -155,20 +155,21 @@ export function autoBind<TSettings extends SketchSettings>(
     }
 
     // TABS
-    const objects = filtered.filter(([, value]) => !isPrimitive(value)) as [
-      string,
-      object,
-    ][];
+    const objectEntries = filtered.filter(
+      ([, value]) => !isPrimitive(value),
+    ) as [string, object][];
 
     // If root - use tabs if there are multiple root objects
-    if (root && objects.length > 1) {
-      createTabBindings();
-      createTabBindings(true);
+    if (root && objectEntries.length > 1) {
+      const systemTabs = [...RUNTIME_TABS];
+      createTabBindings(objectEntries, systemTabs, true);
+      createTabBindings(objectEntries, RUNTIME_TABS);
+      // createTabBindings(Object.entries(obj.general), SKETCH_GENERAL_TABS);
     }
     // Otherwise, recursively add folders
     else {
       // Add object bindings recursively
-      for (const [key, obj] of objects) {
+      for (const [key, obj] of objectEntries) {
         const path = `${parentPath}${key}`;
 
         const bindingParams = getBindings(bindingConfig, parentBindings, path);
@@ -204,20 +205,30 @@ export function autoBind<TSettings extends SketchSettings>(
 
     return Object.entries(bindingMap).length ? bindingMap : null;
 
-    function createTabBindings(systemTabs = false) {
-      const filtered = systemTabs
-        ? objects
-            .filter(([key]) => SYSTEM_ROOTS.includes(key))
-            .sort(
-              ([a], [b]) => SYSTEM_ROOTS.indexOf(a) - SYSTEM_ROOTS.indexOf(b),
-            )
-        : objects.filter(([key]) => !SYSTEM_ROOTS.includes(key));
+    function createTabBindings(
+      objectEntries: [string, object][],
+      props: string[],
+      filterPropsOut: boolean = false,
+    ) {
+      let filteredEntries: [string, object][];
+      if (!filterPropsOut) {
+        filteredEntries = objectEntries
+          .filter(([key]) => props.includes(key))
+          .sort(([a], [b]) => props.indexOf(a) - props.indexOf(b));
+      } else {
+        filteredEntries = objectEntries.filter(([key]) => !props.includes(key));
+      }
 
-      if (filtered.length == 0) return;
+      // Filter empty objects
+      filteredEntries = filteredEntries.filter(
+        ([_, obj]) => Object.keys(obj).length > 0,
+      );
 
-      let tabs = createPaneTabs(pane, filtered);
+      if (filteredEntries.length == 0) return;
 
-      for (const [key, obj] of filtered) {
+      let tabs = createPaneTabs(pane, filteredEntries);
+
+      for (const [key, obj] of filteredEntries) {
         const path = `${parentPath}${key}`;
 
         const currentBindings = getBindings(

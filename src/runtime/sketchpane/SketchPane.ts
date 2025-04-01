@@ -76,6 +76,7 @@ export class SketchPane<TSettings extends SketchSettings = any>
   // Common
   id: number;
   options: SketchPaneOptions<TSettings>;
+  connected: boolean = false;
   sketch: PaneList<Sketch<TSettings>> = {
     all: {},
     state: emptyListState,
@@ -109,28 +110,30 @@ export class SketchPane<TSettings extends SketchSettings = any>
   //#endregion
 
   //#region Initialization
-  async init() {
+  async connect() {
+    if (this.connected) return;
+
     this.id = _.random(10000000, 99999999);
 
-    await this.connect();
+    await super.connect();
 
-    if (this.isSketch) await this.initSketch();
-    if (this.isRemote) await this.initRemote();
+    if (this.isSketch) await this.connectSketch();
+    if (this.isRemote) await this.connectRemote();
 
-    this.events();
+    // Common
+    await this.initPresets();
+
+    this.connected = true;
+
+    this.reinit();
+
+    return true;
   }
 
-  events() {
-    // hotkeys('shift+p', (e) => {
-    //   e.preventDefault();
-    //   this.showPanes();
-    // });
-  }
   //#endregion
 
   //#region Sketch
-  // TODO: Don't wait for SketchPane to load for sketch to start
-  async initSketch() {
+  async connectSketch() {
     const options = _.cloneDeep(this.options);
 
     this.on('execute', (action: string) => this.executeAction(action));
@@ -150,7 +153,7 @@ export class SketchPane<TSettings extends SketchSettings = any>
         },
       } as Sketch<TSettings>);
 
-      mergeToOrigin(this.settings, this.sketch.current.settings);
+      // mergeToOrigin(this.settings, this.sketch.current.settings);
     } catch (e) {
       console.error(e);
     }
@@ -192,11 +195,10 @@ export class SketchPane<TSettings extends SketchSettings = any>
 
     this.sendUpdate();
   }
-
   //#endregion
 
   //#region Remote
-  private async initRemote() {
+  private async connectRemote() {
     await this.emit('remote'); // Subscribe as a remote (general)
 
     this.on('fps', (time) => {
@@ -361,23 +363,22 @@ export class SketchPane<TSettings extends SketchSettings = any>
     if (!this._changesSuspended) this.sendUpdateDebounced(change);
   }
 
+  private _show = false;
   async show() {
+    this._show = true;
     if (this.panes) {
       this.panes.forEach((pane) => (pane.hidden = false));
       return;
     }
-
-    await this.initPresets();
-
-    this.createPanes();
   }
 
   hide() {
+    this._show = false;
     this.panes.forEach((pane) => (pane.hidden = true));
   }
 
-  private createPanes() {
-    if (this.panes) return;
+  init() {
+    if (this.panes) return false;
 
     this.createMainPane();
 
@@ -387,6 +388,15 @@ export class SketchPane<TSettings extends SketchSettings = any>
           this.panes.push(this.createPane(options, index + 1, name)); // Main is 0
         },
       );
+  }
+
+  reinit() {
+    if (this.panes) {
+      this.panes.forEach((pane) => pane.dispose());
+      this.panes = null;
+    }
+
+    this.init();
   }
 
   private createMainPane() {
@@ -405,6 +415,7 @@ export class SketchPane<TSettings extends SketchSettings = any>
   ) {
     const isMain = index == 0;
     const pane = isMain ? this.main : new Pane();
+    pane.hidden = !this._show;
     options = options || this.options;
     pane.registerPlugin(EssentialsPlugin);
 
@@ -545,7 +556,8 @@ export class SketchPane<TSettings extends SketchSettings = any>
         this.onSketchChanged.next(this.sketch.current);
       });
     }
-    this.createPresetControls();
+
+    if (this._presetsInitialized) this.createPresetControls();
   }
 
   private createPresetControls() {
@@ -588,6 +600,7 @@ export class SketchPane<TSettings extends SketchSettings = any>
     });
   }
 
+  private _presetsInitialized = false;
   private async initPresets() {
     this.on('presets', (presets) => {
       this.setPresets(presets);
@@ -596,6 +609,8 @@ export class SketchPane<TSettings extends SketchSettings = any>
     this.setPresets(
       await this.emit('presets', this.sketch.current.settings.name),
     );
+
+    this._presetsInitialized = true;
   }
 
   private setPresets(presets: SketchPresets<TSettings>) {

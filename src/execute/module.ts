@@ -22,11 +22,11 @@ export async function addDirToNodePath(moduleDir: string) {
   Module._initPaths();
 }
 
-export function importDefless(id: string) {
-  return import(/* @vite-ignore */ fileUrlIfWindows(id));
+export function importDefless(id: string, isFile = false) {
+  return import(/* @vite-ignore */ prepareImportId(id, isFile));
 }
 
-export async function importTS(file: string) {
+export async function importTS(id: string, isFile = false) {
   const { register } = await import('ts-node');
 
   register({
@@ -34,5 +34,9 @@ export async function importTS(file: string) {
     require: ['tsconfig-paths/register'],
   });
 
-  return await import(/* @vite-ignore */ fileUrlIfWindows(file));
+  return await import(/* @vite-ignore */ prepareImportId(id, isFile));
+}
+
+function prepareImportId(id: string, isFile: boolean): string {
+  return `${isFile ? fileUrlIfWindows(id) : id}?c=${Date.now()}`;
 }

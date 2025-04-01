@@ -28,6 +28,16 @@ export function randPlusMinus(min = 0, max = 1): number {
   return plusMinus(_.random(min, max));
 }
 
+export async function promisedTimeout<T>(
+  asyncFunction: () => Promise<T>,
+  ms: number,
+): Promise<T | null> {
+  return Promise.race([
+    asyncFunction(),
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), ms)),
+  ]);
+}
+
 // export function createScriptWorker(script: Function) {
 //   var blobURL = URL.createObjectURL(
 //     new Blob(['(', script.toString(), ')()'], {

@@ -7,7 +7,7 @@ import {
 import { Resource } from '@core/resources/types/Resource.js';
 
 export type Plugin<
-  TAPI extends PluginAPI = any,
+  TAPI extends PluginAPI<TOptions> = any,
   TOptions extends PluginOptions = any,
 > = ExtensionFactory<TAPI, TOptions> & {
   resourceType?: Ctor<Resource> | Ctor<Resource>[];
@@ -25,7 +25,8 @@ export type PluginsFromCtors<TPluginCtors extends PluginCtors> = {
   [key in keyof TPluginCtors]: InstanceType<TPluginCtors[key]>;
 };
 
-export interface PluginAPI extends ExtensionInstance {}
+export interface PluginAPI<TOptions extends PluginOptions = any>
+  extends ExtensionInstance<TOptions> {}
 export type PluginAPIs<TPlugins extends Plugins> = {
   [key in keyof TPlugins]?: InferPluginAPI<TPlugins[key]>;
 };

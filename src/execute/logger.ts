@@ -1,22 +1,32 @@
 import { createLogger, LogOptions } from 'vite';
-import { PACKAGE } from '@core/const.js';
-import _ from 'lodash';
+import { overrideConsole } from '@core/internal/console.js';
+import { logo as _logo } from '@core/internal/logger.js';
 
 // NODE AND VITE LOGGER
 
-const colors = {
+const style = {
   logo: '\x1b[38;5;154m',
   reset: '\x1b[0m',
   warn: '\x1b[38;5;220m',
   warnOnce: '\x1b[38;5;220m',
   error: '\x1b[38;5;196m',
-  info: '\x1b[38;5;111m',
+  info: '\x1b[0m',
+  bold: '\x1b[1m',
 };
-const logo = `${colors.logo}IGRA (v${PACKAGE.version})`;
-const logger = createLogger();
-const customLogger = createLogger();
+const logo = `${style.logo}${style.bold}${_logo}${style.reset}`;
 
-const filters = ['Use of eval', 'vite-plugin-virtual-mpa'];
+// Actual vite logger
+const actualLogger = createLogger();
+
+// Custom logger
+export const logger = createLogger();
+
+const filters = [
+  'Use of eval',
+  'vite-plugin-virtual-mpa',
+  'Re-optimizing',
+  'optimized',
+];
 const remove = [/vite (v[\.0-9]+) /g, '[vite]', '(client)'];
 const replace = {
   'page reload': '⟳ ',
@@ -24,18 +34,36 @@ const replace = {
   vite: 'igra',
 };
 
-customLogger.info = log('info');
-customLogger.warn = log('warn');
-customLogger.error = log('error');
-customLogger.warnOnce = log('warnOnce');
+export const onConsoleMessage = overrideConsole(
+  (console, level, msg, ...optionalParams) => {
+    if (!filter(msg)) return;
 
-function style(msg: string, level: string) {
-  return `${logo}  ${colors[level]}${msg.replaceAll('  ', '')}`;
+    if (msg) {
+      msg = cleanMessage(msg);
+      if (level != 'error') msg = replacements(msg);
+    }
+
+    console[level](msg, ...optionalParams);
+  },
+);
+
+logger.info = log('info');
+logger.warn = log('warn');
+logger.error = log('error');
+logger.warnOnce = log('warnOnce');
+
+function log(level: string) {
+  return (msg: any, options?: LogOptions) => {
+    actualLogger[level](stylize(msg, level), options);
+  };
+}
+
+function stylize(msg: string, level: string) {
+  return `${logo}  ${style[level]}${msg.replaceAll('  ', '')}`;
 }
 
 function replacements(msg: string) {
   for (const [r, w] of Object.entries(replace)) msg = msg.replaceAll(r, w);
-  // msg = msg.replaceAll(/\\x1b[/g, '');
   return msg;
 }
 
@@ -47,32 +75,3 @@ function cleanMessage(msg: string) {
 function filter(msg: string) {
   return !filters.some((filter) => msg?.includes(filter));
 }
-
-function log(level: string) {
-  return (msg: string, options?: LogOptions) => {
-    logger[level](style(msg, level), options);
-  };
-}
-
-// Override console functions - filter out messages that do not go through the logger
-const _console = Object.assign({}, console);
-function consoleLog(level: string) {
-  return (msg: string, ...optionalParams: any[]) => {
-    if (!filter(msg)) return;
-
-    if (msg) {
-      msg = cleanMessage(msg);
-      if (level != 'error') msg = replacements(msg);
-    }
-
-    _console[level](msg ?? '', ...optionalParams);
-  };
-}
-
-console.log = consoleLog('log');
-console.info = consoleLog('info');
-console.warn = consoleLog('warn');
-console.error = consoleLog('error');
-console.debug = consoleLog('debug');
-
-export default customLogger;

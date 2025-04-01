@@ -1,5 +1,8 @@
 import { Disposable } from '@core/types/Disposable.js';
+import { ExtensionOptions } from './ExtensionOptions.js';
 
-export interface ExtensionInstance extends Disposable {
+export interface ExtensionInstance<TOptions extends ExtensionOptions>
+  extends Disposable {
   name?: string;
+  options?: TOptions;
 }

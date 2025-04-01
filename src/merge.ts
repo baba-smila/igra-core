@@ -35,10 +35,13 @@ export function _mergeWithArrays<T extends object>(
     if (Array.isArray(firstVal) && Array.isArray(secondVal))
       return mergeArrays(toOrigin, firstVal, secondVal);
     else if (
+      // Check if both values are objects and not null
       typeof firstVal == 'object' &&
+      !!firstVal &&
       typeof secondVal == 'object' &&
-      !firstVal?.__primitive &&
-      !secondVal?.__primitive
+      !!secondVal
+      // !firstVal?.__primitive &&
+      // !secondVal?.__primitive
     )
       return _mergeWithArrays(toOrigin, firstVal, secondVal);
     else return secondVal;
@@ -53,9 +56,9 @@ function mergeArrays(toOrigin: boolean, firstArr: any[], secondArr: any[]) {
       result.push(mergeArrays(toOrigin, firstItem, secondItem));
     else if (
       typeof firstItem == 'object' &&
-      typeof secondItem == 'object' &&
-      !firstItem?.__primitive &&
-      !secondItem?.__primitive
+      typeof secondItem == 'object'
+      // !firstItem?.__primitive &&
+      // !secondItem?.__primitive
     )
       result.push(_mergeWithArrays(toOrigin, firstItem, secondItem));
     else result.push(toOrigin ? firstItem : secondItem);

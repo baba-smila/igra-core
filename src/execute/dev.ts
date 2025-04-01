@@ -17,7 +17,7 @@ export async function isIgraDev(path: string) {
 
   if (!fs.existsSync(packageJsonPath)) return false;
 
-  const packageJson = await importDefless(packageJsonPath);
+  const packageJson = await importDefless(packageJsonPath, true);
 
   if (packageJson?.default?.name.includes('root')) return true;
 }

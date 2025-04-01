@@ -1,29 +1,39 @@
 import $ from 'jquery';
-import { createCanvas as createNodeCanvas } from 'canvas';
-import { isServer } from '@core/internal/state.js';
+import { defaults } from './defaults.js';
 
 export type Canvas = HTMLCanvasElement;
 
 function createCanvasElement(width: number, height: number): Canvas {
-  if (isServer) return createNodeCanvas(width, height) as any;
-
   return new OffscreenCanvas(width, height) as any;
 }
 
-export function createCanvas(
+export type CreateCanvasOptions = {
+  willReadFrequently?: boolean;
+  gl?: boolean;
+};
+
+export function createOffscreenCanvas(
   width: number,
   height: number,
-  willReadFrequently = false,
-): {
-  canvas: Canvas;
-  context: CanvasRenderingContext2D;
-} {
+  options: CreateCanvasOptions = {
+    willReadFrequently: false,
+    gl: false,
+  },
+) {
+  const { gl, willReadFrequently } = defaults(options, {
+    willReadFrequently: false,
+    gl: false,
+  });
   const canvas = createCanvasElement(width, height);
-  const context = canvas.getContext('2d', { willReadFrequently });
+  const context = canvas.getContext(gl ? 'webgl' : '2d', {
+    willReadFrequently,
+  });
 
   return {
     canvas,
-    context,
+    context: context as CanvasRenderingContext2D | WebGL2RenderingContext,
+    d2: !gl ? (context as CanvasRenderingContext2D) : undefined,
+    gl: gl ? (context as WebGL2RenderingContext) : undefined,
   };
 }
 

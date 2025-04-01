@@ -1,3 +1,4 @@
+import { EffectCtors } from '@core/art/effects/types/Effect.js';
 import { SketchInitProps, SketchProps } from './SketchProps.js';
 
 import {
@@ -16,26 +17,28 @@ export type SketchLifeFunction<
   TResources extends ResourceCtors = any,
 > = SketchInit<
   TSettings,
-  TResources,
   TPlugins,
-  | SketchLifeType<TSettings, TPlugins, TResources>
+  TResources,
+  | SketchLifeCallbacks<TSettings, TPlugins, TResources>
   | SketchRender<TSettings, TPlugins, TResources>
 >;
 
-export type SketchLifeType<
+export type SketchLifeCallbacks<
   TSettings extends SketchSettings,
   TPlugins extends PluginCtors = any,
   TResources extends ResourceCtors = any,
 > = {
-  render: SketchRender<TSettings, TPlugins, TResources>;
-  resize?: SketchLifeEvent<TSettings, TPlugins, TResources>;
-  clean?: SketchLifeEvent<TSettings, TPlugins, TResources>;
+  render: SketchRender<TSettings, TPlugins, TResources>; // Main rendering function
+  resize?: SketchLifeCallback<TSettings, TPlugins, TResources>; // What happens on resize
+  clean?: SketchLifeCallback<TSettings, TPlugins, TResources>; // Clean up function
+  begin?: SketchLifeCallback<TSettings, TPlugins, TResources>; // First frame of the loop
+  end?: SketchLifeCallback<TSettings, TPlugins, TResources>; // Last frame of the loop
 };
 
 export type SketchInit<
   TSettings extends SketchSettings,
-  TResources extends ResourceCtors = any,
   TPlugins extends PluginCtors = any,
+  TResources extends ResourceCtors = any,
   TReturn = any,
 > = (
   props: SketchInitProps<
@@ -58,7 +61,7 @@ export type SketchRender<
   >,
 ) => TAsync extends true ? Promise<void> : void | Promise<void>;
 
-export type SketchLifeEvent<
+export type SketchLifeCallback<
   TSettings extends SketchSettings,
   TPlugins extends PluginCtors = any,
   TResources extends ResourceCtors = any,

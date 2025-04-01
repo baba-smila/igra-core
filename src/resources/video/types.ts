@@ -1,5 +1,5 @@
 import { DimensionsString, SketchPaneBindings } from '@core/types/index.js';
-import { ResourceInstance } from '../types/Resource.js';
+import { ResourceInstance } from '../types/ResourceInstance.js';
 import { ResourceOptions } from '../types/ResourceOptions.js';
 import { d } from '@core/defaults.js';
 

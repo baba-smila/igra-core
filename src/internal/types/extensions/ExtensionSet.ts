@@ -1,11 +1,11 @@
 import { ExtensionFactory } from './ExtensionFactory.js';
-import { ExtensionFactoryOptions } from './ExtensionFactory.options.js';
+import { ExtensionOptions } from './ExtensionOptions.js';
 import { ExtensionInstance } from './ExtensionInstance.js';
 
 export type ExtensionSet<
   TExtension extends ExtensionFactory<TInstance, TOptions>,
-  TInstance extends ExtensionInstance = any,
-  TOptions extends ExtensionFactoryOptions = any,
+  TInstance extends ExtensionInstance<TOptions> = any,
+  TOptions extends ExtensionOptions = any,
 > = {
   root: string;
   factories: Record<string, TExtension>;

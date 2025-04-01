@@ -133,3 +133,7 @@ export function metaDirFile(metaUrl: string) {
 export function forwardSlashes(path: string) {
   return path.replace(/\\/g, '/');
 }
+
+export async function isFolder(pathToCheck: string) {
+  return (await fs.stat(pathToCheck)).isDirectory();
+}

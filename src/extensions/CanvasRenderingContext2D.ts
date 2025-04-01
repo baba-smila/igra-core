@@ -4,19 +4,24 @@ declare global {
     invertX(): void;
     rotateByDeg(deg: number): void;
   }
+
+  interface OffscreenCanvasRenderingContext2D
+    extends CanvasRenderingContext2D {}
 }
 
 if (typeof CanvasRenderingContext2D !== 'undefined') {
-  CanvasRenderingContext2D.prototype.rotateByDeg = function (deg: number) {
+  const D2 = CanvasRenderingContext2D.prototype;
+  const OffsetD2 = OffscreenCanvasRenderingContext2D.prototype;
+  D2.rotateByDeg = OffsetD2.rotateByDeg = function (deg: number) {
     this.rotate((deg * Math.PI) / 180);
   };
 
-  CanvasRenderingContext2D.prototype.invertY = function () {
+  D2.invertY = OffsetD2.invertY = function () {
     this.scale(1, -1);
     this.translate(0, -this.canvas.height);
   };
 
-  CanvasRenderingContext2D.prototype.invertX = function () {
+  D2.invertX = OffsetD2.invertX = function () {
     this.scale(-1, 1);
     this.translate(-this.canvas.width, 0);
   };

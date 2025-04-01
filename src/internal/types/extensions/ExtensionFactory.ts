@@ -1,12 +1,11 @@
 import { SketchContext } from '@core/runtime/index.js';
 import { SketchPaneBindings } from '@core/types/sketch/index.js';
-import { AnyPath } from '@core/types/utils.js';
 import { ExtensionInstance } from './ExtensionInstance.js';
-import { ExtensionFactoryOptions } from './ExtensionFactory.options.js';
+import { ExtensionOptions } from './ExtensionOptions.js';
 
 export type ExtensionFactory<
-  TInstance extends ExtensionInstance = any,
-  TOptions extends ExtensionFactoryOptions = any,
+  TInstance extends ExtensionInstance<TOptions> = any,
+  TOptions extends ExtensionOptions = any,
 > = {
   // Initialize the extension
   // Things such as loading bindings, etc.

@@ -1,4 +1,6 @@
 import { d } from '@core/defaults.js';
+import { SketchOptions } from '@core/runtime/types/SketchOptions.js';
+import { SketchSettings } from '@core/types/index.js';
 import type { InlineConfig, SassPreprocessorOptions, UserConfig } from 'vite';
 export type { ConfigEnv, UserConfig } from 'vite';
 
@@ -17,6 +19,9 @@ export type IgraConfig = {
     host?: string;
   };
   viteOptions?: UserConfig;
+  defaults?: SketchSettings & {
+    options?: SketchOptions;
+  };
 };
 
 export const IgraConfig: IgraConfig = {
@@ -30,6 +35,7 @@ export const IgraConfig: IgraConfig = {
     port: 13373,
   },
   viteOptions: {
+    clearScreen: false,
     root: './',
     mode: 'development',
     appType: 'mpa',

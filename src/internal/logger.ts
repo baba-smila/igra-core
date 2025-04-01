@@ -1,5 +1,6 @@
 import { PACKAGE } from '@core/const.js';
 import _ from 'lodash';
+import { overrideConsole } from './console.js';
 
 // BROWSER LOGGER
 
@@ -9,9 +10,15 @@ const style = {
   warnOnce: 'color: #f0ad4e',
   error: 'color: #d9534f',
 };
-const logo = `IGRA (v${PACKAGE.version})`;
-
+export const logo = `IGRA (v${PACKAGE.version})`;
 const filters = ['gl_context', 'Tone'];
+
+// Override console functions - filter out messages if not error
+overrideConsole((console, level, msg, ...optionalParams) => {
+  if (level != 'error' && (!msg || !filter(msg))) return;
+
+  console[level](msg ?? '', ...optionalParams);
+});
 
 export const logger = {
   log: log('info'),
@@ -27,37 +34,12 @@ function filter(msg: string) {
 
 function log(level: string) {
   return (msg: string) => {
-    _console[level](
+    console[level](
       `%c${logo} %c${msg.replaceAll('  ', '')}`,
       style.logo,
       style[level],
     );
   };
 }
-
-// Override console functions - filter out messages that do not go through the logger
-const _console = Object.assign({}, console);
-function consoleLog(level: string) {
-  return (msg: string, ...optionalParams: any[]) => {
-    if (level != 'error' && (!msg || !filter(msg))) return;
-
-    _console[level](msg ?? '', ...optionalParams);
-  };
-}
-
-console.log = consoleLog('log');
-console.info = consoleLog('info');
-console.warn = consoleLog('warn');
-console.error = consoleLog('error');
-console.debug = consoleLog('debug');
-
-// window.addEventListener('error', function (e) {
-//   e.preventDefault();
-//   return false;
-// });
-
-// window.addEventListener('unhandledrejection', function (e) {
-//   e.preventDefault();
-// });
 
 export default logger;

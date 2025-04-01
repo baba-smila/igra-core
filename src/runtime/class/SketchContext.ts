@@ -7,7 +7,7 @@ import { SketchOptions } from '@core/runtime/types/SketchOptions.js';
 import { SketchLife } from './SketchLife.js';
 import { SketchRuntime } from './SketchRuntime.js';
 import { UI } from './UI.js';
-import { SketchLifeFunction } from '../types/SketchLife.js';
+import { SketchLifeFunction } from '../types/SketchLifeCallbacks.js';
 
 export class SketchContext<
   TSettings extends SketchSettings = any,
@@ -31,4 +31,16 @@ export class SketchContext<
   public life: SketchLife<TSettings, TPlugins, TResources>;
   public runtime: SketchRuntime<TSettings, TPlugins, TResources>;
   public ui: UI;
+
+  get props() {
+    return this.runtime.props;
+  }
+
+  get width() {
+    return this.runtime.props.width;
+  }
+
+  get height() {
+    return this.runtime.props.height;
+  }
 }

@@ -18,7 +18,7 @@ export abstract class SocketClientBase<TEvents extends object>
     this.socket?.disconnect();
   }
 
-  protected connect() {
+  protected connect(): any {
     const promise = new Promise<void>((resolve) => {
       this.socket.on('connect', () => {
         resolve();

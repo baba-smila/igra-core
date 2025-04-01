@@ -6,20 +6,21 @@ import {
   ResourceCtors,
   ResourcesFromCtors,
 } from '@core/resources/types/Resource.js';
-import { SketchSettings } from '@core/types/index.js';
+import { RenderContext, SketchSettings } from '@core/types/index.js';
 import {
   SketchRender,
-  SketchLifeEvent,
+  SketchLifeCallback,
   SketchLifeFunction,
-  SketchLifeType,
-} from '../types/SketchLife.js';
-import { HtmlDocumentEvent, KeyboardKeys } from '@core/dom.js';
+  SketchLifeCallbacks,
+} from '../types/SketchLifeCallbacks.js';
+import { documentReady, HtmlDocumentEvent, KeyboardKeys } from '@core/dom.js';
 import { CanvasSketchProps, SketchInitProps } from '../types/SketchProps.js';
 import { Path } from '@core/types/utils.js';
 import { SketchContext } from './SketchContext.js';
 import { SketchOptions } from '../types/SketchOptions.js';
 import { SketchRuntime } from './SketchRuntime.js';
 import canvasSketch from 'canvas-sketch';
+import logger from '@core/internal/logger.js';
 
 export class SketchLife<
   TSettings extends SketchSettings,
@@ -37,9 +38,7 @@ export class SketchLife<
   //#region Fields
   settings: TSettings;
   options: SketchOptions<TSettings, TPlugins, TResources>;
-  render: SketchRender<TSettings, TPlugins, TResources>; // Main rendering function
-  resize?: SketchLifeEvent<TSettings, TPlugins, TResources>; // What happens on resize
-  clean?: SketchLifeEvent<TSettings, TPlugins, TResources>; // Clean up function
+  callbacks: SketchLifeCallbacks<TSettings, TPlugins, TResources>;
   //#endregion
 
   //#region Init life object
@@ -57,17 +56,36 @@ export class SketchLife<
     this.applyFuncResult(result);
   }
 
+  async execute(runtime?: SketchRuntime) {
+    runtime = runtime ?? this.context.runtime;
+
+    // Wait for the document to be ready
+    await documentReady();
+
+    // Initialize the runtime
+    await runtime.init();
+
+    // First run
+    await runtime.run();
+
+    // Assign both to the global variable for dev tools access
+    window['IGRA'] = this.context;
+
+    logger.log('Sketch context (accessible via the IGRA variable):');
+    console.dir(this.context);
+  }
+
   private applyFuncResult(
-    result:
-      | SketchLifeType<TSettings, TPlugins, TResources>
+    renderFuncOrLifeObject:
+      | SketchLifeCallbacks<TSettings, TPlugins, TResources>
       | SketchRender<TSettings, TPlugins, TResources, false>,
   ) {
-    if (typeof result == 'function') {
+    if (typeof renderFuncOrLifeObject == 'function') {
       // If the life function returns a function, it is the render function
-      this.render = result;
+      this.callbacks = { render: renderFuncOrLifeObject };
     } else {
       // If the life function returns an object, it is the life object
-      Object.assign(this, result);
+      this.callbacks = renderFuncOrLifeObject;
     }
   }
 
@@ -80,10 +98,10 @@ export class SketchLife<
     // In order to get the life object while providing the user with the necessary props
     const manager = await canvasSketch(
       async (firstProps: CanvasSketchProps) => {
-        // const { p5: p, width, height } = firstProps;
+        runtime.firstProps(firstProps);
 
-        const props = this.prepareHeadlessProps(runtime, firstProps);
-
+        const rContext = runtime.createOffscreenRenderContext();
+        const props = this.prepareHeadlessProps(runtime, rContext);
         const result = await this._func(props);
 
         this.applyFuncResult(result);
@@ -92,6 +110,8 @@ export class SketchLife<
       },
       runtime.prepareCanvasSketchSettings(),
     );
+
+    this.callbacks.clean?.();
 
     manager.unmount();
     manager.unload();
@@ -121,10 +141,8 @@ export class SketchLife<
 
   private prepareHeadlessProps(
     runtime: SketchRuntime,
-    firstProps: CanvasSketchProps,
+    rContext: RenderContext,
   ) {
-    const rContext = runtime.createRenderContext(firstProps);
-
     return {
       ...runtime.props,
       first: true,

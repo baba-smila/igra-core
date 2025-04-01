@@ -1,1 +1,1 @@
-export const SYSTEM_ROOTS = ['general', 'resources', 'plugins'];
+export const RUNTIME_TABS = ['general', 'resources', 'plugins', 'effects'];

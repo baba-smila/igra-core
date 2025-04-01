@@ -1,6 +1,6 @@
 import { d } from '@core/defaults.js';
 import { ResourceOptions } from '../types/ResourceOptions.js';
-import { ResourceInstance } from '../types/Resource.js';
+import { ResourceInstance } from '../types/ResourceInstance.js';
 
 export type AudioResourceSource = 'microphone' | 'system' | 'file';
 export const AudioResourceSource: AudioResourceSource[] = [

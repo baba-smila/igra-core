@@ -149,3 +149,9 @@ export function objectFromStrings(...keys: string[]): {
 } {
   return Object.fromEntries(keys.map((key) => [key, key]));
 }
+
+export function filterObjects<T extends object>(obj: T): T {
+  return Object.fromEntries(
+    Object.entries(obj).filter(([_, value]) => typeof value !== 'object'),
+  ) as T;
+}

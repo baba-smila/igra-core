@@ -6,12 +6,16 @@ import {
 import { ProjectionMappingDisplay } from '@core/runtime/projection/types.js';
 import { PluginAPIs, Plugins } from '@core/internal/types/plugins/index.js';
 import { SketchSettings } from '@core/types/sketch/SketchSettings.js';
-import { RenderContext } from '@core/runtime/types/RenderContext.js';
+import {
+  RenderContext,
+  IRenderContext,
+} from '@core/runtime/types/RenderContext.js';
 import { ResourceInstances, Resources } from '@core/resources/types/index.js';
 import { Path } from '@core/types/utils.js';
 import { HtmlDocumentEvent, KeyboardKeys } from '@core/dom.js';
 import * as Tone from 'tone';
 import { AttachLibDelegates as IncludeDelegate } from './SketchLibs.js';
+import { Vector } from '@core/art/vector.js';
 
 export type CanvasSketchProps = _CanvasSketchProps<CanvasSketchSettings>;
 
@@ -23,7 +27,7 @@ export type SketchProps<
   // Inferred plugin APIs
   PluginAPIs<TPlugins> &
   // Drawing context - broken up as well
-  RenderContext & {
+  IRenderContext & {
     // Sketch settings
     settings: TSettings;
     // Drawing context
@@ -34,6 +38,8 @@ export type SketchProps<
     multiMapping?: (...displays: ProjectionMappingDisplay[]) => void;
     // Tone
     tone: Tone.Context;
+    // Misc
+    center: Vector; // Center of the canvas
   };
 
 export type SketchInitProps<

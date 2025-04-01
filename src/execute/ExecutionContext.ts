@@ -7,12 +7,11 @@ import {
   forwardSlashes,
   ifExists,
   metaDirFile,
-  fileUrlIfWindows,
 } from '@core/file.js';
 import { IgraInlineConfig } from '@core/config/IgraConfig.js';
 import { ParserOutput as CLIInput } from '@oclif/core/interfaces';
-import { importTS } from './module.js';
-import customLogger from './logger.js';
+import { importDefless, importTS } from './module.js';
+import { logger, onConsoleMessage } from './logger.js';
 import { IGRA_ASSETS, PACKAGE } from '@core/const.js';
 import { createMpaPlugin, Page, RewriteRule } from 'vite-plugin-virtual-mpa';
 import { defaults } from '@core/defaults.js';
@@ -23,10 +22,11 @@ import json5 from 'json5';
 import { mapObject } from '@core/object.js';
 import { isIgraDev } from '@core/execute/dev.js';
 import { PluginOption } from 'vite';
-import { DynamicPublicDirectory as viteMultipleAssets } from 'vite-multiple-assets';
 import * as vite from 'vite';
-import chokidar, { FSWatcher } from 'chokidar';
-import { isWindows } from '@core/internal/state.js';
+import fsWatch, { FSWatcher } from 'chokidar';
+import { multipleAssets } from './multipleAssets/index.js';
+
+process.setMaxListeners(0);
 
 const PATTERNS = {
   CONFIG: 'igra.config.{ts,js,json}',
@@ -38,9 +38,7 @@ const PATHS = {
   IGRA_ASSETS: 'assets',
 };
 
-const BINDED_ASSETS = ['audio', 'video', 'image'];
-
-const { __filename, __dirname } = metaDirFile(import.meta.url);
+const { __dirname } = metaDirFile(import.meta.url);
 
 type Paths = {
   current: string;
@@ -74,7 +72,11 @@ type IObjectAssets = {
   watch?: boolean;
   flatten?: boolean;
 };
+
+const restartOnConsoleMessages = ['Pre-transform'];
+
 export class ExecutionContext {
+  //#region Fields
   cli: {
     command: CLICommand;
     input: CLIInput;
@@ -82,24 +84,19 @@ export class ExecutionContext {
   config: IgraInlineConfig;
   fullConfig: IgraInlineConfig;
   paths: Paths;
-  sketches: { [path: string]: string };
   mainSketch: string;
+  sketches: { [path: string]: string };
   inline: boolean;
   isIgraDev: boolean;
   debug: boolean;
-  fsWatcher: FSWatcher;
-  timestamps: {
-    config: number;
-    sketches: number;
-  } = {
-    config: Date.now(),
-    sketches: Date.now(),
-  };
+  //#endregion
 
-  init();
-  init(config: IgraInlineConfig);
-  init(cliCommand: CLICommand, cliInput: CLIInput);
-  init(...args: any[]) {
+  //#region Initialization
+  // Basically settings the args
+  init(): void;
+  init(config: IgraInlineConfig): void;
+  init(cliCommand: CLICommand, cliInput: CLIInput): void;
+  init(...args: any[]): void {
     // Parse arguments
     if (args.length) {
       if (typeof args[0] == 'string') {
@@ -111,7 +108,9 @@ export class ExecutionContext {
       } else this.config = args[0];
     }
   }
+  //#endregion
 
+  //#region Main context load
   private async load() {
     // Basic paths
     let projectRoot =
@@ -164,7 +163,7 @@ export class ExecutionContext {
     this.loadSketches();
 
     // Custom logger for vite
-    this.config.viteOptions.customLogger = customLogger;
+    this.config.viteOptions.customLogger = logger;
 
     // Initialize multiple asset dirs - igra's and project's
     await this.initAssetDirs();
@@ -191,11 +190,32 @@ export class ExecutionContext {
       console.dir(this, { depth: null });
     }
 
-    this.createWatcher();
+    this.createWatchers();
+
+    await this.setEnvVars();
 
     return this;
   }
+  //#endregion
 
+  //#region Environment variables
+  async setEnvVars() {
+    const { define } = this.config.viteOptions;
+    if (this.paths.project.assets) {
+      define.ASSETS = await dirIndexObject(
+        this.paths.project.assets,
+        this.paths.project.root,
+        {
+          rootSlash: true,
+        },
+      );
+    }
+
+    if (this.config.defaults) define.DEFAULTS = this.config.defaults;
+  }
+  //#endregion
+
+  //#region Execute & run servers
   private async execute<T>(
     action: () => Promise<T>,
     dispose: (instance: T) => void,
@@ -208,6 +228,7 @@ export class ExecutionContext {
     } while (true);
   }
 
+  private _printedUrls = false;
   async runDevServer() {
     await this.execute(
       async () => {
@@ -215,7 +236,11 @@ export class ExecutionContext {
 
         await server.listen();
 
-        server.printUrls();
+        if (!this._printedUrls) {
+          server.printUrls();
+          logger.info('');
+          this._printedUrls = true;
+        }
         this.printSketches();
 
         return server;
@@ -231,69 +256,121 @@ export class ExecutionContext {
       (server) => server.close(),
     );
   }
+  //#endregion
 
-  private printSketches() {
-    customLogger.info(
-      `Loaded sketches: ${Object.keys(this.sketches).join(', ')}`,
-    );
-    customLogger.info(`Main sketch: ${this.mainSketch}`);
-  }
+  //#region Watch (FS & console messages)
+  private _watch = true;
+  private _watcher: FSWatcher;
+  private _reloadPending = false;
+  private _watchStamps = {
+    config: Date.now(),
+    sketches: Date.now(),
+    assets: Date.now(),
+  };
+  private _lastWatchChange: 'config' | 'sketches' | 'assets' = null;
 
-  private _enableWatching = false;
-  private createWatcher() {
-    if (this.fsWatcher) return;
+  private createWatchers() {
+    if (this._watcher) return;
 
-    this.fsWatcher = chokidar
-      .watch(this.paths.project.root, {})
-      .on('change', (path) => {
-        if (!this._enableWatching) return;
-        if (this.paths.project.config && path == this.paths.project.config) {
-          customLogger.info('Config changed, restarting...');
-          this.timestamps.config = Date.now();
-        }
-      })
-      .on('all', (e, path) => {
-        if (!this._enableWatching) return;
-        if (!e.in('add', 'addDir', 'unlink', 'unlinkDir')) return;
+    let lastChange: string;
+    this._watcher = fsWatch
+      .watch(
+        [
+          this.paths.project.sketches,
+          this.paths.project.assets,
+          this.paths.project.config,
+        ],
+        {
+          ignoreInitial: true,
 
-        if (path.startsWith(this.paths.project.sketches)) {
-          customLogger.info('Sketches folder changed, restarting...');
-          this.timestamps.sketches = Date.now();
+          awaitWriteFinish: {
+            stabilityThreshold: 500,
+            pollInterval: 50,
+          },
+        },
+      )
+      .on('all', (event, path) => {
+        if (!this._watch) return;
 
+        if (path === lastChange) return;
+        lastChange = path;
+
+        // Watch sketches folder changes
+        // File structure only - code changes are monitored by vite
+        if (
+          path.startsWith(this.paths.project.sketches) &&
+          event.in('add', 'addDir', 'unlink', 'unlinkDir')
+        ) {
           this.suspendWatch();
+          logger.info('Sketches folder changed, reloading...');
+          this._watchStamps.sketches = Date.now();
+        }
+
+        // Watch config changes
+        // If user creates a config - he will need to restart
+        if (
+          this.paths.project.config &&
+          path == this.paths.project.config &&
+          event == 'change'
+        ) {
+          this.suspendWatch();
+          logger.info('Config changed, reloading...');
+          this._watchStamps.config = Date.now();
+        }
+
+        // Watch assets changes
+        // All types of changes
+        if (
+          this.paths.project.assets &&
+          path.startsWith(this.paths.project.assets)
+        ) {
+          this.suspendWatch();
+          logger.info('Assets changed, reloading...');
+          this._watchStamps.assets = Date.now();
         }
       });
 
-    // Start watching after 2 seconds - to avoid initial triggers that for some reason happen
-    setTimeout(() => {
-      this._enableWatching = true;
-    }, 2000);
+    this._watcher.setMaxListeners(1000);
+
+    onConsoleMessage.subscribe((msg) => {
+      if (restartOnConsoleMessages.some((m) => msg.includes(m))) {
+        this._reloadPending = true;
+        logger.info('Reloading...');
+      }
+    });
   }
 
   private suspendWatch() {
-    this._enableWatching = false;
+    this._watch = false;
     setTimeout(() => {
-      this._enableWatching = true;
-    }, 200);
+      this._watch = true;
+    }, 1000);
   }
 
   private watchForChanges() {
+    this._lastWatchChange = null;
     return new Promise<void>((resolve) => {
-      const timestamps = { ...this.timestamps };
+      const timestamps = { ...this._watchStamps };
       const interval = setInterval(() => {
         let changeOccured = false;
-        for (const [key, value] of Object.entries(this.timestamps)) {
-          if (value !== timestamps[key]) changeOccured = true;
+        for (const [key, value] of Object.entries(this._watchStamps)) {
+          if (value !== timestamps[key]) {
+            this._lastWatchChange = key as any;
+            changeOccured = true;
+          }
         }
 
-        if (changeOccured) {
+        if (changeOccured || this._reloadPending) {
           clearInterval(interval);
           resolve();
         }
       }, 500);
     });
   }
+  //#endregion
 
+  //#region Validation
+  // Throws errors if something is missing
   validate() {
     const { core: igra, project } = this.paths;
 
@@ -305,7 +382,9 @@ export class ExecutionContext {
     if (!project.sketches)
       throw new Error(ERRORS.SKETCHES_DIR_NOT_FOUND(this.config.sketchesDir));
   }
+  //#endregion
 
+  //#region Load config
   private async loadConfig() {
     const { project } = this.paths;
 
@@ -322,8 +401,8 @@ export class ExecutionContext {
       try {
         let config: any;
         if (project.config.endsWith('.ts')) {
-          config = await importTS(project.config);
-        } else config = await import(project.config);
+          config = await importTS(project.config, true);
+        } else config = await importDefless(project.config, true);
 
         if (config instanceof Promise) config = await config;
 
@@ -338,7 +417,9 @@ export class ExecutionContext {
     // Merge defaults
     defaults(this.config, IgraInlineConfig);
   }
+  //#endregion
 
+  //#region Vite hooks
   private initViteHooks() {
     const plugin: PluginOption = {
       name: 'hooks',
@@ -349,7 +430,9 @@ export class ExecutionContext {
 
     this.config.viteOptions.plugins.push(plugin);
   }
+  //#endregion
 
+  //#region TypeScript related
   private async resolveTSPaths() {
     if (!this.config.resolveTSPaths) return;
 
@@ -412,7 +495,9 @@ export class ExecutionContext {
       return tsConfig;
     }
   }
+  //#endregion
 
+  //#region Assets related
   private async initAssetDirs() {
     const { viteOptions } = this.config;
 
@@ -436,33 +521,16 @@ export class ExecutionContext {
       });
     }
 
-    // FIX: vite-multiple-assets plugin is adding too many watchers - causing a leakage
-    // Faulty module - needs to be fixed or changed
-    viteOptions.publicDir = false; // Disable vite's publicDir - using vite-multiple-assets plugin
-    const multipleAssets = viteMultipleAssets(assetDirs);
+    // Disable vite's publicDir - using multipleAssets plugin instead
+    viteOptions.publicDir = false;
     viteOptions.plugins.push(
       // react(), // TODO: Add react support
-      multipleAssets,
+      multipleAssets(assetDirs),
     );
-
-    await this.setAssetsEnvVar();
   }
+  //#endregion
 
-  // TODO: Restart on assets change
-  async setAssetsEnvVar() {
-    if (!this.paths.project.assets) return;
-
-    try {
-      this.config.viteOptions.define.ASSETS = await dirIndexObject(
-        this.paths.project.assets,
-        this.paths.project.root,
-        {
-          rootSlash: true,
-        },
-      );
-    } catch {}
-  }
-
+  //#region Config setting
   private setConfigOverrides() {
     const {
       viteOptions,
@@ -506,8 +574,10 @@ export class ExecutionContext {
       if (flags.strictPort) server.strictPort = preview.strictPort = true;
     }
   }
+  //#endregion
 
-  private entryRelativePath(filePath: string) {
+  //#region Sketches
+  private sketchRelativePath(filePath: string) {
     return `/${forwardSlashes(path.relative(this.config.viteOptions.root, filePath))}` as any;
   }
 
@@ -519,7 +589,7 @@ export class ExecutionContext {
       pages.push({
         name: path.replaceAll('/', '#'),
         filename: `${path}/index.html`,
-        entry: this.entryRelativePath(entry),
+        entry: this.sketchRelativePath(entry),
       });
 
       routes.push({
@@ -536,7 +606,7 @@ export class ExecutionContext {
       if (this.sketches[mainSketchId]) {
         mainSketch = [mainSketchId, this.sketches[mainSketchId]];
       } else {
-        customLogger.warn(
+        logger.warn(
           `Configured main sketch '${mainSketchId}' not found, opting to first sketch '${firstSketch[0]}' instead.`,
         );
       }
@@ -553,10 +623,10 @@ export class ExecutionContext {
     // Remote control
     pages.push({
       name: '_rc',
-      entry: this.entryRelativePath(this.paths.core.rcontrol),
+      entry: this.sketchRelativePath(this.paths.core.rcontrol),
     });
 
-    const plugin = this.config.viteOptions.plugins.push(
+    this.config.viteOptions.plugins.push(
       createMpaPlugin({
         htmlMinify: false,
         template: this.paths.core.index as any,
@@ -566,6 +636,54 @@ export class ExecutionContext {
     );
   }
 
+  private loadSketches() {
+    this.sketches = this.scanForSketches(this.paths.project.sketches);
+
+    if (Object.entries(this.sketches).length === 0)
+      throw new Error(ERRORS.SKETCHES_NOT_FOUND(this.config.sketchesDir));
+  }
+
+  private scanForSketches(dir: string, recursive = true) {
+    const entries: { [route: string]: string } = {};
+    const items = fs.readdirSync(dir, { withFileTypes: true });
+
+    for (const item of items) {
+      if (item.isDirectory()) {
+        const fullPath = path.join(dir, item.name);
+        const relativePath = path.relative(
+          this.paths.project.sketches,
+          fullPath,
+        );
+
+        if (recursive) Object.assign(entries, this.scanForSketches(fullPath));
+
+        const entry = findInDir(
+          fullPath,
+          PATTERNS.ENTRY.replace('[name]', item.name),
+        );
+
+        if (!entry[0]) continue;
+
+        entries[relativePath] = entry[0];
+      }
+    }
+
+    return entries;
+  }
+
+  private printSketches() {
+    if (
+      this._lastWatchChange &&
+      !this._lastWatchChange.in('sketches', 'config')
+    )
+      return;
+
+    logger.info(`Main sketch: ${this.mainSketch}`);
+    logger.info(`Sketches: ${Object.keys(this.sketches).join(', ')}`);
+  }
+  //#endregion
+
+  //#region Paths
   private loadPaths() {
     // User related
     this.loadProjectPaths();
@@ -642,41 +760,7 @@ export class ExecutionContext {
       'dist',
     );
   }
-
-  private loadSketches() {
-    this.sketches = this.scanForSketches(this.paths.project.sketches);
-
-    if (Object.entries(this.sketches).length === 0)
-      throw new Error(ERRORS.SKETCHES_NOT_FOUND(this.config.sketchesDir));
-  }
-
-  private scanForSketches(dir: string, recursive = true) {
-    const entries: { [route: string]: string } = {};
-    const items = fs.readdirSync(dir, { withFileTypes: true });
-
-    for (const item of items) {
-      if (item.isDirectory()) {
-        const fullPath = path.join(dir, item.name);
-        const relativePath = path.relative(
-          this.paths.project.sketches,
-          fullPath,
-        );
-
-        if (recursive) Object.assign(entries, this.scanForSketches(fullPath));
-
-        const entry = findInDir(
-          fullPath,
-          PATTERNS.ENTRY.replace('[name]', item.name),
-        );
-
-        if (!entry[0]) continue;
-
-        entries[relativePath] = entry[0];
-      }
-    }
-
-    return entries;
-  }
+  //#endregion
 }
 
 export async function createExecutionContext();

@@ -1,5 +1,5 @@
 import $ from 'jquery';
-import { SketchPane } from './sketch-pane/index.js';
+import { SketchPane } from './sketchpane/index.js';
 import '../../assets/scss/rcontrol.scss';
 import { documentReady } from '@core/dom.js';
 
@@ -7,6 +7,6 @@ await documentReady();
 
 let pane = new SketchPane();
 
-await pane.init();
+await pane.connect();
 
 $('.loader').hide();

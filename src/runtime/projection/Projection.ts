@@ -13,7 +13,7 @@ import { Subject } from 'rxjs';
 import { RenderContext } from '@core/runtime/types/RenderContext.js';
 
 // PROJECT: ProjectionMapping
-// TODO: Implement masked projection mapping
+// LOW: Implement masked projection mapping
 
 export class Projection implements Disposable {
   constructor(options: ProjectionOptions) {

@@ -1,0 +1,279 @@
+import fs from 'fs';
+import type { NormalizedOutputOptions } from 'rollup';
+import { basename, dirname, isAbsolute, join, resolve } from 'path';
+import mm from 'micromatch';
+import fg from 'fast-glob';
+import {
+  FDst,
+  IAssets,
+  IConfig,
+  IFilesMapper,
+  IObjectAssets,
+  IViteResolvedConfig,
+  TReturnGetFile,
+} from './types.js';
+import {
+  replacePosixSep,
+  copyWithResolvedSymlinks,
+  checkSymLink,
+  readSymlink,
+} from './utils/index.js';
+import { isFolder } from '@core/file.js';
+
+// LINK https://nodejs.org/docs/latest/api/errors.html#common-system-errors
+export enum ErrorCode {
+  EISDIR = 'EISDIR',
+  ERR_FS_EISDIR = 'ERR_FS_EISDIR',
+  ENOENT = 'ENOENT',
+}
+
+/**
+ * Return basepath of relative path refering glob pattern
+ * - `/a/b/{\x01,c}/d/**` + `/a/b/c/d/efg.txt` -> `c/d/efg.txt`
+ * - `/a/b/c/d/**` + `/a/b/c/d/efg.txt` -> `efg.txt`
+ *
+ * **NOTICE:** none of the results start with slash
+ */
+export function destinationResolver() {
+  const list: Record<
+    string,
+    {
+      base: string;
+      glob: string;
+      startGlob: number;
+      isMatch: ReturnType<typeof mm.matcher>;
+    }
+  > = {};
+
+  const resolve: FDst = ({ assets, dstFile, opts: { ignore, ...opts } }) => {
+    const { files } = transformFiles(assets, opts);
+    for (const asset of files) {
+      if (!(asset in list)) {
+        const scan = mm.scan(asset);
+        list[asset] = {
+          base: scan.base,
+          glob: scan.glob,
+          startGlob: scan.input.indexOf(scan.glob),
+          isMatch: mm.matcher(asset, {
+            ignore,
+            ...opts,
+          }),
+        };
+      }
+
+      if (
+        list[asset].isMatch(dstFile) &&
+        dstFile.slice(0, list[asset].base.length).toUpperCase() ===
+          list[asset].base.toUpperCase()
+      ) {
+        dstFile = dstFile.slice(list[asset].startGlob); 
+        break;
+      }
+    }
+    return dstFile;
+  };
+
+  return { list, resolve };
+}
+
+export const internalDestination = destinationResolver();
+
+function transformFiles(data: IAssets, opts?: IConfig) {
+  const __data: IObjectAssets[] = [];
+  const { cwd } = opts ?? {};
+  const __files: string[] = [];
+  const watchPaths: string[] = [];
+  for (const item of data) {
+    if (typeof item === 'string') {
+      __files.push(item);
+      __data.push({
+        input: item,
+        output: '',
+      });
+    } else {
+      const { watch, input } = item;
+      if (watch) {
+        const path = handleWatchPath(input);
+        path && watchPaths.push(resolve(cwd!, path));
+      }
+      __files.push(input);
+      __data.push(item);
+    }
+  }
+  return {
+    watchPaths,
+    data: __data,
+    files: __files,
+  };
+}
+
+function handleWatchPath(path: string) {
+  return fg.sync(path.replace('**', ''), {
+    onlyFiles: false,
+    followSymbolicLinks: true,
+  })[0];
+}
+export async function getFiles(
+  files_: IAssets = [],
+  opts: IConfig = {},
+  viteConfig: IViteResolvedConfig,
+  writeBundleOptions?: NormalizedOutputOptions,
+): Promise<TReturnGetFile> {
+  files_ = files_ || [];
+  const {
+    files: __transformFiles,
+    data,
+    watchPaths,
+  } = transformFiles(files_, opts);
+  const cloneOpts = { ...opts };
+  if (opts.followSymbolicLinks) {
+    cloneOpts.markDirectories = false;
+    cloneOpts.onlyFiles = false;
+    cloneOpts.onlyDirectories = false;
+  }
+  const files = await fg.glob(__transformFiles, {
+    // onlyFiles: false,
+    ignore: [],
+    onlyFiles: true,
+    onlyDirectories: false,
+    markDirectories: true,
+    dot: true,
+    // onlyDirectories: false,
+    // markDirectories: false,
+    ...cloneOpts,
+    followSymbolicLinks: !opts.followSymbolicLinks,
+    throwErrorOnBrokenSymbolicLink: opts.followSymbolicLinks,
+  });
+
+  // let symlinks: string[] = ;
+  const mapper: IFilesMapper = {};
+  for (const filepath of files) {
+    // STUB: formerly to modify filepath to be relative and normalization, now leave as if for future modifying condition
+    // STUB: baseFile MUST be Relative to make it easier to be sliced
+    const baseFile = filepath;
+
+    let name: ReturnType<FDst> = baseFile; // STUB: as `baseFile`, this MUST be relative
+
+    name = internalDestination.resolve({
+      filepath,
+      baseFile,
+      opts,
+      viteConfig,
+      writeBundleOptions,
+      assets: files_,
+      dstFile: name,
+      dst: opts.__dst!,
+      __files: mapper,
+    });
+
+    let _dstFile: ReturnType<FDst> = undefined;
+    if (opts.dst && typeof opts.dst === 'function')
+      _dstFile = opts.dst({
+        filepath,
+        baseFile,
+        opts,
+        viteConfig,
+        writeBundleOptions,
+        assets: files_,
+        dstFile: name as string,
+        dst: opts.__dst!,
+        __files: mapper,
+      });
+    if (_dstFile === false) continue;
+    if (_dstFile === undefined) _dstFile = name as string;
+    _dstFile = replacePosixSep(_dstFile as string); // STUB: force using posix
+
+    // STUB: this intentionally left for future extentional purpose
+    const indexMatch = data.findIndex((item) =>
+      mm.isMatch(filepath, item.input),
+    );
+    const dataMatch = data[indexMatch];
+    const { output = '', flatten = false } = dataMatch || {};
+    // const output = data[indexMatch]?.output
+    // const flatten =
+    const replaceOutput = output.replace(/^\/+/, '');
+    name = output
+      ? replacePosixSep(
+          join(
+            replaceOutput,
+            flatten ? basename(filepath) : (_dstFile as string),
+          ),
+        )
+      : (_dstFile as string);
+    const { countParent, joinPath } = countParentDirectory(filepath);
+    mapper[name] = {
+      path: resolve(opts.cwd!, filepath),
+      output: dirname(name),
+      isSymLink: opts.followSymbolicLinks ? checkSymLink(filepath) : false,
+      root: countParent ? resolve(opts.cwd!, joinPath) : '',
+    }; // STUB: filepath MUST Absolute
+  }
+  return { mapper, watchPaths };
+}
+
+function countParentDirectory(path: string) {
+  const parent = path.split("../");
+  const countParent = parent.length - 1;
+  return {
+    countParent,
+    joinPath: Array(countParent).fill("../").join(""),
+  };
+}
+
+
+export async function buildMiddleWare(
+  writeBundleOptions: NormalizedOutputOptions,
+  assets: IAssets = [],
+  opts: IConfig = {},
+  viteConfig: IViteResolvedConfig,
+) {
+  const { mapper } = await getFiles(
+    assets,
+    opts,
+    viteConfig,
+    writeBundleOptions,
+  );
+  for (const [_dstFile, filepath] of Object.entries(mapper!)) {
+    const { output, path, root } = filepath!;
+    // STUB: `dstFile` must be absolute.
+    const dstFile = isAbsolute(_dstFile)
+      ? _dstFile
+      : replacePosixSep(join(opts.__dst!, output || _dstFile));
+    const pathDst = output
+      ? replacePosixSep(join(dstFile, basename(path)))
+      : dstFile;
+    const dirnamePathDst = dirname(pathDst);
+
+    // STUB: using chain promise to handle further condition and more convenience
+    await fs.promises
+      .mkdir(dirnamePathDst, { recursive: true })
+      .then(async () => {
+        const check = await isFolder(path);
+        return !check ? fs.promises.copyFile(path!, pathDst) : null;
+      })
+      .catch(async (reason) => {
+        if (
+          reason.code === ErrorCode.EISDIR ||
+          reason.code === ErrorCode.ERR_FS_EISDIR
+        )
+          return await fs.promises.mkdir(dstFile);
+        else if (
+          reason.code === ErrorCode.ENOENT &&
+          reason.path &&
+          reason.dest
+        ) {
+          readSymlink(path, async (err, linkString) => {
+            if (err) {
+              // console.error('Error reading symlink:', err);
+              // todo handle error here
+            } else {
+              await copyWithResolvedSymlinks(
+                resolve(root!, linkString),
+                pathDst,
+              );
+            }
+          });
+        } else throw reason;
+      });
+  }
+}

@@ -8,6 +8,7 @@ import {
 } from './types.js';
 import { AnyPath } from '@core/types/utils.js';
 import '@core/global.js';
+import { filterObjects } from '@core/object.js';
 
 export class VideoResource
   implements Resource<VideoResourceInstance, VideoResourceOptions>
@@ -31,11 +32,11 @@ export class VideoResource
       (_, index) => index,
     );
 
-    // if (ASSETS.video) {
-    //   this.bindings.file = {
-    //     options: ASSETS.video,
-    //   };
-    // }
+    if (ASSETS.video) {
+      this.bindings.file = {
+        options: filterObjects(ASSETS.video),
+      };
+    }
   }
 
   async createInstance() {
@@ -49,7 +50,6 @@ export class VideoResource
   async createCameraInstance(options: VideoResourceOptions) {
     const device = await getDevice('video', options.device);
 
-    // CONSIDER: Changing resolution format
     const [width, height] = options.resolution.split(' ')[0].split('x');
     const stream = await navigator.mediaDevices.getUserMedia({
       video: {

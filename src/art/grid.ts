@@ -44,27 +44,34 @@ export class Grid {
     private d2: CanvasRenderingContext2D,
     public options: GridOptions,
   ) {
+    this.calculations();
+  }
+
+  translate: boolean;
+  props: GridProps;
+
+  private calculations() {
     this.translate = defaultTrue(this.options.translate);
 
     const props: GridProps = {} as any;
 
     // Width and height
-    props.width = options.width || this.d2.canvas.width;
-    props.height = options.height || this.d2.canvas.height;
+    props.width = this.options.width || this.d2.canvas.width;
+    props.height = this.options.height || this.d2.canvas.height;
 
     // If cellWidth is defined, calculate cols
-    if (options.cellWidth)
-      props.cols = Math.floor(props.width / options.cellWidth);
+    if (this.options.cellWidth)
+      props.cols = Math.floor(props.width / this.options.cellWidth);
     // If cols is defined, use it
-    else props.cols = options.cols || props.width;
+    else props.cols = this.options.cols || props.width;
     // Finally, calculate cellWidth precisely
     props.cellWidth = props.width / props.cols;
 
     // If cellHeight is defined, calculate rows
-    if (options.cellHeight)
-      props.rows = Math.floor(props.height / options.cellHeight);
+    if (this.options.cellHeight)
+      props.rows = Math.floor(props.height / this.options.cellHeight);
     // If rows is defined, use it
-    else props.rows = options.rows || props.height;
+    else props.rows = this.options.rows || props.height;
     // Finally, calculate cellHeight precisely
     props.cellHeight = props.height / props.rows;
 
@@ -74,10 +81,9 @@ export class Grid {
     this.props = props;
   }
 
-  translate: boolean;
-  props: GridProps;
-
   draw(drawCell: (props: GridProps & GridCellProps) => void) {
+    this.calculations();
+
     const { cellWidth, cellHeight, cells, cols } = this.props;
 
     // Draw each cell
