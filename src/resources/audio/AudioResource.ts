@@ -3,10 +3,9 @@ import { getDevice, getDevices } from '../../device.js';
 import {
   AudioResourceInstance,
   AudioResourceOptions,
-  AudioResourceSource,
-} from './types.js';
+  AudioResourceOptionsBindings,
+} from './AudioResource.types.js';
 import { Resource } from '../types/Resource.js';
-import { SketchPaneBindings } from '@core/types/sketch/SketchPaneOptions.js';
 import { AnyPath } from '@core/types/utils.js';
 
 export class AudioResource
@@ -17,28 +16,10 @@ export class AudioResource
 
   options: AudioResourceOptions;
   defaults = AudioResourceOptions;
-  // TODO: Implement audio bindings
-  bindings?: SketchPaneBindings<AudioResourceOptions> = {
-    device: {
-      options: null,
-    },
-    source: {
-      options: AudioResourceSource.toObject(),
-    },
-    latencyHint: {
-      options: ['balanced', 'interactive', 'playback'].toObject(),
-    },
-    sampleRate: {
-      options: [1024, 2048, 4096, 8192, 16384, 32768, 65536].toObject(),
-    },
-    sampleSize: {
-      options: [8, 16, 32, 64, 128, 256, 512, 1024].toObject(),
-    },
-  };
-  // TODO: Implement audio breaking
-  breaking?: AnyPath<AudioResourceOptions>[] = [];
+  bindings = AudioResourceOptionsBindings;
+  breaking?: AnyPath<AudioResourceOptions>[] = null;
 
-  async initialize() {
+  async init() {
     const devices = await getDevices('audio');
 
     this.options.device = Math.min(devices.length - 1, this.options.device);
@@ -72,54 +53,57 @@ export class AudioResource
 
     return {
       type: AudioResource,
-      stream,
-      context: await this.createAudioContext(options),
+      mediaStream: stream,
+      audioContext: await this.createAudioContext(options),
+      play: async () => {},
       dispose: () => {},
     } as AudioResourceInstance;
   }
 
   async createFileInstance(options: AudioResourceOptions) {
-    const context = await this.createAudioContext(options);
+    const audioContext = await this.createAudioContext(options);
 
     const audio = new Audio(options.file);
-    const stream = context.createMediaStreamDestination();
-    const source = context.createMediaElementSource(audio);
+    const destNode = audioContext.createMediaStreamDestination();
+    const source = audioContext.createMediaElementSource(audio);
 
-    source.connect(stream);
-    source.connect(context.destination);
+    source.connect(destNode);
+    source.connect(audioContext.destination);
 
-    audio.loop = true;
-    audio.volume = 1;
-    audio.muted = false;
-
-    await audio.play();
+    audio.loop = options.loop;
+    audio.volume = options.volume / 100;
+    audio.muted = options.mute;
 
     return {
       type: AudioResource,
-      context,
-      stream: stream.stream,
+      audioContext,
+      mediaStream: destNode.stream,
+      play: async () => await audio.play(),
       dispose: () => {
         audio.src = '';
         audio.pause();
         audio.remove();
       },
-    } as AudioResourceInstance;
+    } satisfies AudioResourceInstance;
   }
 
   async createSystemInstance(options: AudioResourceOptions) {
-    const stream = await navigator.mediaDevices.getDisplayMedia({
+    const mediaStream = await navigator.mediaDevices.getDisplayMedia({
       audio: options,
     });
 
     return {
       type: AudioResource,
-      stream,
-      context: await this.createAudioContext(options),
+      mediaStream,
+      audioContext: await this.createAudioContext(options),
+      play: async () => {},
       dispose: () => {},
     } as AudioResourceInstance;
   }
 
   async createAudioContext(options: AudioResourceOptions) {
+    // A 100 ms delay is required to allow the audio context to be created
+    // An error is being thrown if the audio context is created too quickly on page load
     await wait(100);
 
     return new AudioContext(options);

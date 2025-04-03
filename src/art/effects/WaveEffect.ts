@@ -1,9 +1,10 @@
 import { Effect } from './types/Effect.js';
-import { RenderContext, SketchPaneBindings } from '@core/types/index.js';
+import { SketchPaneBindings } from '@core/types/index.js';
 import { EffectInstance } from './types/EffectInstance.js';
 import { EffectOptions } from './types/EffectOptions.js';
 import { SketchContext } from '@core/runtime/index.js';
 import { createOffscreenCanvas } from '@core/dom.js';
+import { RenderContext } from '@core/runtime/types/index.js';
 
 export type WaveEffectOptions = EffectOptions & {
   amplitude: number;

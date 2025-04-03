@@ -22,7 +22,7 @@ import { Path } from '@core/types/utils.js';
 import { createOffscreenCanvas, HtmlDocumentEvent } from '@core/dom.js';
 import { WebGLRenderer } from 'three';
 import {
-  AttachLibDelegates,
+  AttachLibFunction,
   THREE,
   ThreeRendererCtor,
   TONE,
@@ -153,6 +153,8 @@ export class SketchRuntime<
 
     // Show the pane
     this.pane.show();
+
+    this.playAllResourceInstances();
   }
 
   async reinit(change: SketchSettingsChange<TSettings>) {
@@ -164,6 +166,8 @@ export class SketchRuntime<
 
     // Create effect instances
     await this.createEffectInstances(change);
+
+    this.playAllResourceInstances();
   }
   //#endregion
 
@@ -487,7 +491,7 @@ export class SketchRuntime<
     this._toneContext?.dispose();
   }
 
-  attach: AttachLibDelegates = (arg: any) => {
+  attach: AttachLibFunction = (arg: any) => {
     if (arg.WebGLRenderer) return this.createThreeRenderer(arg);
     else if (arg.Context) return this.createToneContext(arg);
   };
@@ -673,7 +677,7 @@ export class SketchRuntime<
     // Assign the options object to the factory
     factory.options = options;
 
-    if (factory.initialize) await factory.initialize(this.context);
+    if (factory.init) await factory.init(this.context);
 
     return factory;
   }
@@ -808,7 +812,9 @@ export class SketchRuntime<
     audioResourceInstances.forEach(function (instance) {
       audioTracksLength++;
 
-      var audioSource = audioContext.createMediaStreamSource(instance.stream);
+      var audioSource = audioContext.createMediaStreamSource(
+        instance.mediaStream,
+      );
       audioSource.connect(gainNode);
       audioSources.push(audioSource);
     });
@@ -835,6 +841,12 @@ export class SketchRuntime<
       this.extensions.resources,
       (name) => !change || change.affected(`resources.${name}`),
     )) as any;
+  }
+
+  async playAllResourceInstances() {
+    for (const instance of Object.values(this.extensions.resources.instances)) {
+      if (instance.play) instance.play();
+    }
   }
 
   getResourceInstancesByType<TResourceInstance extends ResourceInstance>(
@@ -1000,14 +1012,17 @@ export class SketchRuntime<
   }
 
   prepareIgnore() {
-    return [...(this.options.ignore ?? []), ...(DEFAULTS.ignore ?? [])];
+    return [
+      ...(this.options.ignore ?? []),
+      ...(DEFAULTS?.options?.ignore ?? []),
+    ];
   }
 
   preparePaneOptions(): SketchPaneOptions<TSettings> {
     const { pane, ignore } = this.options;
 
     return {
-      ...(DEFAULTS.pane ?? {}),
+      ...(DEFAULTS?.options?.pane ?? {}),
       ...(pane ?? {}),
       bindings: this.prepareBindings(),
       ignore: ignore ?? [],

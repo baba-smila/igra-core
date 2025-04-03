@@ -1,4 +1,4 @@
-import { RenderContext } from '@core/types/index.js';
+import { RenderContext } from '@core/runtime/types/index.js';
 import { ExtensionInstance } from '@core/internal/types/extensions/index.js';
 import { Effect, Effects } from './Effect.js';
 import { EffectOptions } from './EffectOptions.js';

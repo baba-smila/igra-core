@@ -6,7 +6,7 @@ import {
   ResourceCtors,
   ResourcesFromCtors,
 } from '@core/resources/types/Resource.js';
-import { RenderContext, SketchSettings } from '@core/types/index.js';
+import { SketchSettings } from '@core/types/index.js';
 import {
   SketchRender,
   SketchLifeCallback,
@@ -21,6 +21,7 @@ import { SketchOptions } from '../types/SketchOptions.js';
 import { SketchRuntime } from './SketchRuntime.js';
 import canvasSketch from 'canvas-sketch';
 import logger from '@core/internal/logger.js';
+import { RenderContext } from '../types/index.js';
 
 export class SketchLife<
   TSettings extends SketchSettings,
@@ -130,8 +131,8 @@ export class SketchLife<
           if (e.key === key) callback(e);
         });
       },
-      update: (path?: Path<TSettings>) => runtime.onUpdateTriggered.next(path),
-      include: runtime.attach,
+      set: (path?: Path<TSettings>) => runtime.onUpdateTriggered.next(path),
+      attach: runtime.attach,
     } as SketchInitProps<
       TSettings,
       PluginsFromCtors<TPlugins>,
@@ -149,8 +150,9 @@ export class SketchLife<
       preload: async () => {},
       on: () => {},
       onKey: () => {},
-      update: () => {},
-      include: () => {},
+      set: () => {},
+      attach: () => {},
+      create: async () => {},
       settings: this.settings,
       context: rContext,
       ...rContext,

@@ -21,10 +21,6 @@ import { ColorParam } from '@core/art/style/index.js';
  * - Resources: External assets like images, fonts, or other media used in the sketch.
  * - Effects: Visual effects applied to enhance the appearance of the sketch.
  * - Custom settings defined by the user for each sketch.
- *
- * @template TPlugins - The keys and types of plugins used in the sketch.
- * @template TResources - The keys and types of resources used in the sketch.
- * @template TEffects - The keys and types of effects applied in the sketch.
  */
 export interface SketchSettings<
   TPlugins extends Plugins = any,

@@ -1,5 +1,5 @@
 import { UpdatableOptions, Updatable } from './Updatable.js';
-import { Canvas, createOffscreenCanvas } from '@core/dom.js';
+import { createOffscreenCanvas } from '@core/dom.js';
 import { VideoResourceInstance } from '@core/resources/index.js';
 import { Disposable } from '@core/types/index.js';
 
@@ -30,7 +30,7 @@ export abstract class Renderer implements Disposable {
   video: VideoResourceInstance;
   width: number;
   height: number;
-  canvas: Canvas;
+  canvas: OffscreenCanvas;
   context: CanvasRenderingContext2D;
 
   async dispose() {
@@ -60,7 +60,10 @@ export abstract class Renderer implements Disposable {
   }
 
   protected createElements() {
-    const { canvas, d2 } = createOffscreenCanvas(this.width, this.height);
+    const { canvas, d2 } = createOffscreenCanvas<OffscreenCanvas>(
+      this.width,
+      this.height,
+    );
 
     this.canvas = canvas;
     this.context = d2;

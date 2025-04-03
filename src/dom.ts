@@ -1,18 +1,25 @@
 import $ from 'jquery';
 import { defaults } from './defaults.js';
 
-export type Canvas = HTMLCanvasElement;
-
-function createCanvasElement(width: number, height: number): Canvas {
-  return new OffscreenCanvas(width, height) as any;
-}
-
 export type CreateCanvasOptions = {
   willReadFrequently?: boolean;
   gl?: boolean;
 };
 
-export function createOffscreenCanvas(
+export function promisedDomEvent<
+  TElement extends HTMLElement,
+  TEvent extends keyof HTMLElementEventMap,
+>(element: TElement, event: TEvent) {
+  return new Promise<HTMLElementEventMap[TEvent]>((resolve) => {
+    element.addEventListener(event, (e) => resolve(e), { once: true });
+  });
+}
+
+export function createOffscreenCanvas<
+  TCanvas extends HTMLCanvasElement | OffscreenCanvas =
+    | HTMLCanvasElement
+    | OffscreenCanvas,
+>(
   width: number,
   height: number,
   options: CreateCanvasOptions = {
@@ -24,26 +31,18 @@ export function createOffscreenCanvas(
     willReadFrequently: false,
     gl: false,
   });
-  const canvas = createCanvasElement(width, height);
+
+  const canvas = new OffscreenCanvas(width, height);
   const context = canvas.getContext(gl ? 'webgl' : '2d', {
     willReadFrequently,
   });
 
   return {
-    canvas,
+    canvas: canvas as any as TCanvas,
     context: context as CanvasRenderingContext2D | WebGL2RenderingContext,
-    d2: !gl ? (context as CanvasRenderingContext2D) : undefined,
+    d2: !gl ? (context as any as CanvasRenderingContext2D) : undefined,
     gl: gl ? (context as WebGL2RenderingContext) : undefined,
   };
-}
-
-export function createVideoElement(width: number, height: number) {
-  const element = document.createElement('video');
-
-  element.width = width;
-  element.height = height;
-
-  return element;
 }
 
 export async function tryThenOnBodyClick<T>(callback: () => Promise<T>) {

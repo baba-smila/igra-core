@@ -1,14 +1,13 @@
 import { getDevice, getDevices } from '../../device.js';
 import { Resource } from '../types/Resource.js';
 import {
-  VideoInfo,
-  VideoResourceInstance,
   VideoResourceOptions,
   VideoResourceOptionsBindings,
-} from './types.js';
+} from './VideoResource.types.js';
 import { AnyPath } from '@core/types/utils.js';
 import '@core/global.js';
 import { filterObjects } from '@core/object.js';
+import { VideoResourceInstance } from './VideoResourceInstance.js';
 
 export class VideoResource
   implements Resource<VideoResourceInstance, VideoResourceOptions>
@@ -22,7 +21,7 @@ export class VideoResource
   breaking?: AnyPath<VideoResourceOptions>[];
 
   // UI: Implement dynamic bindings according to chosen options
-  async initialize() {
+  async init() {
     const devices = await getDevices('video');
 
     this.options.device = Math.min(devices.length - 1, this.options.device);
@@ -51,7 +50,7 @@ export class VideoResource
     const device = await getDevice('video', options.device);
 
     const [width, height] = options.resolution.split(' ')[0].split('x');
-    const stream = await navigator.mediaDevices.getUserMedia({
+    const mediaStream = await navigator.mediaDevices.getUserMedia({
       video: {
         ...options,
         deviceId: device.deviceId,
@@ -61,76 +60,18 @@ export class VideoResource
       },
     });
 
-    const video = document.createElement('video');
+    const instance = new VideoResourceInstance(mediaStream, options);
 
-    this.setVideoAttributes(video);
+    await instance.init();
 
-    const info = await this.getVideoInfo(video, stream);
-
-    return {
-      type: VideoResource,
-      element: video,
-      ...info,
-      dispose: () => {},
-    } as VideoResourceInstance;
+    return instance;
   }
 
   async createFileInstance(options: VideoResourceOptions) {
-    // Create video element from file
-    const video = this.createVideoElement(options);
+    const instance = new VideoResourceInstance(options.file, options);
 
-    video.src = options.file;
+    await instance.init();
 
-    this.setVideoAttributes(video);
-
-    const info = await this.getVideoInfo(video);
-
-    return {
-      type: VideoResource,
-      element: video,
-      ...info,
-      dispose: () => {
-        video.src = '';
-        video.remove();
-      },
-    } as VideoResourceInstance;
-  }
-
-  private createVideoElement(options: VideoResourceOptions) {
-    const video = document.createElement('video');
-
-    const [width, height] = options.resolution.split('x');
-
-    video.width = parseInt(width);
-    video.height = parseInt(height);
-
-    return video;
-  }
-
-  private setVideoAttributes(video: HTMLVideoElement) {
-    video.preload = 'metadata';
-    video.controls = true;
-    video.autoplay = true;
-  }
-
-  async getVideoInfo(video: HTMLVideoElement, mediaStream?: MediaStream) {
-    return new Promise<VideoInfo>((resolve) => {
-      video.addEventListener(
-        'loadedmetadata',
-        () => {
-          video.width = video.videoWidth;
-          video.height = video.videoHeight;
-
-          resolve({
-            width: video.videoWidth,
-            height: video.videoHeight,
-            fps: mediaStream.getVideoTracks()[0].getSettings().frameRate,
-          });
-        },
-        { once: true },
-      );
-
-      if (mediaStream) video.srcObject = mediaStream;
-    });
+    return instance;
   }
 }

@@ -9,9 +9,11 @@ export type P5 = typeof p5;
 export type ThreeRendererCtor = <T extends THREE>(
   three: T,
 ) => InstanceType<T['WebGLRenderer']>;
-export type ToneContextCtor = <T extends TONE>(tone: T) => InstanceType<T['Context']>;
+export type ToneContextCtor = <T extends TONE>(
+  tone: T,
+) => InstanceType<T['Context']>;
 
-export type AttachLibDelegates = {
+export type AttachLibFunction = {
   <T extends THREE>(three: T): InstanceType<T['WebGLRenderer']>;
   <T extends TONE>(tone: T): InstanceType<T['Context']>;
 };

@@ -336,7 +336,7 @@ export class SketchPane<TSettings extends SketchSettings = any>
 
   async deletePreset() {
     if (this.preset.current)
-      await this.emit('deletePreset', this.preset.current.name);
+      await this.emit('deletePreset', this.preset.current);
   }
 
   async savePreset(name: string) {

@@ -164,7 +164,7 @@ export class RGBA /*extends Primitive*/ {
 
     if (color instanceof RGBA) return color;
 
-    if (typeof color != 'string') throw new Error('Invalid color');
+    if (typeof color != 'string') return null;
 
     if (color.startsWith('rgba')) return RGBA.fromRGBAString(color);
     else if (color.startsWith('rgb')) return RGBA.fromRGBString(color);

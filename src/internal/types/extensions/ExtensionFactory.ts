@@ -2,6 +2,7 @@ import { SketchContext } from '@core/runtime/index.js';
 import { SketchPaneBindings } from '@core/types/sketch/index.js';
 import { ExtensionInstance } from './ExtensionInstance.js';
 import { ExtensionOptions } from './ExtensionOptions.js';
+import { AnyPath } from '@core/types/utils.js';
 
 export type ExtensionFactory<
   TInstance extends ExtensionInstance<TOptions> = any,
@@ -9,7 +10,7 @@ export type ExtensionFactory<
 > = {
   // Initialize the extension
   // Things such as loading bindings, etc.
-  initialize?(context?: SketchContext): Promise<void>;
+  init?(context?: SketchContext): Promise<void>;
   // Create an instance of the extension
   // Extensions act as factories for instances
   createInstance(context?: SketchContext): Promise<TInstance>;
@@ -23,5 +24,5 @@ export type ExtensionFactory<
   // Bindings for the extension
   bindings?: SketchPaneBindings<TOptions>;
   // Paths that would break the state - can be patterns as well, therefore it is a string
-  breaking?: string[];
+  breaking?: AnyPath<TOptions>[];
 };

@@ -1,6 +1,11 @@
 import { Pane } from 'tweakpane';
 import { globalBindings } from './globalBindings.js';
-import { BindingApi, ContainerApi, MonitorBindingValue } from '@tweakpane/core';
+import {
+  BindingApi,
+  ColorController,
+  ContainerApi,
+  MonitorBindingValue,
+} from '@tweakpane/core';
 import '@core/extensions/index.js';
 import {
   SketchPaneBindingParams,
@@ -19,6 +24,7 @@ import '@core/extensions/index.js';
 import { matchFromArray } from '@core/regex.js';
 import { equationTextArea } from '@core/art/equations/index.js';
 import { RUNTIME_TABS } from '../const.js';
+import { RGBA } from '@core/art/style/index.js';
 // import '@core/jquery/highlight-within-textarea';
 
 export function autoBind<TSettings extends SketchSettings>(
@@ -144,7 +150,7 @@ export function autoBind<TSettings extends SketchSettings>(
           ...bindingParams,
         } as SketchPaneBindingParams;
 
-      bindingMap[parentPath + key] = addPrimitiveBinding(
+      bindingMap[parentPath + key] = createPrimitiveBinding(
         obj,
         key,
         value,
@@ -283,7 +289,7 @@ export function autoBind<TSettings extends SketchSettings>(
     return match?.[1] ?? {};
   }
 
-  function addPrimitiveBinding(
+  function createPrimitiveBinding(
     obj: any,
     key: string,
     value: any,
@@ -291,6 +297,8 @@ export function autoBind<TSettings extends SketchSettings>(
     parent: ContainerApi,
     bindingParams: SketchPaneBindingParams,
   ) {
+    const color = RGBA.resolve(value);
+    const isColor = !!color || bindingParams?.view == 'color';
     const textarea = bindingParams?.textarea;
 
     if (textarea)
@@ -303,17 +311,29 @@ export function autoBind<TSettings extends SketchSettings>(
 
     let binding: BindingApi;
     if (value == null) obj[key] = ''; // Default to string if null
+    if (color) obj[key] = color.string; //  Use rgba for colors
 
     if (bindingParams?.options)
+      // List controller
       binding = parent.addBinding(obj, key, bindingParams);
     else if (typeof value == 'number') {
+      // Number controller
       binding = parent.addBinding(obj, key, {
         min: 0,
         max: value.maxValue(),
         step: value.stepValue(),
         ...bindingParams,
       });
-    } else binding = parent.addBinding(obj, key, bindingParams);
+    } else if (isColor) {
+      binding = parent.addBinding(obj, key, {
+        view: 'color',
+        color: { alpha: true },
+        ...bindingParams,
+      });
+    } else {
+      // Any other controller
+      binding = parent.addBinding(obj, key, bindingParams);
+    }
 
     if (textarea) initTextarea(binding, obj, key, path);
 

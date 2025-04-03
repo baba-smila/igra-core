@@ -1,6 +1,7 @@
 import { d } from '@core/defaults.js';
 import { ResourceOptions } from '../types/ResourceOptions.js';
 import { ResourceInstance } from '../types/ResourceInstance.js';
+import { SketchPaneBindings } from '@core/types/sketch/SketchPaneOptions.js';
 
 export type AudioResourceSource = 'microphone' | 'system' | 'file';
 export const AudioResourceSource: AudioResourceSource[] = [
@@ -13,6 +14,9 @@ export type AudioResourceOptions = ResourceOptions & {
   source?: AudioResourceSource;
   device?: number;
   file?: string;
+  loop?: boolean;
+  volume?: number;
+  mute?: boolean;
   autoGainControl?: boolean;
   echoCancellation?: boolean;
   noiseSuppression?: boolean;
@@ -26,6 +30,9 @@ export const AudioResourceOptions: AudioResourceOptions = {
   source: 'microphone',
   device: 0,
   file: '',
+  loop: true,
+  volume: 100,
+  mute: false,
   autoGainControl: true,
   echoCancellation: true,
   noiseSuppression: true,
@@ -34,7 +41,31 @@ export const AudioResourceOptions: AudioResourceOptions = {
   latencyHint: 'balanced',
 };
 
+export const AudioResourceOptionsBindings: SketchPaneBindings<AudioResourceOptions> =
+  {
+    device: {
+      options: null,
+    },
+    source: {
+      options: AudioResourceSource.toObject(),
+    },
+    volume: {
+      step: 1,
+      max: 100,
+      min: 0,
+    },
+    latencyHint: {
+      options: ['balanced', 'interactive', 'playback'].toObject(),
+    },
+    sampleRate: {
+      options: [1024, 2048, 4096, 8192, 16384, 32768, 65536].toObject(),
+    },
+    sampleSize: {
+      options: [8, 16, 32, 64, 128, 256, 512, 1024].toObject(),
+    },
+  };
+
 export type AudioResourceInstance = ResourceInstance & {
-  stream: MediaStream;
-  context: AudioContext;
+  mediaStream: MediaStream;
+  audioContext: AudioContext;
 };

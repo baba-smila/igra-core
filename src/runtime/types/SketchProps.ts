@@ -10,12 +10,19 @@ import {
   RenderContext,
   IRenderContext,
 } from '@core/runtime/types/RenderContext.js';
-import { ResourceInstances, Resources } from '@core/resources/types/index.js';
+import {
+  InferResourceInstance,
+  InferResourceOptions,
+  Resource,
+  ResourceInstances,
+  Resources,
+} from '@core/resources/types/index.js';
 import { Path } from '@core/types/utils.js';
 import { HtmlDocumentEvent, KeyboardKeys } from '@core/dom.js';
 import * as Tone from 'tone';
-import { AttachLibDelegates as IncludeDelegate } from './SketchLibs.js';
+import { AttachLibFunction } from './SketchLibs.js';
 import { Vector } from '@core/art/vector.js';
+import { Ctor } from '@core/types/Ctor.js';
 
 export type CanvasSketchProps = _CanvasSketchProps<CanvasSketchSettings>;
 
@@ -54,6 +61,10 @@ export type SketchInitProps<
   // Preload resources
   preload: (...urls: string[]) => Promise<void>;
   // Call an update on the sketch settings
-  update: (path?: Path<TSettings>) => void;
-  include: IncludeDelegate;
+  set: (path?: Path<TSettings>) => void;
+  attach: AttachLibFunction;
+  create: <TResource extends Resource>(
+    type: Ctor<TResource>,
+    options: InferResourceOptions<TResource>,
+  ) => Promise<InferResourceInstance<TResource>>;
 };

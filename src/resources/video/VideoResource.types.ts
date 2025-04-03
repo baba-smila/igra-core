@@ -56,14 +56,3 @@ export const VideoResourceOptionsBindings: SketchPaneBindings<VideoResourceOptio
       options: VideoResourceSource.toObject(),
     },
   };
-
-export type VideoInfo = {
-  width: number;
-  height: number;
-  fps: number;
-};
-
-export type VideoResourceInstance = ResourceInstance &
-  VideoInfo & {
-    element?: HTMLVideoElement;
-  };

@@ -18,6 +18,7 @@ import {
   EffectCtors,
   EffectsFromCtors,
 } from '@core/art/effects/types/Effect.js';
+import { SketchLife } from './class/SketchLife.js';
 // import { enableWebGLCanvas } from '@core/gl2d';
 
 // TODO: Composition layering - create a layering system for sketches - with an option to import and export igra runtimes as layers
@@ -30,12 +31,6 @@ import {
  * It initializes the sketch runtime, applies default settings, and sets up the lifecycle of the sketch.
  * This function is highly extensible, allowing developers to define plugins, resources, and effects
  * to customize the behavior of their sketches.
- *
- * @template TSettings - The type of the settings object, which extends `SketchSettings` and includes
- * plugins, resources, and effects.
- * @template TPlugins - The type of the plugin constructors, defaulting to `any`.
- * @template TResources - The type of the resource constructors, defaulting to `any`.
- * @template TEffects - The type of the effect constructors, defaulting to `any`.
  *
  * @param {TSettings} settings - The settings object for the sketch. This includes configuration
  * for plugins, resources, and effects, as well as other sketch-specific options.
@@ -71,7 +66,7 @@ export async function sketch<
   settings: TSettings, // Settings object
   lifeFunc: SketchLifeFunction<TSettings, TPlugins, TResources>,
   options?: SketchOptions<TSettings, TPlugins, TResources, TEffects>,
-) {
+): Promise<SketchLife<TSettings, TPlugins, TResources>> {
   try {
     // FIX: Fix browser assets issue in Windows
     // await banner(true);
