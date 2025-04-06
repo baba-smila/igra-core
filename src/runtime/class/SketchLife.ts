@@ -3,10 +3,11 @@ import {
   PluginsFromCtors,
 } from '@core/internal/types/plugins/Plugin.js';
 import {
+  Resource,
   ResourceCtors,
   ResourcesFromCtors,
 } from '@core/resources/types/Resource.js';
-import { SketchSettings } from '@core/types/index.js';
+import { Ctor, SketchSettings } from '@core/types/index.js';
 import {
   SketchRender,
   SketchLifeCallback,
@@ -15,13 +16,14 @@ import {
 } from '../types/SketchLifeCallbacks.js';
 import { documentReady, HtmlDocumentEvent, KeyboardKeys } from '@core/dom.js';
 import { CanvasSketchProps, SketchInitProps } from '../types/SketchProps.js';
-import { Path } from '@core/types/utils.js';
+import { Path, PathType } from '@core/types/utils.js';
 import { SketchContext } from './SketchContext.js';
 import { SketchOptions } from '../types/SketchOptions.js';
 import { SketchRuntime } from './SketchRuntime.js';
 import canvasSketch from 'canvas-sketch';
 import logger from '@core/internal/logger.js';
 import { RenderContext } from '../types/index.js';
+import { InferResourceOptions } from '@core/resources/types/ResourceOptions.js';
 
 export class SketchLife<
   TSettings extends SketchSettings,
@@ -120,19 +122,37 @@ export class SketchLife<
   }
 
   private prepareProps(runtime: SketchRuntime) {
+    // TODO: Finish up set, update, on and onKey methods which are related to each other
+    // TODO: Add hotkeys support to onKey
     return {
       ...runtime.props,
+      // Is first initialization
       first: !this.initialized,
+      // Preload resources
       preload: (...urls: string[]) => runtime.preload(...urls),
+      // Subscribe DOM events
       on: (event: HtmlDocumentEvent, callback: (e: any) => void) =>
         runtime.subscribeDocEvent(event, callback),
+      // Subscribe to a key event
       onKey: (key: KeyboardKeys, callback: (e: KeyboardEvent) => void) => {
         runtime.subscribeDocEvent<KeyboardEvent>('keydown', (e) => {
           if (e.key === key) callback(e);
         });
       },
-      set: (path?: Path<TSettings>) => runtime.onUpdateTriggered.next(path),
-      attach: runtime.attach,
+      // Call for an update after a change has been made to the settings object directly
+      update: (path?: Path<TSettings>) => runtime.onUpdateTriggered.next(path),
+      // Set the value of a path in the settings object - saves you from using two functions if using setting directly
+      set: <TPath extends Path<TSettings>>(
+        path: TPath,
+        value: PathType<TSettings, TPath>,
+      ) => {},
+      // Attach 3rd party libraries to the runtime
+      attach: (...args: any[]) => runtime.attach(...args),
+      // Create dynamic resources
+      create: <TResource extends Resource>(
+        type: Ctor<TResource>,
+        options: InferResourceOptions<TResource>,
+      ) => runtime.createDynamicResource(type, options),
     } as SketchInitProps<
       TSettings,
       PluginsFromCtors<TPlugins>,
@@ -150,7 +170,7 @@ export class SketchLife<
       preload: async () => {},
       on: () => {},
       onKey: () => {},
-      set: () => {},
+      update: () => {},
       attach: () => {},
       create: async () => {},
       settings: this.settings,

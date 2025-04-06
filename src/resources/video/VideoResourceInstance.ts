@@ -25,8 +25,9 @@ export class VideoResourceInstance
   width: number;
   height: number;
   fps: number;
-  currentFrame: OffscreenCanvas;
-  private _currentFrameContext: CanvasRenderingContext2D;
+  duration?: number;
+  // currentFrame: OffscreenCanvas;
+  // private _currentFrameContext: CanvasRenderingContext2D;
 
   dispose() {
     this.element.srcObject = null;
@@ -34,42 +35,79 @@ export class VideoResourceInstance
     this.element.remove();
   }
 
-  async play() {
+  async start() {
     await this.element.play();
   }
 
+  async stop() {
+    this.element.pause();
+    this.element.currentTime = 0;
+  }
+
+  async pause() {
+    this.element.pause();
+  }
+
+  async restart() {
+    this.stop();
+    await this.start();
+  }
+
   async init() {
-    const [width, height] = this.resolution;
+    if (this.mediaStream) {
+      // If it's a media stream, we have most of our metadata ready for us
+      // We can get the width, height and fps from the stream
 
-    this.createVideoElement(width, height);
-    this.createCanvasElement(width, height);
+      this.fps = this.mediaStream?.getVideoTracks()[0].getSettings().frameRate;
+      this.width = this.mediaStream.getVideoTracks()[0].getSettings().width;
+      this.height = this.mediaStream.getVideoTracks()[0].getSettings().height;
 
-    // Wait for the metadata to be loaded
-    // This is important to get the video dimensions
-    // and the fps of the video stream
-    await promisedDomEvent(this.element, 'loadedmetadata');
+      this.createVideoElement(this.width, this.height);
+      // this.createCanvasElement(this.width, this.height);
+    } else {
+      // If it's a file, we need to create the video element and wait for the metadata to be loaded
+      // The fps will be calculated using the requestVideoFrameCallback
 
-    // Actual video dimensions
-    this.width = this.element.videoWidth;
-    this.height = this.element.videoHeight;
+      // Create the video element, without any dimensions
+      // We will get the dimensions from the video element
+      this.createVideoElement();
 
-    // We can only get the fps from a stream
-    // If we are using a file, we need to calculate it using the video frame callback
-    this.fps = this.mediaStream?.getVideoTracks()[0].getSettings().frameRate;
+      // Wait for the metadata to be loaded
+      await promisedDomEvent(this.element, 'loadedmetadata');
+
+      const scale = this.options.scale ?? 1;
+      // Actual video dimensions
+      this.width = this.element.videoWidth * scale;
+      this.height = this.element.videoHeight * scale;
+
+      this.duration = this.element.duration / (this.options.playbackRate ?? 1);
+
+      // Now that we have the dimensions, we can create the canvas element
+      // this.createCanvasElement(this.width, this.height);
+    }
 
     // Wait for the video to be ready to play
     // We want the resource to be ready
     await promisedDomEvent(this.element, 'canplay');
   }
 
-  private createVideoElement(width: number, height: number) {
+  private createVideoElement(width?: number, height?: number) {
     this.element = document.createElement('video');
 
-    this.element.width = width;
-    this.element.height = height;
     this.element.preload = 'auto';
 
-    if (this.src) this.element.src = this.src;
+    if (width && height) {
+      this.element.width = width;
+      this.element.height = height;
+    }
+
+    if (this.src) {
+      this.element.src = this.src;
+      this.element.muted = this.options.mute;
+      this.element.volume = this.options.volume / 100;
+      this.element.loop = this.options.loop;
+      this.element.playbackRate = this.options.playbackRate;
+    }
     if (this.mediaStream) this.element.srcObject = this.mediaStream;
 
     this.element.requestVideoFrameCallback(this.onVideoFrame.bind(this));
@@ -78,6 +116,7 @@ export class VideoResourceInstance
   private _fpsStart = performance.now();
   private _fpsCount = 0;
   private async onVideoFrame() {
+    // FPS Calculation for file videos
     if (!this.fps) {
       this._fpsCount++;
       const elapsedTime = performance.now() - this._fpsStart;
@@ -89,34 +128,29 @@ export class VideoResourceInstance
       }
     }
 
-    // Draw the video frame to the canvas
-    this._currentFrameContext.drawImage(
-      this.element,
-      0,
-      0,
-      this.currentFrame.width,
-      this.currentFrame.height,
-    );
+    // Draw the video frame to the current frame canvas
+    // this._currentFrameContext.drawImage(
+    //   this.element,
+    //   0,
+    //   0,
+    //   this.currentFrame.width,
+    //   this.currentFrame.height,
+    // );
 
+    // Call the next video frame callback
     this.element.requestVideoFrameCallback(this.onVideoFrame.bind(this));
   }
 
-  private createCanvasElement(width: number, height: number) {
-    const { canvas, d2 } = createOffscreenCanvas<OffscreenCanvas>(
-      width,
-      height,
-      {
-        willReadFrequently: true,
-      },
-    );
+  // private createCanvasElement(width: number, height: number) {
+  //   const { canvas, d2 } = createOffscreenCanvas<OffscreenCanvas>(
+  //     width,
+  //     height,
+  //     {
+  //       willReadFrequently: true,
+  //     },
+  //   );
 
-    this.currentFrame = canvas;
-    this._currentFrameContext = d2;
-  }
-
-  private get resolution() {
-    const [widthStr, heightStr] = this.options.resolution.split('x');
-
-    return [parseInt(widthStr), parseInt(heightStr)] as [number, number];
-  }
+  //   this.currentFrame = canvas;
+  //   this._currentFrameContext = d2;
+  // }
 }

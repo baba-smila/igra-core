@@ -23,6 +23,7 @@ import * as Tone from 'tone';
 import { AttachLibFunction } from './SketchLibs.js';
 import { Vector } from '@core/art/vector.js';
 import { Ctor } from '@core/types/Ctor.js';
+import { SketchContext } from '../class/SketchContext.js';
 
 export type CanvasSketchProps = _CanvasSketchProps<CanvasSketchSettings>;
 
@@ -37,6 +38,8 @@ export type SketchProps<
   IRenderContext & {
     // Sketch settings
     settings: TSettings;
+    // Sketch context
+    sketchContext: SketchContext;
     // Drawing context
     context: RenderContext;
     // Resources
@@ -61,7 +64,7 @@ export type SketchInitProps<
   // Preload resources
   preload: (...urls: string[]) => Promise<void>;
   // Call an update on the sketch settings
-  set: (path?: Path<TSettings>) => void;
+  update: (path?: Path<TSettings>) => void;
   attach: AttachLibFunction;
   create: <TResource extends Resource>(
     type: Ctor<TResource>,

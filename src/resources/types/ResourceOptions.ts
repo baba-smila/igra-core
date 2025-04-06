@@ -2,10 +2,13 @@ import { Ctor } from '@core/types/index.js';
 import { Resource, ResourceCtors } from './Resource.js';
 import { ExtensionOptions } from '@core/internal/types/extensions/index.js';
 
-export interface ResourceOptions extends ExtensionOptions {}
+export interface ResourceOptions extends ExtensionOptions {
+  autoStart?: boolean;
+}
 
 export const ResourceOptions: ResourceOptions = {
   ...ExtensionOptions,
+  autoStart: true,
 };
 
 export type ResourcesOptions<T extends ResourceCtors> = {

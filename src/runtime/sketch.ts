@@ -4,8 +4,6 @@ import {
   PluginsFromCtors,
 } from '../internal/types/plugins/index.js';
 import { defaults } from '@core/defaults.js';
-import { documentReady } from '@core/dom.js';
-import { banner } from '@core/internal/banner.js';
 import {
   ResourceCtors,
   ResourcesFromCtors,
@@ -13,12 +11,13 @@ import {
 import { SketchContext } from './class/SketchContext.js';
 import { SketchLifeFunction } from './types/SketchLifeCallbacks.js';
 import { SketchOptions } from './types/SketchOptions.js';
-import logger from '../internal/logger.js';
 import {
   EffectCtors,
   EffectsFromCtors,
 } from '@core/art/effects/types/Effect.js';
 import { SketchLife } from './class/SketchLife.js';
+import { RGBA } from '@core/art/style/index.js';
+import $ from 'jquery';
 // import { enableWebGLCanvas } from '@core/gl2d';
 
 // TODO: Composition layering - create a layering system for sketches - with an option to import and export igra runtimes as layers
@@ -84,6 +83,11 @@ export async function sketch<
 
   defaults(settings, SketchSettings);
   if (typeof DEFAULTS != 'undefined') defaults(settings, DEFAULTS as any);
+
+  if (settings.background) {
+    const rgba = RGBA.resolve(settings.background);
+    if (rgba) $('body').css('background', rgba.string);
+  }
 
   const context = new SketchContext(settings, options, lifeFunc);
 

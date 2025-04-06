@@ -1,5 +1,21 @@
 import _ from 'lodash';
 
+export async function findValidUrlExtension(
+  basePath: string,
+  ...extensions: string[]
+) {
+  for (const ext of extensions) {
+    const filePath = `${basePath}.${ext}`;
+    try {
+      const response = await fetch(filePath, { method: 'HEAD' });
+      if (response.ok) return ext; // Return the first valid extension
+    } catch (error) {
+      // Ignore errors and continue checking other extensions
+    }
+  }
+  return null; // Return null if no valid extension is found
+}
+
 export async function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -18,14 +34,6 @@ export function objectOrArray<T extends object>(value: T | T[]): T {
 
 export function defaultTrue(value: boolean | undefined) {
   return value === undefined ? true : value;
-}
-
-export function plusMinus(value = 1): number {
-  return Math.random() > 0.5 ? value : -value;
-}
-
-export function randPlusMinus(min = 0, max = 1): number {
-  return plusMinus(_.random(min, max));
 }
 
 export async function promisedTimeout<T>(

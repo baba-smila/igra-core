@@ -82,4 +82,12 @@ export class RenderContext<
       this.gl.clear(this.gl.COLOR_BUFFER_BIT);
     }
   }
+
+  get width() {
+    return this.canvas.width;
+  }
+  
+  get height() {
+    return this.canvas.height;
+  }
 }

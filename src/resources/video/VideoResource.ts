@@ -32,7 +32,7 @@ export class VideoResource
     );
 
     if (ASSETS.video) {
-      this.bindings.file = {
+      this.bindings.url = {
         options: filterObjects(ASSETS.video),
       };
     }
@@ -68,7 +68,7 @@ export class VideoResource
   }
 
   async createFileInstance(options: VideoResourceOptions) {
-    const instance = new VideoResourceInstance(options.file, options);
+    const instance = new VideoResourceInstance(options.url, options);
 
     await instance.init();
 

@@ -12,9 +12,14 @@ export const AudioResourceSource: AudioResourceSource[] = [
 
 export type AudioResourceOptions = ResourceOptions & {
   source?: AudioResourceSource;
+  // Microphone related
   device?: number;
-  file?: string;
+
+  // File related
+  url?: string;
   loop?: boolean;
+
+  // Common
   volume?: number;
   mute?: boolean;
   autoGainControl?: boolean;
@@ -29,7 +34,7 @@ export const AudioResourceOptions: AudioResourceOptions = {
   ...d(ResourceOptions),
   source: 'microphone',
   device: 0,
-  file: '',
+  url: '',
   loop: true,
   volume: 100,
   mute: false,

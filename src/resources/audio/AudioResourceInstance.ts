@@ -3,6 +3,8 @@
 // import { VideoResource } from './VideoResource.js';
 // import { VideoResourceOptions } from './VideoResource.types.js';
 
+// TODO: Convert audioresourceinstance to a class
+
 // export class VideoResourceInstance
 //   implements ResourceInstance<VideoResource, VideoResourceOptions>
 // {

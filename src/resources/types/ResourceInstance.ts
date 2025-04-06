@@ -8,7 +8,10 @@ export interface ResourceInstance<
   TOptions extends ResourceOptions = any,
 > extends ExtensionInstance<TOptions> {
   type: Ctor<TResource>;
-  play(): Promise<void>;
+  start?(): Promise<void>;
+  restart?(): Promise<void>;
+  pause?(): void;
+  stop?(): void;
 }
 
 export type InferResourceInstance<TResource extends Resource> =

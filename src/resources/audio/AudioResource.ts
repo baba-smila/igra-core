@@ -55,7 +55,7 @@ export class AudioResource
       type: AudioResource,
       mediaStream: stream,
       audioContext: await this.createAudioContext(options),
-      play: async () => {},
+      start: async () => {},
       dispose: () => {},
     } as AudioResourceInstance;
   }
@@ -63,7 +63,7 @@ export class AudioResource
   async createFileInstance(options: AudioResourceOptions) {
     const audioContext = await this.createAudioContext(options);
 
-    const audio = new Audio(options.file);
+    const audio = new Audio(options.url);
     const destNode = audioContext.createMediaStreamDestination();
     const source = audioContext.createMediaElementSource(audio);
 
@@ -78,7 +78,17 @@ export class AudioResource
       type: AudioResource,
       audioContext,
       mediaStream: destNode.stream,
-      play: async () => await audio.play(),
+      start: async () => await audio.play(),
+      restart: async () => {
+        audio.pause();
+        audio.currentTime = 0;
+        await audio.play();
+      },
+      stop: async () => {
+        audio.pause();
+        audio.currentTime = 0;
+      },
+      pause: () => audio.pause(),
       dispose: () => {
         audio.src = '';
         audio.pause();
@@ -96,9 +106,8 @@ export class AudioResource
       type: AudioResource,
       mediaStream,
       audioContext: await this.createAudioContext(options),
-      play: async () => {},
       dispose: () => {},
-    } as AudioResourceInstance;
+    } satisfies AudioResourceInstance;
   }
 
   async createAudioContext(options: AudioResourceOptions) {

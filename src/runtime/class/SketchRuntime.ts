@@ -8,6 +8,7 @@ import {
   PluginsFromCtors,
 } from '@core/internal/types/plugins/Plugin.js';
 import {
+  InferResourceInstance,
   Resource,
   ResourceCtors,
   ResourceInstance,
@@ -36,7 +37,10 @@ import _p5 from 'p5';
 import { mergeToOrigin } from '@core/merge.js';
 import { defaultTrue, arrayOrObject, promisedTimeout } from '@core/misc.js';
 import { mapObject } from '@core/object.js';
-import { ResourceOptions } from '@core/resources/types/ResourceOptions.js';
+import {
+  InferResourceOptions,
+  ResourceOptions,
+} from '@core/resources/types/ResourceOptions.js';
 import { Ctor } from '@core/types/Ctor.js';
 import {
   ExtensionFactory,
@@ -80,6 +84,7 @@ export class SketchRuntime<
     this.life = context.life;
     this.store = context.store;
     this.sketch = context.sketch;
+    this.props.sketchContext = context;
   }
 
   //#region Fields
@@ -154,7 +159,7 @@ export class SketchRuntime<
     // Show the pane
     this.pane.show();
 
-    this.playAllResourceInstances();
+    this.startResourceInstances();
   }
 
   async reinit(change: SketchSettingsChange<TSettings>) {
@@ -167,7 +172,7 @@ export class SketchRuntime<
     // Create effect instances
     await this.createEffectInstances(change);
 
-    this.playAllResourceInstances();
+    this.startResourceInstances();
   }
   //#endregion
 
@@ -491,10 +496,12 @@ export class SketchRuntime<
     this._toneContext?.dispose();
   }
 
-  attach: AttachLibFunction = (arg: any) => {
+  attach(...args: any[]) {
+    const arg = args[0];
+
     if (arg.WebGLRenderer) return this.createThreeRenderer(arg);
     else if (arg.Context) return this.createToneContext(arg);
-  };
+  }
 
   private _threeRenderer: WebGLRenderer;
   createThreeRenderer: ThreeRendererCtor = <T extends THREE>(three: T) => {
@@ -562,6 +569,9 @@ export class SketchRuntime<
     // Dispose of third party libraries
     this.disposeAttachedLibs();
 
+    // Dispose dynamic resources
+    this.disposeDynamicResources();
+
     // Run life clean function if provided
     this.life?.callbacks?.clean?.(this.props);
 
@@ -606,11 +616,13 @@ export class SketchRuntime<
   //#endregion
 
   //#region Extensions (plugins, resources and effects)
+  dynamicResourceInstances: Record<string, ResourceInstance[]> = {};
   extensions = {
     resources: {
       root: 'resources',
       factories: {},
       instances: {},
+      dynamic: [] as ResourceInstance[],
     } as ExtensionSet<Resource, ResourceInstance, ResourceOptions>,
     plugins: {
       root: 'plugins',
@@ -776,11 +788,9 @@ export class SketchRuntime<
         // If it is an empty array, nothing breaks.
         if (!factory.breaking) return true;
 
-        if (
-          factory.breaking
-            .map((path) => `${root}.${name}.${path}`)
-            .some(predicate)
-        )
+        const breaking = factory.breaking as string[];
+
+        if (breaking.map((path) => `${root}.${name}.${path}`).some(predicate))
           return true;
       }
     }
@@ -843,9 +853,11 @@ export class SketchRuntime<
     )) as any;
   }
 
-  async playAllResourceInstances() {
+  async startResourceInstances() {
     for (const instance of Object.values(this.extensions.resources.instances)) {
-      if (instance.play) instance.play();
+      const options = instance.options as ResourceOptions;
+
+      if (options.autoStart) instance.start();
     }
   }
 
@@ -882,6 +894,48 @@ export class SketchRuntime<
 
     return filterByType.map(([name]) => name);
   }
+
+  //#region Dynamic resources
+  async createDynamicResource<TResource extends Resource>(
+    type: Ctor<TResource>,
+    options: InferResourceOptions<TResource>,
+  ): Promise<InferResourceInstance<TResource>> {
+    // Create a new resource factory
+    const factory = new type();
+
+    defaults(options, factory.defaults);
+
+    // Assign the options
+    factory.options = options;
+
+    // Create a new resource instance
+    const instance = await factory.createInstance(this.context);
+
+    // Create resource array if it doesn't exist
+    this.dynamicResourceInstances[factory.name] ??= [];
+
+    // Assign the name
+    const name = `dynamic_${factory.name}_${this.dynamicResourceInstances[factory.name].length}`;
+
+    instance.name = name;
+
+    this.dynamicResourceInstances[factory.name].push(instance);
+
+    if (options.autoStart) instance.start();
+
+    return instance;
+  }
+
+  disposeDynamicResources() {
+    for (const instances of Object.values(this.dynamicResourceInstances)) {
+      for (const instance of instances) {
+        instance.dispose();
+      }
+    }
+
+    this.dynamicResourceInstances = {};
+  }
+  //#endregion
   //#endregion
 
   //#region Plugins

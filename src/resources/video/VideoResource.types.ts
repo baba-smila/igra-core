@@ -1,22 +1,24 @@
 import { DimensionsString, SketchPaneBindings } from '@core/types/index.js';
-import { ResourceInstance } from '../types/ResourceInstance.js';
 import { ResourceOptions } from '../types/ResourceOptions.js';
 import { d } from '@core/defaults.js';
 
 export type VideoResourceSource = 'camera' | 'file';
 export const VideoResourceSource: VideoResourceSource[] = ['camera', 'file'];
 
-export type VideoResourceOptions = {
+export type VideoResourceOptions = ResourceOptions & {
   enable?: boolean;
   source?: VideoResourceSource;
+  // Camera related
   device?: number;
   resolution?: DimensionsString;
-  file?: string;
   fps?: number;
-  // facingMode?: 'user' | 'environment' | 'left' | 'right';
-  // aspectRatio?: number;
-  // backgroundBlur?: boolean;
-  // resizeMode?: 'none' | 'crop-and-scale';
+  // File related
+  url?: string;
+  scale?: number;
+  loop?: boolean;
+  volume?: number;
+  mute?: boolean;
+  playbackRate?: number;
 };
 
 export const VideoResourceOptions: VideoResourceOptions = {
@@ -25,12 +27,12 @@ export const VideoResourceOptions: VideoResourceOptions = {
   source: 'camera',
   device: 0,
   resolution: '640x480',
-  file: '',
+  url: '',
+  loop: true,
+  volume: 100,
+  mute: false,
   fps: 0,
-  // facingMode: 'user',
-  // aspectRatio: null,
-  // backgroundBlur: false,
-  // resizeMode: 'none',
+  playbackRate: 1,
 };
 
 export const VideoResourceOptionsBindings: SketchPaneBindings<VideoResourceOptions> =
@@ -49,9 +51,11 @@ export const VideoResourceOptionsBindings: SketchPaneBindings<VideoResourceOptio
         '7680x4320 (8K)',
       ].toObject(),
     },
-    // facingMode: {
-    //   options: ['user', 'environment', 'left', 'right'].toObject(),
-    // },
+    volume: {
+      step: 1,
+      max: 100,
+      min: 0,
+    },
     source: {
       options: VideoResourceSource.toObject(),
     },

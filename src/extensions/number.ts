@@ -15,8 +15,30 @@ declare global {
     percentageOf(value: number): number;
     fromPercentage(value: number): number;
     decimalRound(places: number): number;
+    mapRange(
+      fromStart: number,
+      fromEnd: number,
+      toStart: number,
+      toEnd: number,
+    ): number;
   }
 }
+
+export function clamp(input: number, min: number, max: number): number {
+  return input < min ? min : input > max ? max : input;
+}
+
+Number.prototype.mapRange = function map(
+  this: number,
+  fromStart: number,
+  toStart: number,
+  fromEnd: number,
+  toEnd: number,
+): number {
+  const mapped: number =
+    ((this - fromStart) * (toEnd - fromEnd)) / (toStart - fromStart) + fromEnd;
+  return clamp(mapped, fromEnd, toEnd);
+};
 
 Number.prototype.decimalRound = function (
   this: number,
