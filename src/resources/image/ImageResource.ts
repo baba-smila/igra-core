@@ -1,30 +1,25 @@
 import { Resource } from '../types/Resource.js';
 import {
-  ImageResourceInstance,
   ImageResourceOptions,
+  ImageResourceOptionsPaths,
 } from './ImageResource.types.js';
-import { AnyPath } from '@core/types/utils.js';
 import '@core/global.js';
 import { filterObjects } from '@core/object.js';
-import { createOffscreenCanvas } from '@core/dom.js';
+import { ImageResourceInstance } from './ImageResourceInstance.js';
 
-export class ImageResource
-  implements Resource<ImageResourceInstance, ImageResourceOptions>
-{
+export class ImageResource extends Resource<
+  ImageResourceInstance,
+  ImageResourceOptions
+> {
   name = 'image';
   type = ImageResource;
-
-  options: ImageResourceOptions;
   defaults = ImageResourceOptions;
-  bindings = {
-    url: {},
-  };
-  breaking?: AnyPath<ImageResourceOptions>[];
+  paths = ImageResourceOptionsPaths;
 
   // UI: Implement dynamic bindings according to chosen options
   async init() {
     if (ASSETS.image) {
-      this.bindings.url = {
+      this.paths.bindings.url = {
         options: filterObjects(ASSETS.image),
       };
     }

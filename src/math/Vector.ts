@@ -1,4 +1,5 @@
-import { Angle } from './angle.js';
+import { Angle } from './Angle.js';
+import { lerp, LerpEasing } from './lerp.js';
 
 export class Vector /* extends Primitive*/ {
   // constructor();
@@ -69,14 +70,28 @@ export class Vector /* extends Primitive*/ {
     return this.angleWith(new Vector());
   }
 
-  invert(width: number, height: number) {
+  mirror(width: number, height: number) {
     return new Vector(width - this.x, height - this.y);
   }
 
-  lerp(target: Vector, amount: number): Vector {
-    const x = this.x + (target.x - this.x) * amount;
-    const y = this.y + (target.y - this.y) * amount;
-    return new Vector(x, y);
+  // lerp(target: Vector, amount: number): Vector {
+  //   const x = this.x + (target.x - this.x) * amount;
+  //   const y = this.y + (target.y - this.y) * amount;
+
+  //   let z: number;
+  //   if (this.z) z = this.z + (target.z - this.z) * amount;
+
+  //   return new Vector(x, y, z);
+  // }
+
+  lerp(target: Vector, percent: number, easing?: LerpEasing): Vector {
+    const x = lerp(this.x, target.x, percent, easing);
+    const y = lerp(this.y, target.y, percent, easing);
+
+    let z: number;
+    if (this.z) z = lerp(this.z, target.z, percent, easing);
+
+    return new Vector(x, y, z);
   }
 
   get p5() {

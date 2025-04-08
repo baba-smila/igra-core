@@ -54,6 +54,16 @@ export const IgraConfig: IgraConfig = {
       open: false,
       host: true,
       origin: '*', // Allow all connections
+      headers: {
+        'Cross-Origin-Opener-Policy': 'same-origin',
+        'Cross-Origin-Embedder-Policy': 'require-corp',
+      },
+      cors: {
+        exposedHeaders: [
+          'Cross-Origin-Embedder-Policy',
+          'Cross-Origin-Opener-Policy',
+        ],
+      },
     },
     preview: {
       port: 1337,

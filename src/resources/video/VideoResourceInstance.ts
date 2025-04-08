@@ -1,7 +1,10 @@
-import { createOffscreenCanvas, promisedDomEvent } from '@core/dom.js';
+import { promisedDomEvent } from '@core/dom.js';
 import { ResourceInstance } from '../types/ResourceInstance.js';
 import { VideoResource } from './VideoResource.js';
 import { VideoResourceOptions } from './VideoResource.types.js';
+import { defaultTrue } from '@core/misc.js';
+import '@core/extensions/index.js';
+import { RenderContext } from '@core/types/class/RenderContext.js';
 
 export class VideoResourceInstance
   implements ResourceInstance<VideoResource, VideoResourceOptions>
@@ -14,6 +17,17 @@ export class VideoResourceInstance
   ) {
     if (typeof srcOrMediaStream === 'string') this.src = srcOrMediaStream;
     else this.mediaStream = srcOrMediaStream;
+
+    // let { mirror: invert, source } = this.options;
+    // options.captureFrame =
+    //   source == 'camera'
+    //     ? defaultTrue(options.captureFrame)
+    //     : options.captureFrame;
+    // options.mirror = options.captureFrame
+    //   ? source == 'camera'
+    //     ? defaultTrue(invert)
+    //     : invert
+    //   : false;
   }
 
   type = VideoResource;
@@ -26,8 +40,8 @@ export class VideoResourceInstance
   height: number;
   fps: number;
   duration?: number;
-  // currentFrame: OffscreenCanvas;
-  // private _currentFrameContext: CanvasRenderingContext2D;
+  currentFrame: OffscreenCanvas;
+  private _currentFrameContext: CanvasRenderingContext2D;
 
   dispose() {
     this.element.srcObject = null;
@@ -63,7 +77,8 @@ export class VideoResourceInstance
       this.height = this.mediaStream.getVideoTracks()[0].getSettings().height;
 
       this.createVideoElement(this.width, this.height);
-      // this.createCanvasElement(this.width, this.height);
+      if (this.options.captureFrame)
+        this.createCanvasElement(this.width, this.height);
     } else {
       // If it's a file, we need to create the video element and wait for the metadata to be loaded
       // The fps will be calculated using the requestVideoFrameCallback
@@ -75,16 +90,19 @@ export class VideoResourceInstance
       // Wait for the metadata to be loaded
       await promisedDomEvent(this.element, 'loadedmetadata');
 
-      const scale = this.options.scale ?? 1;
       // Actual video dimensions
-      this.width = this.element.videoWidth * scale;
-      this.height = this.element.videoHeight * scale;
+      this.width = this.element.videoWidth;
+      this.height = this.element.videoHeight;
 
       this.duration = this.element.duration / (this.options.playbackRate ?? 1);
 
       // Now that we have the dimensions, we can create the canvas element
-      // this.createCanvasElement(this.width, this.height);
+      if (this.options.captureFrame)
+        this.createCanvasElement(this.width, this.height);
     }
+
+    // Start capturing the video frames
+    this.element.requestVideoFrameCallback(this.onVideoFrame.bind(this));
 
     // Wait for the video to be ready to play
     // We want the resource to be ready
@@ -109,8 +127,6 @@ export class VideoResourceInstance
       this.element.playbackRate = this.options.playbackRate;
     }
     if (this.mediaStream) this.element.srcObject = this.mediaStream;
-
-    this.element.requestVideoFrameCallback(this.onVideoFrame.bind(this));
   }
 
   private _fpsStart = performance.now();
@@ -129,28 +145,41 @@ export class VideoResourceInstance
     }
 
     // Draw the video frame to the current frame canvas
-    // this._currentFrameContext.drawImage(
-    //   this.element,
-    //   0,
-    //   0,
-    //   this.currentFrame.width,
-    //   this.currentFrame.height,
-    // );
+    if (this.options.captureFrame) await this.renderCurrentFrame();
 
-    // Call the next video frame callback
-    this.element.requestVideoFrameCallback(this.onVideoFrame.bind(this));
+    // Call the next video frame callback until we have the fps or if we are capturing frames
+    if (this.options.captureFrame || !this.fps)
+      this.element.requestVideoFrameCallback(this.onVideoFrame.bind(this));
   }
 
-  // private createCanvasElement(width: number, height: number) {
-  //   const { canvas, d2 } = createOffscreenCanvas<OffscreenCanvas>(
-  //     width,
-  //     height,
-  //     {
-  //       willReadFrequently: true,
-  //     },
-  //   );
+  private _mirror: {
+    canvas: OffscreenCanvas;
+    d2: CanvasRenderingContext2D;
+    worker?: () => Promise<ImageData>;
+  };
+  private async renderCurrentFrame() {
+    if (this.options.mirror) {
+      this._mirror.d2.drawImage(this.element, 0, 0);
 
-  //   this.currentFrame = canvas;
-  //   this._currentFrameContext = d2;
-  // }
+      this._currentFrameContext.putImageData(await this._mirror.worker(), 0, 0);
+    } else {
+      this._currentFrameContext?.drawImage(this.element, 0, 0);
+    }
+  }
+
+  private createCanvasElement(width: number, height: number) {
+    const { canvas, d2 } = RenderContext.createOffscreen(width, height, {
+      willReadFrequently: true,
+    });
+
+    if (this.options.mirror) {
+      this._mirror = RenderContext.createOffscreen(width, height, {
+        willReadFrequently: true,
+      }) as any;
+      this._mirror.worker = this._mirror.canvas.worker('mirror', false);
+    }
+
+    this.currentFrame = canvas;
+    this._currentFrameContext = d2;
+  }
 }

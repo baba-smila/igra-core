@@ -46,16 +46,6 @@ export async function promisedTimeout<T>(
   ]);
 }
 
-// export function createScriptWorker(script: Function) {
-//   var blobURL = URL.createObjectURL(
-//     new Blob(['(', script.toString(), ')()'], {
-//       type: 'application/javascript',
-//     }),
-//   );
-
-//   return new Worker(blobURL);
-// }
-
 // export function downloadObjAsJsonFile(filename: string, obj: object): void {
 //   const blob = new Blob([JSON.stringify(obj, null, 4)], {
 //     type: 'text/json',

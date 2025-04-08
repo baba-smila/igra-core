@@ -1,4 +1,4 @@
-import { Vector } from './vector.js';
+import { Vector } from './Vector.js';
 
 export class Angle {
   constructor(rad: number) {

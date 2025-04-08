@@ -1,30 +1,26 @@
 import { Pane } from 'tweakpane';
-import { globalBindings } from './globalBindings.js';
-import {
-  BindingApi,
-  ColorController,
-  ContainerApi,
-  MonitorBindingValue,
-} from '@tweakpane/core';
+import { globalBindings, globalIgnore } from './SketchPane.global.js';
+import { BindingApi, ContainerApi, MonitorBindingValue } from '@tweakpane/core';
 import '@core/extensions/index.js';
 import {
-  SketchPaneBindingParams,
-  SketchPaneBindings,
-  SketchPaneOptions,
-  SketchPaneObjectBindings,
   SketchSettings,
   SketchSettingsChange,
   SketchSettingsChangeCallback,
 } from '@core/types/sketch/index.js';
-import { globalIgnore } from './globalIgnore.js';
 import jQuery from 'jquery';
-import { PaneBindingMap } from './types.js';
+import { PaneBindingMap } from './SketchPane.types.js';
 import { filterObject } from '@core/object.js';
 import '@core/extensions/index.js';
 import { matchFromArray } from '@core/regex.js';
-import { equationTextArea } from '@core/art/equations/index.js';
-import { RUNTIME_TABS } from '../const.js';
 import { RGBA } from '@core/art/style/index.js';
+import { equationTextArea } from '@core/sketchpane/equationTextArea.js';
+import {
+  SketchPaneOptions,
+  SketchPaneBindings,
+  SketchPaneObjectBindings,
+  SketchPaneBindingParams,
+} from './SketchPane.options.js';
+import { RUNTIME_TABS, SKETCH_TABS } from './SketchPane.tabs.js';
 // import '@core/jquery/highlight-within-textarea';
 
 export function autoBind<TSettings extends SketchSettings>(
@@ -167,10 +163,10 @@ export function autoBind<TSettings extends SketchSettings>(
 
     // If root - use tabs if there are multiple root objects
     if (root && objectEntries.length > 1) {
-      const systemTabs = [...RUNTIME_TABS];
+      const systemTabs = [...RUNTIME_TABS, ...SKETCH_TABS];
       createTabBindings(objectEntries, systemTabs, true);
       createTabBindings(objectEntries, RUNTIME_TABS);
-      // createTabBindings(Object.entries(obj.general), SKETCH_GENERAL_TABS);
+      createTabBindings(objectEntries, SKETCH_TABS);
     }
     // Otherwise, recursively add folders
     else {

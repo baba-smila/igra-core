@@ -1,9 +1,10 @@
 import { Style, TextStyle, StrokeStyle } from './types.js';
 import { getStyleColor } from './utils.js';
 import { RGBA } from '../style/color/index.js';
-import { RenderContext } from '@core/runtime/types/RenderContext.js';
+import { RenderContext } from '@core/types/class/RenderContext.js';
 import { Index } from '@core/types/index.js';
 
+// TODO: Add shadow support
 export function applyStyle<TGroups extends string>(
   context: RenderContext,
   style: Style<TGroups>,

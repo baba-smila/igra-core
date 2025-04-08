@@ -1,30 +1,27 @@
 import { wait } from '@core/misc.js';
 import { getDevice, getDevices } from '../../device.js';
 import {
-  AudioResourceInstance,
   AudioResourceOptions,
-  AudioResourceOptionsBindings,
+  AudioResourceOptionsPaths,
 } from './AudioResource.types.js';
 import { Resource } from '../types/Resource.js';
-import { AnyPath } from '@core/types/utils.js';
+import { AudioResourceInstance } from './AudioResourceInstance.js';
 
-export class AudioResource
-  implements Resource<AudioResourceInstance, AudioResourceOptions>
-{
+export class AudioResource extends Resource<
+  AudioResourceInstance,
+  AudioResourceOptions
+> {
   name = 'audio';
   type = AudioResource;
-
-  options: AudioResourceOptions;
   defaults = AudioResourceOptions;
-  bindings = AudioResourceOptionsBindings;
-  breaking?: AnyPath<AudioResourceOptions>[] = null;
+  paths = AudioResourceOptionsPaths;
 
   async init() {
     const devices = await getDevices('audio');
 
     this.options.device = Math.min(devices.length - 1, this.options.device);
 
-    this.bindings.device.options = devices.toObject(
+    this.paths.bindings.device.options = devices.toObject(
       (device) => device.label,
       (_, index) => index,
     );

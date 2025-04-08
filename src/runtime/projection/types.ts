@@ -1,4 +1,4 @@
-import { RenderContext } from '@core/runtime/types/RenderContext.js';
+import { RenderContext } from '@core/types/class/RenderContext.js';
 
 export type ProjectionOptions = {
   enable?: boolean;

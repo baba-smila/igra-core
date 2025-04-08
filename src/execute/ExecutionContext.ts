@@ -174,6 +174,9 @@ export class ExecutionContext {
     // Initialize vite hooks
     this.initViteHooks();
 
+    // CORS
+    this.initCorsCorp();
+
     // Resolve TS paths
     await this.resolveTSPaths();
 
@@ -195,6 +198,19 @@ export class ExecutionContext {
     await this.setEnvVars();
 
     return this;
+  }
+
+  initCorsCorp() {
+    this.config.viteOptions.plugins.push({
+      name: 'isolation',
+      configureServer(server) {
+        server.middlewares.use((_req, res, next) => {
+          res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+          res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
+          next();
+        });
+      },
+    });
   }
   //#endregion
 

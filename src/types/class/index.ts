@@ -1,4 +1,4 @@
 export * from './Updatable.js';
 export * from './Renderer.js';
-export * from '../../art/vector.js';
-export * from '../../art/angle.js';
+export * from './Primitive.js';
+export * from './RenderContext.js';

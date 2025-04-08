@@ -6,12 +6,12 @@ import {
 } from '@core/internal/types/extensions/index.js';
 import { Resource } from '@core/resources/types/Resource.js';
 
-export type Plugin<
+export abstract class Plugin<
   TAPI extends PluginAPI<TOptions> = any,
   TOptions extends PluginOptions = any,
-> = ExtensionFactory<TAPI, TOptions> & {
-  resourceType?: Ctor<Resource> | Ctor<Resource>[];
-};
+> extends ExtensionFactory<TAPI, TOptions> {
+  abstract resourceType?: Ctor<Resource> | Ctor<Resource>[];
+}
 
 export type Plugins = {
   [key: string]: Plugin;

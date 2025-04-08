@@ -10,7 +10,6 @@ import {
 import { Ctor, SketchSettings } from '@core/types/index.js';
 import {
   SketchRender,
-  SketchLifeCallback,
   SketchLifeFunction,
   SketchLifeCallbacks,
 } from '../types/SketchLifeCallbacks.js';
@@ -22,8 +21,8 @@ import { SketchOptions } from '../types/SketchOptions.js';
 import { SketchRuntime } from './SketchRuntime.js';
 import canvasSketch from 'canvas-sketch';
 import logger from '@core/internal/logger.js';
-import { RenderContext } from '../types/index.js';
 import { InferResourceOptions } from '@core/resources/types/ResourceOptions.js';
+import { RenderContext } from '@core/types/class/RenderContext.js';
 
 export class SketchLife<
   TSettings extends SketchSettings,

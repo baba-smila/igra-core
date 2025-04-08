@@ -1,5 +1,5 @@
 import { mapRange } from '@tweakpane/core';
-import { ColorParam, RGBA } from './style/index.js';
+import { ColorParam, RGBA } from '../index.js';
 import '@core/extensions/index.js';
 
 export type GradientPoints = Record<number, RGBA>;

@@ -1,6 +1,7 @@
-import { DimensionsString, SketchPaneBindings } from '@core/types/index.js';
+import { DimensionsString } from '@core/types/index.js';
 import { ResourceOptions } from '../types/ResourceOptions.js';
 import { d } from '@core/defaults.js';
+import { SketchPaneBindings } from '@core/sketchpane/SketchPane.options.js';
 
 export type VideoResourceSource = 'camera' | 'file';
 export const VideoResourceSource: VideoResourceSource[] = ['camera', 'file'];
@@ -8,13 +9,14 @@ export const VideoResourceSource: VideoResourceSource[] = ['camera', 'file'];
 export type VideoResourceOptions = ResourceOptions & {
   enable?: boolean;
   source?: VideoResourceSource;
+  captureFrame?: boolean;
   // Camera related
   device?: number;
   resolution?: DimensionsString;
   fps?: number;
+  mirror?: boolean;
   // File related
   url?: string;
-  scale?: number;
   loop?: boolean;
   volume?: number;
   mute?: boolean;
@@ -26,7 +28,7 @@ export const VideoResourceOptions: VideoResourceOptions = {
   enable: true,
   source: 'camera',
   device: 0,
-  resolution: '640x480',
+  resolution: '320x240',
   url: '',
   loop: true,
   volume: 100,

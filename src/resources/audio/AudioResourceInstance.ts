@@ -3,6 +3,13 @@
 // import { VideoResource } from './VideoResource.js';
 // import { VideoResourceOptions } from './VideoResource.types.js';
 
+import { ResourceInstance } from '../types/ResourceInstance.js';
+
+export type AudioResourceInstance = ResourceInstance & {
+  mediaStream: MediaStream;
+  audioContext: AudioContext;
+};
+
 // TODO: Convert audioresourceinstance to a class
 
 // export class VideoResourceInstance

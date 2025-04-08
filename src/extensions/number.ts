@@ -80,7 +80,7 @@ Number.prototype.stepValue = function (this: number): number {
 };
 
 Number.prototype.maxValue = function (this: number): number {
-  if (this === 0) return 1;
+  if (this === 0) return 100;
 
   return (this / this) * 100;
 };

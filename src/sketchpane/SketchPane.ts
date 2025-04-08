@@ -7,12 +7,9 @@ import {
   SketchSettingsUpdate,
   SketchPreset,
   SketchPresets,
-  SketchPaneOptionsBase,
-  SketchPaneButtons,
-  SketchPaneOptions,
 } from '@core/types/sketch/index.js';
 import { Pane } from 'tweakpane';
-import { autoBind } from './autoBind.js';
+import { autoBind } from './SketchPane.autoBind.js';
 import { Disposable } from '@core/types/index.js';
 import { Subject } from 'rxjs';
 import { mergeToOrigin } from '@core/merge.js';
@@ -20,11 +17,20 @@ import * as EssentialsPlugin from '@tweakpane/plugin-essentials';
 import { FpsGraphBladeApi } from '@tweakpane/plugin-essentials';
 import { InputBindingApi, ListInputBindingApi } from '@tweakpane/core';
 import _ from 'lodash';
-import { emptyListState } from './const.js';
-import { PaneBindingMap, PaneList, PaneActions } from './types.js';
+import {
+  PaneBindingMap,
+  PaneList,
+  PaneActions,
+  emptyPaneListState,
+} from './SketchPane.types.js';
 import { SketchGatewayEvents } from '@core/internal/socket/contracts/Sketch.contract.js';
 import { defaults } from '@core/defaults.js';
 import { debounce } from 'ts-debounce';
+import {
+  SketchPaneOptions,
+  SketchPaneButtons,
+  SketchPaneOptionsBase,
+} from './SketchPane.options.js';
 
 // TODO: Separate Tweakpane UI logic from SketchPane logic - create abstraction
 // PROJECT: SketchPane and UI with react
@@ -61,14 +67,6 @@ export class SketchPane<TSettings extends SketchSettings = any>
   isSketch: boolean;
 
   // Events
-  private onSettingsChangedDebounced = debounce(
-    (change: SketchSettingsChange<TSettings>) =>
-      this.onSettingsChanged.next(change),
-    50,
-    {
-      maxWait: 150,
-    },
-  );
   onSettingsChanged: Subject<SketchSettingsChange<TSettings>> = new Subject();
   onSketchChanged: Subject<Sketch<TSettings>> = new Subject();
   onResetClicked: Subject<void> = new Subject();
@@ -79,7 +77,7 @@ export class SketchPane<TSettings extends SketchSettings = any>
   connected: boolean = false;
   sketch: PaneList<Sketch<TSettings>> = {
     all: {},
-    state: emptyListState,
+    state: emptyPaneListState,
     emptyLabel: 'no sketches running',
     selectLabel: 'select a sketch',
     itemLabel: (item) =>
@@ -88,7 +86,7 @@ export class SketchPane<TSettings extends SketchSettings = any>
   };
   preset: PaneList<SketchPreset<TSettings>> = {
     all: {},
-    state: emptyListState,
+    state: emptyPaneListState,
     emptyLabel: 'no existing presets',
     selectLabel: 'select a preset',
     itemLabel: (item) => item.name,
@@ -358,7 +356,7 @@ export class SketchPane<TSettings extends SketchSettings = any>
   }
 
   private triggerChange(change: SketchSettingsChange<TSettings>) {
-    if (this.isSketch) this.onSettingsChangedDebounced(change);
+    if (this.isSketch) this.onSettingsChanged.next(change);
 
     if (!this._changesSuspended) this.sendUpdateDebounced(change);
   }

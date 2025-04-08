@@ -1,8 +1,8 @@
-import { DimensionsString, SketchPaneBindings } from '@core/types/index.js';
 import { ResourceInstance } from '../types/ResourceInstance.js';
 import { ResourceOptions } from '../types/ResourceOptions.js';
 import { d } from '@core/defaults.js';
 import { ImageResource } from './ImageResource.js';
+import { SketchPathOptions } from '@core/types/sketch/SketchPathOptions.js';
 
 export type ImageResourceSource = 'camera' | 'file';
 export const ImageResourceSource: ImageResourceSource[] = ['camera', 'file'];
@@ -18,11 +18,9 @@ export const ImageResourceOptions: ImageResourceOptions = {
   url: '',
 };
 
-export type ImageResourceInstance = ResourceInstance<
-  ImageResource,
-  ImageResourceOptions
-> & {
-  element: HTMLImageElement;
-  width: number;
-  height: number;
-};
+export const ImageResourceOptionsPaths: SketchPathOptions<ImageResourceOptions> =
+  {
+    bindings: {
+      url: {},
+    },
+  };

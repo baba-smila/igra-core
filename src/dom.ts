@@ -1,10 +1,4 @@
 import $ from 'jquery';
-import { defaults } from './defaults.js';
-
-export type CreateCanvasOptions = {
-  willReadFrequently?: boolean;
-  gl?: boolean;
-};
 
 export function promisedDomEvent<
   TElement extends HTMLElement,
@@ -13,36 +7,6 @@ export function promisedDomEvent<
   return new Promise<HTMLElementEventMap[TEvent]>((resolve) => {
     element.addEventListener(event, (e) => resolve(e), { once: true });
   });
-}
-
-export function createOffscreenCanvas<
-  TCanvas extends HTMLCanvasElement | OffscreenCanvas =
-    | HTMLCanvasElement
-    | OffscreenCanvas,
->(
-  width: number,
-  height: number,
-  options: CreateCanvasOptions = {
-    willReadFrequently: false,
-    gl: false,
-  },
-) {
-  const { gl, willReadFrequently } = defaults(options, {
-    willReadFrequently: false,
-    gl: false,
-  });
-
-  const canvas = new OffscreenCanvas(width, height);
-  const context = canvas.getContext(gl ? 'webgl' : '2d', {
-    willReadFrequently,
-  });
-
-  return {
-    canvas: canvas as any as TCanvas,
-    context: context as CanvasRenderingContext2D | WebGL2RenderingContext,
-    d2: !gl ? (context as any as CanvasRenderingContext2D) : undefined,
-    gl: gl ? (context as WebGL2RenderingContext) : undefined,
-  };
 }
 
 export async function tryThenOnBodyClick<T>(callback: () => Promise<T>) {

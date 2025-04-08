@@ -1,6 +1,6 @@
 import { d, defaults } from '@core/defaults.js';
 import { defaultTrue } from '@core/misc.js';
-import { RenderContext } from '@core/runtime/types/RenderContext.js';
+import { RenderContext } from '@core/types/class/RenderContext.js';
 
 export type GridProps = {
   width: number;

@@ -1,10 +1,10 @@
+import { SketchPaneBindings } from '@core/sketchpane/SketchPane.options.js';
 import { Effect } from './types/Effect.js';
-import { SketchPaneBindings } from '@core/types/index.js';
 import { EffectInstance } from './types/EffectInstance.js';
 import { EffectOptions } from './types/EffectOptions.js';
 import { SketchContext } from '@core/runtime/index.js';
-import { createOffscreenCanvas } from '@core/dom.js';
-import { RenderContext } from '@core/runtime/types/index.js';
+import { RenderContext } from '@core/types/class/RenderContext.js';
+import { SketchPathOptions } from '@core/types/sketch/SketchPathOptions.js';
 
 export type WaveEffectOptions = EffectOptions & {
   amplitude: number;
@@ -17,7 +17,7 @@ export type WaveEffectOptions = EffectOptions & {
 };
 
 export class WaveEffect implements Effect<WaveEffectOptions> {
-  name: string;
+  name = 'wave';
   options: WaveEffectOptions;
   defaults: WaveEffectOptions = {
     enable: true,
@@ -29,32 +29,34 @@ export class WaveEffect implements Effect<WaveEffectOptions> {
     ampIncrease: 0,
     renderBG: false,
   };
-  bindings?: SketchPaneBindings<WaveEffectOptions> = {
-    direction: {
-      options: ['horizontal', 'vertical', 'both'].toObject(),
-    },
-    amplitude: {
-      step: 0.1,
-      min: 0,
-      max: 100,
-    },
-    frequency: {
-      step: 0.1,
-      min: 0,
-      max: 100,
-    },
-    ampIncrease: {
-      step: 0.01,
-      min: 0,
-      max: 10,
-    },
-    freqIncrease: {
-      step: 0.01,
-      min: 0,
-      max: 10,
+
+  paths: SketchPathOptions<WaveEffectOptions> = {
+    bindings: {
+      direction: {
+        options: ['horizontal', 'vertical', 'both'].toObject(),
+      },
+      amplitude: {
+        step: 0.1,
+        min: 0,
+        max: 100,
+      },
+      frequency: {
+        step: 0.1,
+        min: 0,
+        max: 100,
+      },
+      ampIncrease: {
+        step: 0.01,
+        min: 0,
+        max: 10,
+      },
+      freqIncrease: {
+        step: 0.01,
+        min: 0,
+        max: 10,
+      },
     },
   };
-  breaking?: string[];
 
   async createInstance({ width, height, props }: SketchContext) {
     return {
@@ -68,7 +70,7 @@ export class WaveEffect implements Effect<WaveEffectOptions> {
           freqIncrease,
           renderBG,
         } = this.options;
-        let offscreen = createOffscreenCanvas(width, height, {
+        let offscreen = RenderContext.createOffscreen(width, height, {
           willReadFrequently: true,
         });
         const time = animate ? props.time || 1 : 1;
@@ -99,7 +101,7 @@ export class WaveEffect implements Effect<WaveEffectOptions> {
 
         if (direction == 'both') {
           source = offscreen;
-          offscreen = createOffscreenCanvas(width, height, {
+          offscreen = RenderContext.createOffscreen(width, height, {
             willReadFrequently: true,
           });
         }

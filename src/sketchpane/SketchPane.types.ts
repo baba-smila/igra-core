@@ -18,6 +18,13 @@ export type PaneListState<T extends object = any> = {
   inputValue?: string;
 };
 
+export const emptyPaneListState: PaneListState = {
+  empty: true,
+  length: 0,
+  currentValue: '',
+  inputValue: '',
+};
+
 export type PaneBindingMap = {
   [path: string]: BindingApi;
 };

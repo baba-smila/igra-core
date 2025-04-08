@@ -4,21 +4,23 @@ import {
   VideoResourceOptions,
   VideoResourceOptionsBindings,
 } from './VideoResource.types.js';
-import { AnyPath } from '@core/types/utils.js';
 import '@core/global.js';
 import { filterObjects } from '@core/object.js';
 import { VideoResourceInstance } from './VideoResourceInstance.js';
+import { SketchPathOptions } from '@core/types/sketch/SketchPathOptions.js';
 
-export class VideoResource
-  implements Resource<VideoResourceInstance, VideoResourceOptions>
-{
+export class VideoResource extends Resource<
+  VideoResourceInstance,
+  VideoResourceOptions
+> {
   name = 'video';
   type = VideoResource;
 
-  options: VideoResourceOptions;
   defaults = VideoResourceOptions;
-  bindings = VideoResourceOptionsBindings;
-  breaking?: AnyPath<VideoResourceOptions>[];
+
+  paths?: SketchPathOptions<VideoResourceOptions> = {
+    bindings: VideoResourceOptionsBindings,
+  };
 
   // UI: Implement dynamic bindings according to chosen options
   async init() {
@@ -26,13 +28,13 @@ export class VideoResource
 
     this.options.device = Math.min(devices.length - 1, this.options.device);
 
-    this.bindings.device.options = devices.toObject(
+    this.paths.bindings.device.options = devices.toObject(
       (device) => device.label,
       (_, index) => index,
     );
 
     if (ASSETS.video) {
-      this.bindings.url = {
+      this.paths.bindings.url = {
         options: filterObjects(ASSETS.video),
       };
     }

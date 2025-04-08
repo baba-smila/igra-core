@@ -1,7 +1,7 @@
-import { RenderContext } from '@core/runtime/types/RenderContext.js';
+import { RenderContext } from '@core/types/class/RenderContext.js';
 import { EquationsResults, EquationString } from './types.js';
-import { Angle } from '@core/types/class/index.js';
 import { RGBA } from '@core/art/style/color/index.js';
+import { Angle } from '../Angle.js';
 
 export type DrawEquations = {
   translate?: EquationString;

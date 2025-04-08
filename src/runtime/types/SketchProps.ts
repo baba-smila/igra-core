@@ -6,10 +6,7 @@ import {
 import { ProjectionMappingDisplay } from '@core/runtime/projection/types.js';
 import { PluginAPIs, Plugins } from '@core/internal/types/plugins/index.js';
 import { SketchSettings } from '@core/types/sketch/SketchSettings.js';
-import {
-  RenderContext,
-  IRenderContext,
-} from '@core/runtime/types/RenderContext.js';
+
 import {
   InferResourceInstance,
   InferResourceOptions,
@@ -21,9 +18,10 @@ import { Path } from '@core/types/utils.js';
 import { HtmlDocumentEvent, KeyboardKeys } from '@core/dom.js';
 import * as Tone from 'tone';
 import { AttachLibFunction } from './SketchLibs.js';
-import { Vector } from '@core/art/vector.js';
+import { Vector } from '@core/math/Vector.js';
 import { Ctor } from '@core/types/Ctor.js';
 import { SketchContext } from '../class/SketchContext.js';
+import { RenderContext } from '@core/types/class/RenderContext.js';
 
 export type CanvasSketchProps = _CanvasSketchProps<CanvasSketchSettings>;
 
@@ -35,7 +33,7 @@ export type SketchProps<
   // Inferred plugin APIs
   PluginAPIs<TPlugins> &
   // Drawing context - broken up as well
-  IRenderContext & {
+  RenderContext & {
     // Sketch settings
     settings: TSettings;
     // Sketch context

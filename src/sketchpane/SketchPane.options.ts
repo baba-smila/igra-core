@@ -1,6 +1,6 @@
 import { BindingParams } from '@tweakpane/core';
 import { SketchSettings } from '@core/types/sketch/SketchSettings.js';
-import { AnyPath, Path, PathType } from '../utils.js';
+import { AnyPath, Path, PathType } from '@core/types/utils.js';
 
 export type SketchPaneOptionsBase = {
   expanded?: boolean;
@@ -15,8 +15,8 @@ export type SketchPaneOptions<TSettings extends SketchSettings = any> =
   SketchPaneOptionsBase & {
     hidden?: boolean;
     ignore?: AnyPath<TSettings>[];
-    subPanes?: { [id: string]: SketchSubPaneOptions<TSettings> };
     bindings?: SketchPaneBindings<TSettings> | SketchPaneBindings<TSettings>[];
+    subPanes?: { [id: string]: SketchSubPaneOptions<TSettings> };
     socketTimeout?: number;
   };
 

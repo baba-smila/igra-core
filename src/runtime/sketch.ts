@@ -86,7 +86,7 @@ export async function sketch<
 
   if (settings.background) {
     const rgba = RGBA.resolve(settings.background);
-    if (rgba) $('body').css('background', rgba.string);
+    // if (rgba) $('body').css('background', rgba.string);
   }
 
   const context = new SketchContext(settings, options, lifeFunc);

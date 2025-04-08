@@ -1,20 +1,18 @@
-import { UpdatableOptions, Updatable } from './Updatable.js';
-import { createOffscreenCanvas } from '@core/dom.js';
+import { UpdatableOptions } from './Updatable.js';
 import { VideoResourceInstance } from '@core/resources/index.js';
 import { Disposable } from '@core/types/index.js';
+import { RenderContext } from './RenderContext.js';
 
 export type RendererOptions = UpdatableOptions & {
   enable?: boolean;
   render?: boolean;
-  invert?: boolean;
   fps?: number;
 };
 
 export const RendererOptions: RendererOptions = {
   ...UpdatableOptions,
-  enable: true,
+  enable: false,
   render: true,
-  invert: false,
   fps: 24,
 };
 
@@ -30,8 +28,8 @@ export abstract class Renderer implements Disposable {
   video: VideoResourceInstance;
   width: number;
   height: number;
+  context: RenderContext<OffscreenCanvas>;
   canvas: OffscreenCanvas;
-  context: CanvasRenderingContext2D;
 
   async dispose() {
     clearInterval(this._interval);
@@ -55,28 +53,14 @@ export abstract class Renderer implements Disposable {
     if (!this.options.enable) return;
 
     this.render();
-
-    if (this.options.invert) this.invert(true);
   }
 
   protected createElements() {
-    const { canvas, d2 } = createOffscreenCanvas<OffscreenCanvas>(
-      this.width,
-      this.height,
-    );
-
-    this.canvas = canvas;
-    this.context = d2;
-  }
-
-  protected invert(permanent: boolean) {
-    if (!permanent) this.context.save();
-    this.context.translate(this.width, 0);
-    this.context.scale(-1, 1);
-    if (!permanent) this.context.restore();
+    this.context = RenderContext.createOffscreen(this.width, this.height);
+    this.canvas = this.context.canvas;
   }
 
   protected clear() {
-    this.context.clearRect(0, 0, this.width, this.height);
+    this.context.d2.clearRect(0, 0, this.width, this.height);
   }
 }

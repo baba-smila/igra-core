@@ -7,10 +7,10 @@ export type Resources = {
   [name: string]: Resource;
 };
 
-export type Resource<
+export abstract class Resource<
   TResourceInstance extends ResourceInstance = any,
   TOptions extends ResourceOptions = any,
-> = ExtensionFactory<TResourceInstance, TOptions>;
+> extends ExtensionFactory<TResourceInstance, TOptions> {}
 
 export type ResourceCtors = {
   [key: string]: Ctor<Resource>;

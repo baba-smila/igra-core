@@ -1,4 +1,4 @@
-import { SketchPane } from '@core/runtime/sketchpane/SketchPane.js';
+import { SketchPane } from '@core/sketchpane/SketchPane.js';
 import { SketchOptions } from '../types/SketchOptions.js';
 import { SketchContext } from './SketchContext.js';
 import {
@@ -20,10 +20,9 @@ import canvasSketch from 'canvas-sketch';
 import $ from 'jquery';
 import { Subject } from 'rxjs';
 import { Path } from '@core/types/utils.js';
-import { createOffscreenCanvas, HtmlDocumentEvent } from '@core/dom.js';
+import { HtmlDocumentEvent } from '@core/dom.js';
 import { WebGLRenderer } from 'three';
 import {
-  AttachLibFunction,
   THREE,
   ThreeRendererCtor,
   TONE,
@@ -32,7 +31,7 @@ import {
 import * as Tone from 'tone';
 import { SketchLife } from './SketchLife.js';
 import { Sketch } from '@core/types/sketch/Sketch.js';
-import { RenderContext } from '@core/runtime/types/RenderContext.js';
+import { RenderContext } from '@core/types/class/RenderContext.js';
 import _p5 from 'p5';
 import { mergeToOrigin } from '@core/merge.js';
 import { defaultTrue, arrayOrObject, promisedTimeout } from '@core/misc.js';
@@ -48,12 +47,7 @@ import {
   ExtensionOptions,
   ExtensionSet,
 } from '@core/internal/types/extensions/index.js';
-import {
-  SketchPaneBindings,
-  SketchPaneOptions,
-  SketchSettings,
-  SketchSettingsChange,
-} from '@core/types/index.js';
+import { SketchSettings, SketchSettingsChange, settingsToCSSettings } from '@core/types/index.js';
 import { defaults } from '@core/defaults.js';
 import { PluginOptions } from '@core/internal/types/plugins/PluginOptions.js';
 import logger from '@core/internal/logger.js';
@@ -66,11 +60,15 @@ import {
   EffectOptions,
 } from '@core/art/effects/index.js';
 import hotkeys, { Hotkeys } from 'hotkeys-js';
-import { toCanvasSketchSettings } from '@core/types/sketch/SketchGeneralSettings.js';
-import RecordRTC, { invokeSaveAsDialog } from 'recordrtc';
+import RecordRTC from 'recordrtc';
 import { AudioResource, AudioResourceInstance } from '@core/resources/index.js';
-import { Vector } from '@core/art/vector.js';
+import { Vector } from '@core/math/Vector.js';
 import { RGBA } from '@core/art/style/index.js';
+import {
+  SketchPaneBindings,
+  SketchPaneOptions,
+} from '@core/sketchpane/index.js';
+import { debounce } from 'ts-debounce';
 
 export class SketchRuntime<
   TSettings extends SketchSettings = any,
@@ -199,8 +197,8 @@ export class SketchRuntime<
       this.store.settings = this.settings;
       // If animation is disabled, we should rerender the sketch
       // Reinitialize the system if the state broke
-      if (this.didStateBreak(change)) this.run(change);
-      else if (!this.settings.general.animation.animate) this.csProps.render();
+      if (this.didStateBreak(change)) this._debouncedRun(change);
+      else if (!this.settings.animation.animate) this.csProps.render();
     });
 
     // Subscribe to the pane's settings reset callback
@@ -248,7 +246,7 @@ export class SketchRuntime<
 
   //#region Export image
   exportImage() {
-    const { type, quality } = this.settings.general.export.image;
+    const { type, quality } = this.settings.export.image;
 
     // Download the image
     this.renderContext.dom.downloadAsImage(
@@ -269,7 +267,7 @@ export class SketchRuntime<
   startVideo() {
     if (this._recorder) return;
 
-    const { fps: animationFps } = this.settings.general.animation;
+    const { fps: animationFps } = this.settings.animation;
     const {
       fps,
       videoMBitsPerSecond,
@@ -277,7 +275,7 @@ export class SketchRuntime<
       codec,
       type,
       sampleRate,
-    } = this.settings.general.export.video;
+    } = this.settings.export.video;
 
     var stream = this.createMediaStream();
 
@@ -299,7 +297,7 @@ export class SketchRuntime<
     const audioStream = this.getResourcesAudioStream();
 
     var stream = new MediaStream();
-    stream.addStreamTracks(audioStream);
+    if (audioStream) stream.addStreamTracks(audioStream);
     stream.addStreamTracks(canvasStream);
     return stream;
   }
@@ -307,7 +305,7 @@ export class SketchRuntime<
   stopVideo() {
     if (!this._recorder) return;
 
-    const { type } = this.settings.general.export.video;
+    const { type } = this.settings.export.video;
 
     this._recorder.stopRecording(() => {
       this._recorder.save(`${this.exportFilename}.${type}`);
@@ -333,6 +331,10 @@ export class SketchRuntime<
   //#endregion
 
   //#region Run the system
+  private _debouncedRun = debounce(
+    (change?: SketchSettingsChange<TSettings>) => this.run(change),
+    500,
+  );
   async run(change?: SketchSettingsChange<TSettings>) {
     // If the mapping settings have changed, refresh the mapping
     // if (change.affected('mapping')) this.projection?.refresh();
@@ -745,10 +747,10 @@ export class SketchRuntime<
     const { factories } = set;
     let bindings: SketchPaneBindings[] = [];
 
-    for (const [name, instance] of Object.entries(factories)) {
-      if (instance.bindings)
+    for (const [name, factory] of Object.entries(factories)) {
+      if (factory.paths?.bindings)
         bindings.push(
-          mapObject(instance.bindings, (key, value) => [
+          mapObject(factory.paths.bindings, (key, value) => [
             `${set.root}.${name}.${key}`,
             value,
           ]), // Add the extension root to the path
@@ -786,9 +788,9 @@ export class SketchRuntime<
       if (change.affected(`${root}.${name}`)) {
         // If the factories breaking property is null, everything breaks.
         // If it is an empty array, nothing breaks.
-        if (!factory.breaking) return true;
+        if (!factory.paths?.breaking) return true;
 
-        const breaking = factory.breaking as string[];
+        const breaking = factory.paths.breaking as string[];
 
         if (breaking.map((path) => `${root}.${name}.${path}`).some(predicate))
           return true;
@@ -857,7 +859,7 @@ export class SketchRuntime<
     for (const instance of Object.values(this.extensions.resources.instances)) {
       const options = instance.options as ResourceOptions;
 
-      if (options.autoStart) instance.start();
+      if (options.autoStart) instance.start?.();
     }
   }
 
@@ -921,7 +923,7 @@ export class SketchRuntime<
 
     this.dynamicResourceInstances[factory.name].push(instance);
 
-    if (options.autoStart) instance.start();
+    if (options.autoStart) instance.start?.();
 
     return instance;
   }
@@ -1086,7 +1088,7 @@ export class SketchRuntime<
 
   //#region Canvas sketch settings
   prepareCanvasSketchSettings() {
-    const settings = toCanvasSketchSettings(this.settings.general);
+    const settings = settingsToCSSettings(this.settings);
 
     const { p5 } = this.options;
 
@@ -1109,17 +1111,14 @@ export class SketchRuntime<
 
   createOffscreenRenderContext() {
     const { p5, width, height } = this.csProps;
-    const { gl } = this.settings.general.render;
-    const { canvas, context } = createOffscreenCanvas(width, height, {
+    const { gl } = this.settings.render;
+    const context = RenderContext.createOffscreen(width, height, {
       gl,
       willReadFrequently: true,
+      p5,
     });
 
-    return new RenderContext(
-      canvas,
-      context,
-      p5 ? p5.createGraphics(width, height, canvas as any) : undefined,
-    );
+    return context;
   }
   //#endregion
 

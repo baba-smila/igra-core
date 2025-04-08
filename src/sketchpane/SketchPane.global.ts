@@ -1,18 +1,11 @@
 import { Shapes } from '@core/art/shape.js';
 import { CompositeOperation } from '@core/art/composition.js';
-import { SketchPaneBindings } from '@core/types/sketch/index.js';
-import { objectFromStrings } from '@core/object.js';
 import '@core/extensions/index.js';
-import { SketchGeneralSettingsBindings } from '@core/types/sketch/SketchGeneralSettings.js';
+import { SketchPaneBindings } from './SketchPane.options.js';
+import { SketchSettingsPaths } from '@core/types/index.js';
 
 export const globalBindings: SketchPaneBindings = {
-  '^name': {
-    disabled: true,
-  },
-  general: {
-    inherit: true,
-    ...SketchGeneralSettingsBindings,
-  },
+  ...SketchSettingsPaths.bindings,
   shape: {
     options: Shapes.toObject(),
   },
@@ -22,12 +15,12 @@ export const globalBindings: SketchPaneBindings = {
     step: 0.01,
   },
   vertex: {
-    options: objectFromStrings('normal', 'curved'),
+    options: ['normal', 'curved'].toObject(),
   },
   composition: {
     inherit: true,
     timing: {
-      options: objectFromStrings('before', 'after'),
+      options: ['before', 'after'].toObject(),
     },
     operation: {
       options: CompositeOperation.toObject(),
@@ -38,3 +31,5 @@ export const globalBindings: SketchPaneBindings = {
     textarea: true,
   },
 };
+
+export const globalIgnore = ['p5'];

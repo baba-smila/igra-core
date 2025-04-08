@@ -1,7 +1,7 @@
-import { RenderContext } from '@core/runtime/types/index.js';
 import { ExtensionInstance } from '@core/internal/types/extensions/index.js';
 import { Effect, Effects } from './Effect.js';
 import { EffectOptions } from './EffectOptions.js';
+import { RenderContext } from '@core/types/class/RenderContext.js';
 
 export interface EffectInstance<TOptions extends EffectOptions = any>
   extends ExtensionInstance<TOptions> {
