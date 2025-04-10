@@ -34,7 +34,12 @@ import { Sketch } from '@core/types/sketch/Sketch.js';
 import { RenderContext } from '@core/types/class/RenderContext.js';
 import _p5 from 'p5';
 import { mergeToOrigin } from '@core/merge.js';
-import { defaultTrue, arrayOrObject, promisedTimeout } from '@core/misc.js';
+import {
+  defaultTrue,
+  getArray,
+  promisedTimeout,
+  isNullOrUndefined,
+} from '@core/misc.js';
 import { mapObject } from '@core/object.js';
 import {
   InferResourceOptions,
@@ -47,7 +52,13 @@ import {
   ExtensionOptions,
   ExtensionSet,
 } from '@core/internal/types/extensions/index.js';
-import { SketchSettings, SketchSettingsChange, settingsToCSSettings } from '@core/types/index.js';
+import {
+  SketchSettings,
+  SketchSettingsChange,
+  SketchSettingsPaths,
+  sketchSettingsToCsSettings,
+  SYSTEM_ROOTS,
+} from '@core/types/index.js';
 import { defaults } from '@core/defaults.js';
 import { PluginOptions } from '@core/internal/types/plugins/PluginOptions.js';
 import logger from '@core/internal/logger.js';
@@ -69,6 +80,7 @@ import {
   SketchPaneOptions,
 } from '@core/sketchpane/index.js';
 import { debounce } from 'ts-debounce';
+import { SketchPathOptions } from '@core/types/sketch/SketchPathOptions.js';
 
 export class SketchRuntime<
   TSettings extends SketchSettings = any,
@@ -117,13 +129,9 @@ export class SketchRuntime<
     document.title = `${this.settings.name}`;
 
     // Create resource factories
-    await this.createResourceFactories();
+    await this.createExtensionFactories();
 
-    // Create plugin instances
-    await this.createPluginFactories();
-
-    // Create effect factories
-    await this.createEffectFactories();
+    this.initPathOptions();
 
     // Create resource instances
     await this.createResourceInstances();
@@ -160,6 +168,12 @@ export class SketchRuntime<
     this.startResourceInstances();
   }
 
+  private initPathOptions() {
+    const pathOptions: SketchPathOptions<TSettings> = {
+      bindings: this.options.bindings ?? {},
+    };
+  }
+
   async reinit(change: SketchSettingsChange<TSettings>) {
     // Create resource instances
     await this.createResourceInstances(change);
@@ -171,6 +185,69 @@ export class SketchRuntime<
     await this.createEffectInstances(change);
 
     this.startResourceInstances();
+  }
+  //#endregion
+
+  //#region Did state break
+  /**
+   * Live = a live change to the settings object - without breaking the state and causing a rerun
+   * For example: changing the background color or a variable in the settings object related to rendering (eg. amplitude, frequency, color, etc.)
+   * Breaking = a change that breaks the state and causes a rerun
+   * For example: changing the source of an audio resource or a setting in a plugin that requires it to be recreated
+   *
+   *  Live takes precedence over breaking - the settings object is a live object unless specified otherwise
+   */
+
+  private didChangeBreakState(change: SketchSettingsChange<TSettings>) {
+    const didExtensionsStateBreak = this.didExtensionsStateBreak(change);
+
+    if (didExtensionsStateBreak != null) return didExtensionsStateBreak;
+
+    return (
+      this.isPathBreakingState(change, SketchSettingsPaths) ||
+      this.isPathBreakingState(change, this.options)
+    );
+  }
+
+  private isPathBreakingState(
+    change: SketchSettingsChange<TSettings>,
+    pathOptions: SketchPathOptions,
+    root?: string,
+  ) {
+    // Everything is live by default - unless specified otherwise
+    let { live, breaking } = pathOptions;
+
+    // Default
+    // If live and breaking are both not defined - everything is live
+    if (isNullOrUndefined(live) && isNullOrUndefined(breaking)) return false;
+
+    // If live is false - everything breaks the state
+    if (live === false) return true;
+
+    // Prepare the live paths
+    live = getArray(live);
+    if (root) live = live?.map((p) => `${root}.${p}`);
+
+    // Create the pattern matching predicate
+    const predicate = matchFromArray(change.path, 'end');
+
+    if (breaking === true) return !!live?.some(predicate);
+
+    // Prepare the breaking paths
+    breaking = getArray(breaking);
+    if (root) breaking = breaking?.map((p) => `${root}.${p}`);
+
+    // If breaking is null or undefined - match the live paths
+    if (isNullOrUndefined(breaking)) return !live.some(predicate);
+    // If live is null or undefined - match the breaking paths
+    if (isNullOrUndefined(live)) return breaking.some(predicate);
+
+    const isLive = live.some(predicate);
+    const isBreaking = breaking.some(predicate);
+
+    if (isLive) return false;
+
+    return isBreaking;
   }
   //#endregion
 
@@ -197,7 +274,7 @@ export class SketchRuntime<
       this.store.settings = this.settings;
       // If animation is disabled, we should rerender the sketch
       // Reinitialize the system if the state broke
-      if (this.didStateBreak(change)) this._debouncedRun(change);
+      if (this.didChangeBreakState(change)) this._debouncedRun(change);
       else if (!this.settings.animation.animate) this.csProps.render();
     });
 
@@ -384,7 +461,6 @@ export class SketchRuntime<
         // Either a simple render or a projection enabled render will be returned
         const render = this.createRenderFunction();
         const { resize, begin, end } = this.life.callbacks;
-        const bgColor = RGBA.resolve(this.settings.background);
 
         return {
           resize: (csProps: CanvasSketchProps) => {
@@ -403,7 +479,10 @@ export class SketchRuntime<
           render: (csProps: CanvasSketchProps) => {
             this.updateProps(csProps, false);
 
-            if (bgColor) this.renderContext.main.setBackground(bgColor);
+            if (this.settings.background)
+              this.renderContext.main.setBackground(
+                RGBA.resolve(this.settings.background),
+              );
 
             this.pane?.fpsBegin();
             render(this.props);
@@ -506,7 +585,9 @@ export class SketchRuntime<
   }
 
   private _threeRenderer: WebGLRenderer;
-  createThreeRenderer: ThreeRendererCtor = <T extends THREE>(three: T) => {
+  private createThreeRenderer: ThreeRendererCtor = <T extends THREE>(
+    three: T,
+  ) => {
     const { props, renderContext } = this;
     const renderer = new three.WebGLRenderer({
       context: renderContext.main.gl,
@@ -519,7 +600,7 @@ export class SketchRuntime<
   };
 
   private _toneContext: Tone.Context;
-  createToneContext: ToneContextCtor = <T extends TONE>(tone: T) => {
+  private createToneContext: ToneContextCtor = <T extends TONE>(tone: T) => {
     const context = new tone.Context();
 
     this._toneContext = context;
@@ -558,7 +639,7 @@ export class SketchRuntime<
   //#endregion
 
   //#region Dispose previous sketch
-  disposeCurrent() {
+  private disposeCurrent() {
     if (this.sketchManager) {
       this.sketchManager.unload();
       this.sketchManager.unmount();
@@ -619,7 +700,7 @@ export class SketchRuntime<
 
   //#region Extensions (plugins, resources and effects)
   dynamicResourceInstances: Record<string, ResourceInstance[]> = {};
-  extensions = {
+  extensionSets = {
     resources: {
       root: 'resources',
       factories: {},
@@ -638,7 +719,13 @@ export class SketchRuntime<
     } as ExtensionSet<Effect, EffectInstance, EffectOptions>,
   };
 
-  private async createExtensionFactories<
+  private async createExtensionFactories() {
+    for (const set of Object.values(this.extensionSets)) {
+      await this.createExtensionSetFactories(set, this.options[set.root]);
+    }
+  }
+
+  private async createExtensionSetFactories<
     TFactory extends ExtensionFactory<TInstance, TOptions>,
     TInstance extends ExtensionInstance<TOptions>,
     TOptions extends ExtensionOptions,
@@ -696,7 +783,7 @@ export class SketchRuntime<
     return factory;
   }
 
-  private async createExtensionInstances<
+  private async createExtensionSetInstances<
     TFactory extends ExtensionFactory<TInstance, TOptions>,
     TInstance extends ExtensionInstance<TOptions>,
     TOptions extends ExtensionOptions,
@@ -739,7 +826,7 @@ export class SketchRuntime<
     return instances;
   }
 
-  prepareExtensionsBindings<
+  private prepareExtensionSetBindings<
     TFactory extends ExtensionFactory<TInstance, TOptions>,
     TInstance extends ExtensionInstance<TOptions>,
     TOptions extends ExtensionOptions,
@@ -760,11 +847,11 @@ export class SketchRuntime<
     return bindings;
   }
 
-  prepareAllExtensionsBindings() {
+  private prepareAllExtensionsBindings() {
     const bindings: SketchPaneBindings[] = [];
 
-    for (const set of Object.values(this.extensions)) {
-      const setBindings = this.prepareExtensionsBindings(set);
+    for (const set of Object.values(this.extensionSets)) {
+      const setBindings = this.prepareExtensionSetBindings(set);
 
       bindings.push(...setBindings);
     }
@@ -772,44 +859,64 @@ export class SketchRuntime<
     return bindings;
   }
 
-  didExtensionsStateBreak<
+  private didExtensionSetStateBreak<
     TFactory extends ExtensionFactory<TInstance, TOptions>,
     TInstance extends ExtensionInstance<TOptions>,
     TOptions extends ExtensionOptions,
   >(
     extensions: ExtensionSet<TFactory, TInstance, TOptions>,
     change: SketchSettingsChange<TSettings>,
-  ) {
-    const { factories } = extensions;
-    const predicate = matchFromArray(change.path, 'end');
-    const root = extensions.root;
+  ): boolean | null {
+    if (!change.affected(extensions.root)) return null;
 
+    const { factories } = extensions;
+    const root = extensions.root;
+    let result: boolean = null;
     for (const [name, factory] of Object.entries(factories)) {
       if (change.affected(`${root}.${name}`)) {
-        // If the factories breaking property is null, everything breaks.
-        // If it is an empty array, nothing breaks.
-        if (!factory.paths?.breaking) return true;
-
-        const breaking = factory.paths.breaking as string[];
-
-        if (breaking.map((path) => `${root}.${name}.${path}`).some(predicate))
-          return true;
+        result = this.isPathBreakingState(
+          change,
+          factory.paths,
+          `${root}.${name}`,
+        );
       }
     }
 
-    return false;
+    // Will return null if the path is not relevant to any of the factories
+    // Will return false if it is relevant to one of them, but path does not break state
+    // Will return true if it is relevant and it does break the state
+    return result;
   }
 
-  didAnyExtensionsStateBreak(change: SketchSettingsChange<TSettings>) {
-    return Object.values(this.extensions).some((set) =>
-      this.didExtensionsStateBreak(set, change),
-    );
+  private didExtensionsStateBreak(change: SketchSettingsChange<TSettings>) {
+    for (const set of Object.values(this.extensionSets)) {
+      const result = this.didExtensionSetStateBreak(set, change);
+      if (result != null) return result;
+    }
   }
   //#endregion
 
   //#region Resources
+  private async createResourceInstances(
+    change?: SketchSettingsChange<TSettings>,
+  ) {
+    this.props.resources = (await this.createExtensionSetInstances(
+      this.extensionSets.resources,
+      (name) => !change || change.affected(`resources.${name}`),
+    )) as any;
+  }
 
-  getResourcesAudioStream() {
+  private async startResourceInstances() {
+    for (const instance of Object.values(
+      this.extensionSets.resources.instances,
+    )) {
+      const options = instance.options as ResourceOptions;
+
+      if (options.autoStart) instance.start?.();
+    }
+  }
+
+  private getResourcesAudioStream() {
     var audioContext = new AudioContext();
     var audioSources = [];
     var gainNode = audioContext.createGain();
@@ -841,33 +948,11 @@ export class SketchRuntime<
     return audioDestination.stream;
   }
 
-  async createResourceFactories() {
-    await this.createExtensionFactories(
-      this.extensions.resources,
-      this.options.resources,
-    );
-  }
-
-  async createResourceInstances(change?: SketchSettingsChange<TSettings>) {
-    this.props.resources = (await this.createExtensionInstances(
-      this.extensions.resources,
-      (name) => !change || change.affected(`resources.${name}`),
-    )) as any;
-  }
-
-  async startResourceInstances() {
-    for (const instance of Object.values(this.extensions.resources.instances)) {
-      const options = instance.options as ResourceOptions;
-
-      if (options.autoStart) instance.start?.();
-    }
-  }
-
   getResourceInstancesByType<TResourceInstance extends ResourceInstance>(
     type: Ctor<Resource>,
   ) {
     return Object.fromEntries(
-      Object.entries(this.extensions.resources.instances)
+      Object.entries(this.extensionSets.resources.instances)
         .filter(([_, instance]) => instance.type === type)
         .map(([name, instance]) => [name, instance as TResourceInstance]),
     );
@@ -888,7 +973,7 @@ export class SketchRuntime<
   }
 
   getResourceNames<TResource extends Resource>(type: Ctor<TResource>) {
-    const { factories } = this.extensions.resources;
+    const { factories } = this.extensionSets.resources;
     const entries = Object.entries(factories);
     const filterByType = entries.filter(
       ([_, instance]) => instance.constructor === type,
@@ -941,16 +1026,12 @@ export class SketchRuntime<
   //#endregion
 
   //#region Plugins
-  async createPluginFactories() {
-    await this.createExtensionFactories(
-      this.extensions.plugins,
-      this.options.plugins,
-    );
-  }
 
-  async createPluginInstances(change?: SketchSettingsChange<TSettings>) {
-    const apis = await this.createExtensionInstances(
-      this.extensions.plugins,
+  private async createPluginInstances(
+    change?: SketchSettingsChange<TSettings>,
+  ) {
+    const apis = await this.createExtensionSetInstances(
+      this.extensionSets.plugins,
       (name, options) =>
         !change ||
         change.affected(`plugins.${name}`) ||
@@ -961,7 +1042,7 @@ export class SketchRuntime<
     );
 
     // Remove all plugin APIs from props - every single one
-    for (const name in this.extensions.plugins.factories)
+    for (const name in this.extensionSets.plugins.factories)
       delete this.props[name];
 
     // Update the props object with the final APIs
@@ -969,7 +1050,7 @@ export class SketchRuntime<
   }
 
   private async resolvePluginResources(plugin: Plugin) {
-    for (const type of arrayOrObject(plugin.resourceType)) {
+    for (const type of getArray(plugin.resourceType)) {
       let instance = this.getResourceInstance(type, plugin.options.resource);
 
       if (!instance) instance = await this.createDefaultResource(type);
@@ -978,8 +1059,8 @@ export class SketchRuntime<
     }
   }
 
-  async createDefaultResource(type: Ctor<Resource>) {
-    const { factories, instances } = this.extensions.resources;
+  private async createDefaultResource(type: Ctor<Resource>) {
+    const { factories, instances } = this.extensionSets.resources;
 
     // Create a new resource factory
     const factory = await this.createExtensionFactory(
@@ -1004,24 +1085,18 @@ export class SketchRuntime<
   //#endregion
 
   //#region Effects
-
-  async createEffectFactories() {
-    await this.createExtensionFactories(
-      this.extensions.effects,
-      this.options.effects,
-    );
-  }
-
-  async createEffectInstances(change?: SketchSettingsChange<TSettings>) {
-    await this.createExtensionInstances(
-      this.extensions.effects,
+  private async createEffectInstances(
+    change?: SketchSettingsChange<TSettings>,
+  ) {
+    await this.createExtensionSetInstances(
+      this.extensionSets.effects,
       (name) => !change || change.affected(`effects.${name}`),
     );
   }
 
-  applyEffects() {
+  private applyEffects() {
     // Filter out the effects that are not enabled
-    const effects = Object.values(this.extensions.effects.instances).filter(
+    const effects = Object.values(this.extensionSets.effects.instances).filter(
       (instance) => instance.options.enable,
     );
 
@@ -1051,44 +1126,49 @@ export class SketchRuntime<
     dom.d2.drawImage(source.canvas, 0, 0);
   }
 
-  anyEffectsEnabled() {
-    return Object.values(this.extensions.effects.instances).some(
+  private anyEffectsEnabled() {
+    return Object.values(this.extensionSets.effects.instances).some(
       (instance) => instance.options.enable,
     );
   }
   //#endregion
 
-  //#region Getters and setters
-  prepareBindings() {
+  //#region Prepare options
+  private prepareBindings() {
     return [
       ...this.prepareAllExtensionsBindings(),
-      ...arrayOrObject(this.options?.bindings),
+      ...getArray(this.options?.bindings),
       DEFAULTS?.options?.bindings ?? [],
     ];
   }
 
-  prepareIgnore() {
+  private prepareIgnore() {
     return [
       ...(this.options.ignore ?? []),
       ...(DEFAULTS?.options?.ignore ?? []),
     ];
   }
 
-  preparePaneOptions(): SketchPaneOptions<TSettings> {
-    const { pane, ignore } = this.options;
+  private preparePaneOptions(): SketchPaneOptions<TSettings> {
+    const { pane } = this.options;
 
     return {
       ...(DEFAULTS?.options?.pane ?? {}),
       ...(pane ?? {}),
       bindings: this.prepareBindings(),
-      ignore: ignore ?? [],
+      ignore: this.prepareIgnore(),
+      subPanes: {
+        system: {
+          include: SYSTEM_ROOTS,
+        },
+      },
     };
   }
   //#endregion
 
   //#region Canvas sketch settings
   prepareCanvasSketchSettings() {
-    const settings = settingsToCSSettings(this.settings);
+    const settings = sketchSettingsToCsSettings(this.settings);
 
     const { p5 } = this.options;
 
@@ -1103,7 +1183,7 @@ export class SketchRuntime<
   //#endregion
 
   //#region Create render context
-  createRenderContext() {
+  private createRenderContext() {
     const { p5, context, canvas } = this.csProps;
 
     return new RenderContext(canvas, context, p5);
@@ -1119,20 +1199,6 @@ export class SketchRuntime<
     });
 
     return context;
-  }
-  //#endregion
-
-  //#region Did state break
-  didStateBreak(change: SketchSettingsChange<TSettings>) {
-    if (!this.options.breaking || change.affected('general')) return true;
-    if (this.didAnyExtensionsStateBreak(change)) return true;
-
-    const breaking = this.options.breaking ?? [];
-    if (!breaking.length) return false;
-
-    const predicate = matchFromArray(change.path, 'end');
-
-    if (breaking.some(predicate)) return true;
   }
   //#endregion
 }

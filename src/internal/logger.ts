@@ -11,7 +11,10 @@ const style = {
   error: 'color: #d9534f',
 };
 export const logo = `IGRA (v${PACKAGE.version})`;
-const filters = ['gl_context', 'Tone'];
+const filters = [
+  'gl_context',
+  '[canvas-sketch] Could not recognize the setting',
+];
 
 // Override console functions - filter out messages if not error
 overrideConsole((console, level, msg, ...optionalParams) => {

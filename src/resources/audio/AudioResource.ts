@@ -6,6 +6,7 @@ import {
 } from './AudioResource.types.js';
 import { Resource } from '../types/Resource.js';
 import { AudioResourceInstance } from './AudioResourceInstance.js';
+import { filterObjects } from '@core/object.js';
 
 export class AudioResource extends Resource<
   AudioResourceInstance,
@@ -17,14 +18,24 @@ export class AudioResource extends Resource<
   paths = AudioResourceOptionsPaths;
 
   async init() {
+    const { device } = this.options;
     const devices = await getDevices('audio');
+    const dev = await getDevice('audio', device);
 
-    this.options.device = Math.min(devices.length - 1, this.options.device);
+    this.options.device = devices.findIndex(
+      (device) => device.deviceId === dev.deviceId,
+    );
 
     this.paths.bindings.device.options = devices.toObject(
       (device) => device.label,
       (_, index) => index,
     );
+
+    if (ASSETS.audio) {
+      this.paths.bindings.url = {
+        options: filterObjects(ASSETS.audio),
+      };
+    }
   }
 
   async createInstance() {

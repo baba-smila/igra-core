@@ -24,9 +24,13 @@ export class VideoResource extends Resource<
 
   // UI: Implement dynamic bindings according to chosen options
   async init() {
+    const { device } = this.options;
     const devices = await getDevices('video');
+    const dev = await getDevice('video', device);
 
-    this.options.device = Math.min(devices.length - 1, this.options.device);
+    this.options.device = devices.findIndex(
+      (device) => device.deviceId === dev.deviceId,
+    );
 
     this.paths.bindings.device.options = devices.toObject(
       (device) => device.label,

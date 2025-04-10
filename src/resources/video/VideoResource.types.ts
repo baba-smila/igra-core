@@ -11,7 +11,7 @@ export type VideoResourceOptions = ResourceOptions & {
   source?: VideoResourceSource;
   captureFrame?: boolean;
   // Camera related
-  device?: number;
+  device?: number | string;
   resolution?: DimensionsString;
   fps?: number;
   mirror?: boolean;

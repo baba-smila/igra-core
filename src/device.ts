@@ -1,11 +1,30 @@
-export async function getDevice(type: 'video' | 'audio', index: number = 0) {
+import logger from './internal/logger.js';
+
+export async function getDevice(
+  type: 'video' | 'audio',
+  idOrNameOrIndex: string | number,
+) {
+  let idOrName: string, index: number;
+  if (typeof idOrNameOrIndex === 'string') idOrName = idOrNameOrIndex;
+  else index = idOrNameOrIndex;
+
   const devices = await getDevices(type);
-  let device = devices[index];
+
+  if (!devices.length) throw new Error(`No ${type} devices found.`); // No devices found
+
+  let device: MediaDeviceInfo;
+  if (index) device = devices[index];
+  else if (idOrName)
+    device = devices.find(
+      (d) => d.deviceId === idOrName || d.label.includes(idOrName),
+    );
 
   if (!device) {
-    if (index > 0) device = devices[0]; // Try the first device if the index is not 0
+    device = devices[0];
 
-    if (!device) throw new Error(`No ${type} devices found`); // Still no device found
+    logger.warn(
+      `No ${type} device found with index or id, index or name ${idOrNameOrIndex}, using '${device.label}' instead.`,
+    );
   }
 
   return device;

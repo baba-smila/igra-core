@@ -40,7 +40,7 @@ export type SketchPaneButtonsRow = {
 };
 export type SketchPaneButtons = SketchPaneButtonsRow[];
 
-export type SketchPaneBindingParams = BindingParams & { inherit?: boolean }; // TODO: Solve this inheritance problem
+export type SketchPaneBindingParams = BindingParams & { preventInherit?: boolean }; // TODO: Solve this inheritance problem
 export type SketchPaneBindings<T extends object = any> = {
   [path in Path<T>]?: PathType<T, path> extends object
     ? SketchPaneObjectBindings<PathType<T, path>>

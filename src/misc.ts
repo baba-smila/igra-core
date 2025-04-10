@@ -1,5 +1,9 @@
 import _ from 'lodash';
 
+export function isNullOrUndefined(val: any) {
+  return val === null || val === undefined;
+}
+
 export async function findValidUrlExtension(
   basePath: string,
   ...extensions: string[]
@@ -20,7 +24,7 @@ export async function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export function arrayOrObject<T extends object>(value: T | T[]): T[] {
+export function getArray<T>(value: T | T[]): T[] {
   if (!value) return [];
 
   return Array.isArray(value) ? value : [value];

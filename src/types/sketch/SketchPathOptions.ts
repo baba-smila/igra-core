@@ -13,18 +13,21 @@ export type SketchPathOptions<T extends object = any> = {
   ignore?: AnyPath<T>[];
 
   /**
-   * Paths that would break the state and cause a rerun.
-   * These can be patterns as well.
-   * If it's null or undefined, everything is considered breaking except what is defined in live.
-   * If it's an empty array, nothing is considered breaking and everything is considered live.
-   */
-  breaking?: AnyPath<T>[];
-
-  /**
    * Paths that are live and will not break the state and cause a rerun.
    * These can be patterns as well.
-   * If it's null or undefined, everything is considered live except what is defined in breaking.
-   * If it's an empty array, nothing is considered live and everything is considered breaking.
+   * By default - everything is live and nothing breaks the state and causes a rerun.
+   * Undefined or null means that everything is live and nothing breaks the state and causes a rerun - unless specified in breaking.
+   * False means that no path is live and everything breaks the state and causes a rerun.
+   * Providing paths means that only these paths are live and everything else breaks the state and causes a rerun.
    */
-  live?: AnyPath<T>[];
+  live?: false | AnyPath<T> | AnyPath<T>[];
+
+  /**
+   * Paths that would break the state and cause a rerun.
+   * These can be patterns as well.
+   * Undefined or null mean that nothing breaks the state.
+   * True means that everything breaks the state unless specified in live.
+   * Providing paths means that only these paths break the state and cause a rerun.
+   */
+  breaking?: true | AnyPath<T> | AnyPath<T>[];
 };

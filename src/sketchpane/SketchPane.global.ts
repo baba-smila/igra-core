@@ -18,7 +18,6 @@ export const globalBindings: SketchPaneBindings = {
     options: ['normal', 'curved'].toObject(),
   },
   composition: {
-    inherit: true,
     timing: {
       options: ['before', 'after'].toObject(),
     },
@@ -27,7 +26,6 @@ export const globalBindings: SketchPaneBindings = {
     },
   },
   'equations*': {
-    inherit: true,
     textarea: true,
   },
 };

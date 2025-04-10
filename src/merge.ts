@@ -40,9 +40,8 @@ export function _mergeWithArrays<T extends object>(
       !!firstVal &&
       typeof secondVal == 'object' &&
       !!secondVal
-      // !firstVal?.__primitive &&
-      // !secondVal?.__primitive
     )
+      // Recurse through objects
       return _mergeWithArrays(toOrigin, firstVal, secondVal);
     else return secondVal;
   });
@@ -51,17 +50,21 @@ export function _mergeWithArrays<T extends object>(
 function mergeArrays(toOrigin: boolean, firstArr: any[], secondArr: any[]) {
   const result = [];
 
+  // If both arrays are of primitives - concat them
+  // if (typeof firstArr[0] != 'object' && typeof secondArr[0] != 'object')
+  //   return firstArr.concat(secondArr);
+
   multipleForEach(firstArr, secondArr, ([firstItem, secondItem]) => {
     if (Array.isArray(firstItem) && Array.isArray(secondItem))
+      // If both items are arrays
+      // Recurse through sub arrays
       result.push(mergeArrays(toOrigin, firstItem, secondItem));
-    else if (
-      typeof firstItem == 'object' &&
-      typeof secondItem == 'object'
-      // !firstItem?.__primitive &&
-      // !secondItem?.__primitive
-    )
+    else if (typeof firstItem == 'object' && typeof secondItem == 'object')
+      // If both items are objects - merge them
       result.push(_mergeWithArrays(toOrigin, firstItem, secondItem));
-    else result.push(toOrigin ? firstItem : secondItem);
+    else
+      // If both items are not objects - take the second item
+      result.push(toOrigin ? firstItem : secondItem);
   });
 
   return result;

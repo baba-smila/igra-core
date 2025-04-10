@@ -3,24 +3,26 @@ import {
   SketchAnimationSettingsBindings,
   SketchDimensionsSettings,
   SketchDimensionsSettingsBindings,
+  SketchEffects,
   SketchExportSettings,
   SketchExportSettingsBindings,
+  SketchPlugins,
   SketchRenderSettings,
   SketchRenderSettingsBindings,
+  SketchResources,
 } from './SketchSettings.types.js';
 import { d } from '@core/defaults.js';
-import {
-  InferPluginOptions,
-  Plugins,
-} from '@core/internal/types/plugins/index.js';
-import { InferResourceOptions } from '@core/resources/types/ResourceOptions.js';
+import { Plugins } from '@core/internal/types/plugins/index.js';
 import { Resources } from '@core/resources/types/Resource.js';
 import { Effects } from '@core/art/effects/types/Effect.js';
-import { InferEffectOptions } from '@core/art/effects/types/EffectOptions.js';
 import { ColorParam } from '@core/art/style/index.js';
 import { CanvasSketchSettings } from 'canvas-sketch-types/canvas-sketch/lib/core/SketchManager.js';
 import _ from 'lodash';
 import { SketchPathOptions } from './SketchPathOptions.js';
+
+export const RUNTIME_ROOTS = ['resources', 'plugins', 'effects'];
+export const CANVAS_ROOTS = ['dimensions', 'animation', 'render', 'export'];
+export const SYSTEM_ROOTS = [...RUNTIME_ROOTS, ...CANVAS_ROOTS];
 
 /**
  * Represents the settings for a sketch, including general settings, plugins, resources, and effects.
@@ -104,42 +106,15 @@ export const SketchSettingsPaths: SketchPathOptions = {
     '^name': {
       disabled: true,
     },
-    animation: { inherit: true, ...SketchAnimationSettingsBindings },
-    dimensions: { inherit: true, ...SketchDimensionsSettingsBindings },
-    render: { inherit: true, ...SketchRenderSettingsBindings },
-    export: { inherit: true, ...SketchExportSettingsBindings },
+    animation: SketchAnimationSettingsBindings,
+    dimensions: SketchDimensionsSettingsBindings,
+    render: SketchRenderSettingsBindings,
+    export: SketchExportSettingsBindings,
   },
 };
 
-/**
- * Represents the configuration for resources used in a sketch.
- *
- * @template TResources - The type of resources.
- */
-type SketchResources<TResources extends Resources> = {
-  [key in keyof TResources]?: InferResourceOptions<TResources[key]>;
-};
-
-/**
- * Represents the configuration for plugins used in a sketch.
- *
- * @template TPlugins - The type of plugins.
- */
-type SketchPlugins<TPlugins extends Plugins> = {
-  [key in keyof TPlugins]?: InferPluginOptions<TPlugins[key]>;
-};
-
-/**
- * Represents the configuration for effects applied to a sketch.
- *
- * @template TEffects - The type of effects.
- */
-type SketchEffects<TEffects extends Effects> = {
-  [key in keyof TEffects]?: InferEffectOptions<TEffects[key]>;
-};
-
 /** Convert a SketchSettings object to a canvas-sketch settings object */
-export function settingsToCSSettings(settings: SketchSettings) {
+export function sketchSettingsToCsSettings(settings: SketchSettings) {
   // Clone
   settings = _.cloneDeep(settings);
 
@@ -149,7 +124,7 @@ export function settingsToCSSettings(settings: SketchSettings) {
   let { fps, duration } = animation;
   let { width, height } = dimensions;
 
-  // The reason for deleting properties is not to supply canvas-sketch with anything unnecessary
+  // The reason for deleting properties is not to supply canvas-sketch with anything unnecessarys
   delete settings.dimensions;
   delete settings.animation;
   delete settings.export;

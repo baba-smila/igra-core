@@ -1,10 +1,38 @@
-import _ from 'lodash';
 import { ImageType } from '../ImageType.js';
 import { SketchPaneBindings } from '@core/sketchpane/SketchPane.options.js';
-import { CanvasSketchSettings } from 'canvas-sketch-types/canvas-sketch/lib/core/SketchManager.js';
-import _p5 from 'p5';
 import { VideoCodec, VideoType } from '../VideoType.js';
-import { SketchSettings } from './SketchSettings.js';
+import { Effects, InferEffectOptions } from '@core/art/effects/index.js';
+import { Plugins } from '@core/internal/types/plugins/Plugin.js';
+import { InferPluginOptions } from '@core/internal/types/plugins/PluginOptions.js';
+import { Resources } from '@core/resources/types/Resource.js';
+import { InferResourceOptions } from '@core/resources/types/ResourceOptions.js';
+
+/**
+ * Represents the configuration for resources used in a sketch.
+ *
+ * @template TResources - The type of resources.
+ */
+export type SketchResources<TResources extends Resources> = {
+  [key in keyof TResources]?: InferResourceOptions<TResources[key]>;
+};
+
+/**
+ * Represents the configuration for plugins used in a sketch.
+ *
+ * @template TPlugins - The type of plugins.
+ */
+export type SketchPlugins<TPlugins extends Plugins> = {
+  [key in keyof TPlugins]?: InferPluginOptions<TPlugins[key]>;
+};
+
+/**
+ * Represents the configuration for effects applied to a sketch.
+ *
+ * @template TEffects - The type of effects.
+ */
+export type SketchEffects<TEffects extends Effects> = {
+  [key in keyof TEffects]?: InferEffectOptions<TEffects[key]>;
+};
 
 export type SketchRenderSettings = {
   /**
@@ -240,7 +268,6 @@ export const SketchExportSettings: SketchExportSettings = {
 export const SketchExportSettingsBindings: SketchPaneBindings<SketchExportSettings> =
   {
     image: {
-      inherit: true,
       quality: {
         step: 1,
         min: 0,
@@ -251,7 +278,6 @@ export const SketchExportSettingsBindings: SketchPaneBindings<SketchExportSettin
       },
     },
     video: {
-      inherit: true,
       fps: {
         step: 1,
         min: 0,

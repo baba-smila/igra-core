@@ -1,4 +1,4 @@
-import { SketchSettings } from '@core/types/sketch/SketchSettings.js';
+import { SketchSettings } from './SketchSettings.js';
 import { SketchPaneOptions } from '@core/sketchpane/SketchPane.options.js';
 
 export type Sketches<TSettings extends SketchSettings = SketchSettings> = {

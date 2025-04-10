@@ -3,9 +3,12 @@ import { globalBindings, globalIgnore } from './SketchPane.global.js';
 import { BindingApi, ContainerApi, MonitorBindingValue } from '@tweakpane/core';
 import '@core/extensions/index.js';
 import {
+  CANVAS_ROOTS,
+  RUNTIME_ROOTS,
   SketchSettings,
   SketchSettingsChange,
   SketchSettingsChangeCallback,
+  SYSTEM_ROOTS,
 } from '@core/types/sketch/index.js';
 import jQuery from 'jquery';
 import { PaneBindingMap } from './SketchPane.types.js';
@@ -20,7 +23,6 @@ import {
   SketchPaneObjectBindings,
   SketchPaneBindingParams,
 } from './SketchPane.options.js';
-import { RUNTIME_TABS, SKETCH_TABS } from './SketchPane.tabs.js';
 // import '@core/jquery/highlight-within-textarea';
 
 export function autoBind<TSettings extends SketchSettings>(
@@ -163,14 +165,11 @@ export function autoBind<TSettings extends SketchSettings>(
 
     // If root - use tabs if there are multiple root objects
     if (root && objectEntries.length > 1) {
-      const systemTabs = [...RUNTIME_TABS, ...SKETCH_TABS];
-      createTabBindings(objectEntries, systemTabs, true);
-      createTabBindings(objectEntries, RUNTIME_TABS);
-      createTabBindings(objectEntries, SKETCH_TABS);
-    }
-    // Otherwise, recursively add folders
-    else {
-      // Add object bindings recursively
+      createTabs(objectEntries, SYSTEM_ROOTS, true);
+      createTabs(objectEntries, RUNTIME_ROOTS);
+      createTabs(objectEntries, CANVAS_ROOTS);
+    } else {
+      // Otherwise, recursively add folders
       for (const [key, obj] of objectEntries) {
         const path = `${parentPath}${key}`;
 
@@ -207,7 +206,7 @@ export function autoBind<TSettings extends SketchSettings>(
 
     return Object.entries(bindingMap).length ? bindingMap : null;
 
-    function createTabBindings(
+    function createTabs(
       objectEntries: [string, object][],
       props: string[],
       filterPropsOut: boolean = false,
@@ -265,7 +264,7 @@ export function autoBind<TSettings extends SketchSettings>(
   ): SketchPaneObjectBindings {
     return {
       ...(parentBindings || {}),
-      ...(bindings?.inherit ? bindings : {}),
+      ...(!bindings?.preventInherit ? bindings : {}),
     } as any;
   }
 

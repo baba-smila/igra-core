@@ -158,7 +158,7 @@ export class RGBA /*extends Primitive*/ {
   //#endregion
 
   //#region Static utility methods
-  // private static _cache: { [key: string]: RGBA } = {};
+  private static _cache: { [key: string]: RGBA } = {};
   static resolve(color: ColorParam): RGBA {
     if (!color) return null;
 
@@ -166,17 +166,15 @@ export class RGBA /*extends Primitive*/ {
 
     if (typeof color != 'string') return null;
 
-    if (color.startsWith('rgba')) return RGBA.fromRGBAString(color);
-    else if (color.startsWith('rgb')) return RGBA.fromRGBString(color);
-    else if (color.startsWith('#')) return RGBA.fromHex(color);
-    else return ColorRGBAs[color.toLowerCase()];
+    if (RGBA._cache[color]) return RGBA._cache[color];
 
-    // if (color.startsWith('#'))
-    //   return (RGBA._cache[color] = RGBA.fromHex(color));
-    // else if (color.startsWith('rgba'))
-    //   return (RGBA._cache[color] = RGBA.fromRGBAString(color));
-    // else if (color.startsWith('rgb'))
-    //   return (RGBA._cache[color] = RGBA.fromRGBString(color));
+    if (color.startsWith('rgba'))
+      return (RGBA._cache[color] = RGBA.fromRGBAString(color));
+    else if (color.startsWith('rgb'))
+      return (RGBA._cache[color] = RGBA.fromRGBString(color));
+    else if (color.startsWith('#'))
+      return (RGBA._cache[color] = RGBA.fromHex(color));
+    else return (RGBA._cache[color] = ColorRGBAs[color.toLowerCase()]);
   }
 
   static fromHSLA(h: number, s: number, l: number, a = 1): RGBA {

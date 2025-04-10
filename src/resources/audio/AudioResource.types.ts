@@ -14,7 +14,7 @@ export const AudioResourceSource: AudioResourceSource[] = [
 export type AudioResourceOptions = ResourceOptions & {
   source?: AudioResourceSource;
   // Microphone related
-  device?: number;
+  device?: number | string;
 
   // File related
   url?: string;

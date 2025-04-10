@@ -77,7 +77,7 @@ export type SketchOptions<
      * The keys are the IDs of the sub-panes, and the values are the options for each sub-pane.
      * The sub-panes can be used to group settings together for better organization and comfortability.
      */
-    subPanes?: { [id: string]: SketchSubPaneOptions<TSettings> };
+    // subPanes?: { [id: string]: SketchSubPaneOptions<TSettings> };
   };
 
   /**
@@ -106,7 +106,10 @@ export const SketchOptions: SketchOptions<any, any> = {
   plugins: {},
   resources: {},
   bindings: {},
-  pane: {},
+  pane: {
+    hidden: false,
+    expanded: false,
+  },
   p5: false,
   tone: false,
   boot: true,
