@@ -1,3 +1,7 @@
+import { lerp, LerpEasing } from '@core/math/lerp.js';
+import { clamp } from '@core/math/misc.js';
+import { mapRange } from '@core/math/range.js';
+
 declare global {
   interface Number {
     in(...values: number[]): boolean;
@@ -15,29 +19,44 @@ declare global {
     percentageOf(value: number): number;
     fromPercentage(value: number): number;
     decimalRound(places: number): number;
-    mapRange(
+    map(
       fromStart: number,
       fromEnd: number,
       toStart: number,
       toEnd: number,
+      clamp?: boolean,
     ): number;
+    clamp(min: number, max: number): number;
+    lerp(to: number, percent: number, easing?: LerpEasing): number;
   }
 }
 
-export function clamp(input: number, min: number, max: number): number {
-  return input < min ? min : input > max ? max : input;
-}
+Number.prototype.lerp = function (
+  this: number,
+  to: number,
+  percent: number,
+  easing?: LerpEasing,
+) {
+  return lerp(this, to, percent, easing);
+};
 
-Number.prototype.mapRange = function map(
+Number.prototype.clamp = function (
+  this: number,
+  min: number,
+  max: number,
+): number {
+  return clamp(this, min, max);
+};
+
+Number.prototype.map = function map(
   this: number,
   fromStart: number,
   toStart: number,
   fromEnd: number,
   toEnd: number,
+  clamp = true,
 ): number {
-  const mapped: number =
-    ((this - fromStart) * (toEnd - fromEnd)) / (toStart - fromStart) + fromEnd;
-  return clamp(mapped, fromEnd, toEnd);
+  return mapRange(this, fromStart, fromEnd, toStart, toEnd, clamp);
 };
 
 Number.prototype.decimalRound = function (
@@ -66,23 +85,26 @@ Number.prototype.fromPercentage = function (
 Number.prototype.stepValue = function (this: number): number {
   if (this === 0 || this === 1) return 1;
 
-  if (this.isFloat()) {
-    const length = this.toString().split('.')[1].length - 1;
-    return parseFloat(`0.${'0'.repeat(Math.min(3, length))}1`);
-  } else {
-    const length = this.toString().length - 1;
-    const base = parseInt(`1${'0'.repeat(Math.min(3, length))}`);
+  if (this.isFloat()) return 0.01;
+  else return 1;
 
-    if (this % base > 0) return (this % base).stepValue();
+  // if (this.isFloat()) {
+  //   const length = this.toString().split('.')[1].length - 1;
+  //   return parseFloat(`0.${'0'.repeat(Math.min(3, length))}1`);
+  // } else {
+  //   const length = this.toString().length - 1;
+  //   const base = parseInt(`1${'0'.repeat(Math.min(3, length))}`);
 
-    return base;
-  }
+  //   if (this % base > 0) return (this % base).stepValue();
+
+  //   return base;
+  // }
 };
 
 Number.prototype.maxValue = function (this: number): number {
-  if (this === 0) return 100;
-
-  return (this / this) * 100;
+  // check if this is float
+  if (this.isFloat()) return 10;
+  else return 1000;
 };
 
 Number.prototype.incByStep = function (

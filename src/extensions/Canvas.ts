@@ -3,12 +3,13 @@ import { RenderContext } from '@core/types/class/RenderContext.js';
 declare global {
   interface HTMLCanvasElement {
     worker(action: string, writeBack?: boolean): () => Promise<ImageData>;
-    manipulate(
-      action: (d2: CanvasRenderingContext2D, canvas: OffscreenCanvas) => void,
-    ): OffscreenCanvas;
+    manipulate: ReturnType<typeof manipulate<HTMLCanvasElement>>;
   }
 
-  interface OffscreenCanvas extends HTMLCanvasElement {}
+  interface OffscreenCanvas {
+    worker(action: string, writeBack?: boolean): () => Promise<ImageData>;
+    manipulate: ReturnType<typeof manipulate<OffscreenCanvas>>;
+  }
 }
 
 if (typeof HTMLCanvasElement !== 'undefined') {
@@ -27,14 +28,15 @@ if (typeof HTMLCanvasElement !== 'undefined') {
     return context.worker(width, height, action, writeBack);
   };
 
-  HTML.manipulate = Offscreen.manipulate = manipulate<HTMLCanvasElement>();
+  HTML.manipulate = manipulate<HTMLCanvasElement>();
+  Offscreen.manipulate = manipulate<OffscreenCanvas>();
 }
 
 export function manipulate<T extends { width: number; height: number }>() {
   return function (
     this: T,
     action: (
-      this: T,
+      self: T,
       d2: CanvasRenderingContext2D,
       canvas: OffscreenCanvas,
     ) => void,
@@ -43,7 +45,7 @@ export function manipulate<T extends { width: number; height: number }>() {
     const height = this.height;
     const { canvas, d2 } = RenderContext.createOffscreen(width, height);
 
-    action.call(this, d2, canvas);
+    action(this, d2, canvas);
 
     return canvas;
   };

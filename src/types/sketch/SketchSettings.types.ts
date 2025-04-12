@@ -40,6 +40,11 @@ export type SketchRenderSettings = {
    */
   gl?: boolean;
   /**
+   * Whether to create a 2d wrapper for the WebGL context for rendering.
+   * Allows using 2D canvas methods on a WebGL context.
+   */
+  gl2d?: boolean;
+  /**
    * Whether to flush the rendering context.
    */
   flush?: boolean;
@@ -47,6 +52,7 @@ export type SketchRenderSettings = {
 
 export const SketchRenderSettings: SketchRenderSettings = {
   gl: false,
+  gl2d: true,
   flush: false,
 };
 

@@ -85,11 +85,9 @@ export class Vector /* extends Primitive*/ {
   // }
 
   lerp(target: Vector, percent: number, easing?: LerpEasing): Vector {
-    const x = lerp(this.x, target.x, percent, easing);
-    const y = lerp(this.y, target.y, percent, easing);
-
-    let z: number;
-    if (this.z) z = lerp(this.z, target.z, percent, easing);
+    const x = this.x.lerp(target.x, percent, easing);
+    const y = this.y.lerp(target.y, percent, easing);
+    const z = this.z?.lerp(target.z, percent, easing);
 
     return new Vector(x, y, z);
   }

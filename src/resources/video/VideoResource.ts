@@ -2,12 +2,11 @@ import { getDevice, getDevices } from '../../device.js';
 import { Resource } from '../types/Resource.js';
 import {
   VideoResourceOptions,
-  VideoResourceOptionsBindings,
+  VideoResourceOptionsPaths,
 } from './VideoResource.types.js';
 import '@core/global.js';
 import { filterObjects } from '@core/object.js';
 import { VideoResourceInstance } from './VideoResourceInstance.js';
-import { SketchPathOptions } from '@core/types/sketch/SketchPathOptions.js';
 
 export class VideoResource extends Resource<
   VideoResourceInstance,
@@ -18,11 +17,8 @@ export class VideoResource extends Resource<
 
   defaults = VideoResourceOptions;
 
-  paths?: SketchPathOptions<VideoResourceOptions> = {
-    bindings: VideoResourceOptionsBindings,
-  };
+  paths = VideoResourceOptionsPaths;
 
-  // UI: Implement dynamic bindings according to chosen options
   async init() {
     const { device } = this.options;
     const devices = await getDevices('video');

@@ -4,26 +4,26 @@ export async function getDevice(
   type: 'video' | 'audio',
   idOrNameOrIndex: string | number,
 ) {
-  let idOrName: string, index: number;
-  if (typeof idOrNameOrIndex === 'string') idOrName = idOrNameOrIndex;
-  else index = idOrNameOrIndex;
-
   const devices = await getDevices(type);
-
   if (!devices.length) throw new Error(`No ${type} devices found.`); // No devices found
 
+  let idOrName: string, index: number;
+  if (typeof idOrNameOrIndex === 'string') idOrName = idOrNameOrIndex;
+  else if (typeof index == 'number') index = idOrNameOrIndex;
+  else index = 0;
+
   let device: MediaDeviceInfo;
-  if (index) device = devices[index];
-  else if (idOrName)
+  if (idOrName)
     device = devices.find(
       (d) => d.deviceId === idOrName || d.label.includes(idOrName),
     );
+  else device = devices[index];
 
   if (!device) {
     device = devices[0];
 
     logger.warn(
-      `No ${type} device found with index or id, index or name ${idOrNameOrIndex}, using '${device.label}' instead.`,
+      `No ${type} device found with index, id or part of name '${idOrNameOrIndex}', using '${device.label}' instead.`,
     );
   }
 

@@ -2,18 +2,21 @@
 
 import p5 from 'p5';
 import { ImageType } from '@core/types/ImageType.js';
-import { invokeSaveAsDialog } from 'recordrtc';
 import { RGBA } from '@core/art/style/index.js';
 import {
   Canvas,
   CanvasContext,
-  Context2D,
-  ContextGL,
+  GLRenderingContext,
 } from '@core/types/Canvas.js';
-import { defaults } from '@core/defaults.js';
+import { downloadFile } from '@core/misc.js';
+import { CanvasWebGL2DRenderingContext } from '@core/d2gl/CanvasWebGLRenderingContext.js';
 
-export type CreateRenderContextOptions = {
+export type RenderContextOptions = {
   p5?: p5;
+  d2gl?: boolean;
+};
+
+export type CreateRenderContextOptions = RenderContextOptions & {
   willReadFrequently?: boolean;
   gl?: boolean;
 };
@@ -22,24 +25,27 @@ export class RenderContext<TCanvas extends Canvas = Canvas>
   implements RenderContext<TCanvas>
 {
   constructor(
-    canvas: TCanvas,
+    public canvas: TCanvas,
     public ctx: CanvasContext,
-    p5?: p5,
+    public options?: RenderContextOptions,
   ) {
     if (
       ctx instanceof CanvasRenderingContext2D ||
       ctx instanceof OffscreenCanvasRenderingContext2D
-    )
+    ) {
       this.d2 = ctx as any;
-    else this.gl = ctx;
-    this.canvas = canvas;
-    this.p = p5;
+      this.p = options?.p5;
+    } else {
+      this.gl = ctx;
+      this.isGL = true;
+      if (options?.d2gl) this.d2 = new CanvasWebGL2DRenderingContext(canvas);
+    }
   }
 
-  d2?: Context2D<TCanvas>;
-  gl?: ContextGL;
+  d2?: CanvasRenderingContext2D;
+  gl?: GLRenderingContext;
+  isGL?: boolean;
   p?: p5;
-  canvas: TCanvas;
 
   async toDataURL?(type?: ImageType, quality?: any) {
     const blob = await this.toBlob(type, quality);
@@ -65,7 +71,7 @@ export class RenderContext<TCanvas extends Canvas = Canvas>
   async downloadAsImage?(type?: ImageType, quality?: any, filename?: string) {
     const blob = await this.toBlob(type, quality);
 
-    invokeSaveAsDialog(blob, filename);
+    downloadFile(filename, blob, type);
   }
 
   setBackground?(rgba: RGBA) {
@@ -92,21 +98,22 @@ export class RenderContext<TCanvas extends Canvas = Canvas>
     options: CreateRenderContextOptions = {
       willReadFrequently: false,
       gl: false,
-      p5: null,
     },
   ) {
-    const { gl, willReadFrequently, p5 } = defaults(options, {
-      willReadFrequently: false,
-      gl: false,
-    });
-
     const canvas = new OffscreenCanvas(width, height);
-    const context = canvas.getContext(gl ? 'webgl' : '2d', {
-      willReadFrequently,
+    const context = canvas.getContext(options?.gl ? 'webgl' : '2d', {
+      willReadFrequently: !!options?.willReadFrequently,
     });
 
-    let p = p5?.createGraphics(width, height, context.canvas as any);
+    let pGraphics = options?.p5?.createGraphics(
+      width,
+      height,
+      context.canvas as any,
+    );
 
-    return new RenderContext<OffscreenCanvas>(canvas, context as any, p);
+    return new RenderContext<OffscreenCanvas>(canvas, context as any, {
+      p5: pGraphics,
+      ...(options || {}),
+    });
   }
 }

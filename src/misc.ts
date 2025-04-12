@@ -25,7 +25,7 @@ export async function wait(ms: number): Promise<void> {
 }
 
 export function getArray<T>(value: T | T[]): T[] {
-  if (!value) return [];
+  if (!value) return null;
 
   return Array.isArray(value) ? value : [value];
 }
@@ -69,3 +69,26 @@ export async function promisedTimeout<T>(
 //   link.dispatchEvent(evt);
 //   link.remove();
 // }
+
+export function downloadFile(
+  filename: string,
+  content: string | Blob,
+  type: string,
+): void {
+  const blob =
+    content instanceof Blob ? content : new Blob([content], { type });
+  const link = document.createElement('a');
+
+  link.download = filename;
+  link.href = URL.createObjectURL(blob);
+  link.dataset.downloadurl = [type, link.download, link.href].join(':');
+
+  const evt = new MouseEvent('click', {
+    view: window,
+    bubbles: true,
+    cancelable: true,
+  });
+
+  link.dispatchEvent(evt);
+  link.remove();
+}

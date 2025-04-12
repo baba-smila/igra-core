@@ -2,9 +2,7 @@ import { manipulate } from './Canvas.js';
 
 declare global {
   interface HTMLImageElement {
-    manipulate(
-      action: (d2: CanvasRenderingContext2D, canvas: OffscreenCanvas) => void,
-    ): OffscreenCanvas;
+    manipulate: ReturnType<typeof manipulate<HTMLImageElement>>;
   }
 }
 

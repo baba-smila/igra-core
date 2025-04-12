@@ -17,13 +17,10 @@ import {
 } from '@core/art/effects/types/Effect.js';
 import { SketchLife } from './class/SketchLife.js';
 import { RGBA } from '@core/art/style/index.js';
-import $ from 'jquery';
 // import { enableWebGLCanvas } from '@core/gl2d';
 
 // TODO: Composition layering - create a layering system for sketches - with an option to import and export igra runtimes as layers
 // PROJECT: Scenes - ability to create multiple scenes depending on the sketch time/frame - with an option to import and export igra runtimes as scenes
-// PROJECT: Effects - create global effects for sketches - provided in options
-// PROJECT: Video audio export - using canvas and audio resources
 
 /**
  * The `sketch` function serves as the main entry point for creating and managing a sketch in the framework.

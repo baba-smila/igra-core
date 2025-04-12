@@ -1,7 +1,5 @@
-import { ResourceInstance } from '../types/ResourceInstance.js';
 import { ResourceOptions } from '../types/ResourceOptions.js';
 import { d } from '@core/defaults.js';
-import { ImageResource } from './ImageResource.js';
 import { SketchPathOptions } from '@core/types/sketch/SketchPathOptions.js';
 
 export type ImageResourceSource = 'camera' | 'file';
@@ -20,6 +18,7 @@ export const ImageResourceOptions: ImageResourceOptions = {
 
 export const ImageResourceOptionsPaths: SketchPathOptions<ImageResourceOptions> =
   {
+    live: false,
     bindings: {
       url: {},
     },

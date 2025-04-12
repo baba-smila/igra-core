@@ -91,10 +91,10 @@ export function colorMapRange(
   const endColorRGBA = RGBA.resolve(endColor);
 
   return new RGBA(
-    math.mapRange(value, start, end, startColorRGBA.r, endColorRGBA.r),
-    math.mapRange(value, start, end, startColorRGBA.g, endColorRGBA.g),
-    math.mapRange(value, start, end, startColorRGBA.b, endColorRGBA.b),
-    math.mapRange(value, start, end, startColorRGBA.a, endColorRGBA.a),
+    value.map(start, end, startColorRGBA.r, endColorRGBA.r),
+    value.map(start, end, startColorRGBA.g, endColorRGBA.g),
+    value.map(start, end, startColorRGBA.b, endColorRGBA.b),
+    value.map(start, end, startColorRGBA.a, endColorRGBA.a),
   );
 }
 

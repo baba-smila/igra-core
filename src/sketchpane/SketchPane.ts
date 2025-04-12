@@ -32,7 +32,7 @@ import {
   SketchPaneOptionsBase,
 } from './SketchPane.options.js';
 
-// TODO: Separate Tweakpane UI logic from SketchPane logic - create abstraction
+// LOW: Separate Tweakpane UI logic from SketchPane logic - create abstraction
 // PROJECT: SketchPane and UI with react
 export class SketchPane<TSettings extends SketchSettings = any>
   extends SocketClientBase<SketchGatewayEvents<TSettings>>
@@ -242,7 +242,6 @@ export class SketchPane<TSettings extends SketchSettings = any>
     this.createSelectSketchControl(this.selectSketchPane);
   }
 
-  // TODO: Finish up sketch selection
   private createSelectSketchControl(pane: Pane) {
     this.sketchBindings.list = pane
       .addBinding(this.sketch.state, 'currentValue', {

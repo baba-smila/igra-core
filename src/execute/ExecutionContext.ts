@@ -540,7 +540,7 @@ export class ExecutionContext {
     // Disable vite's publicDir - using multipleAssets plugin instead
     viteOptions.publicDir = false;
     viteOptions.plugins.push(
-      // react(), // TODO: Add react support
+      // react(), // TODO: Add react/three-fiber support
       multipleAssets(assetDirs),
     );
   }

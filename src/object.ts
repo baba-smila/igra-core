@@ -1,5 +1,5 @@
 import _ from 'lodash';
-import { shuffleArray } from './extensions/index.js';
+import '@core/extensions/index.js';
 
 /**
  * This code is licensed under the terms of the MIT license
@@ -112,7 +112,7 @@ export function emptyObject(obj: object): void {
 export function shuffleObject<T extends object>(obj: T): T {
   const newObj: T = {} as T;
   const keys = Object.keys(obj);
-  const shuffled = shuffleArray(keys);
+  const shuffled = keys.shuffle();
 
   keys.forEach((_, i) => (newObj[shuffled[i]] = obj[keys[i]]));
 

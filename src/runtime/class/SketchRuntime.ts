@@ -229,7 +229,7 @@ export class SketchRuntime<
     if (root) live = live?.map((p) => `${root}.${p}`);
 
     // Create the pattern matching predicate
-    const predicate = matchFromArray(change.path, 'end');
+    const predicate = matchFromArray(change.path, 'start');
 
     if (breaking === true) return !!live?.some(predicate);
 
@@ -242,12 +242,9 @@ export class SketchRuntime<
     // If live is null or undefined - match the breaking paths
     if (isNullOrUndefined(live)) return breaking.some(predicate);
 
-    const isLive = live.some(predicate);
-    const isBreaking = breaking.some(predicate);
+    if (live.some(predicate)) return false;
 
-    if (isLive) return false;
-
-    return isBreaking;
+    return breaking.some(predicate);
   }
   //#endregion
 
@@ -1186,7 +1183,10 @@ export class SketchRuntime<
   private createRenderContext() {
     const { p5, context, canvas } = this.csProps;
 
-    return new RenderContext(canvas, context, p5);
+    return new RenderContext(canvas, context, {
+      p5,
+      d2gl: this.settings.render.gl2d,
+    });
   }
 
   createOffscreenRenderContext() {

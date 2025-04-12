@@ -6,18 +6,18 @@ import { SketchSettingsPaths } from '@core/types/index.js';
 
 export const globalBindings: SketchPaneBindings = {
   ...SketchSettingsPaths.bindings,
-  shape: {
+  '*shape': {
     options: Shapes.toObject(),
   },
-  opacity: {
+  '*opacity': {
     min: 0,
     max: 1,
     step: 0.01,
   },
-  vertex: {
+  '*vertex': {
     options: ['normal', 'curved'].toObject(),
   },
-  composition: {
+  '*composition': {
     timing: {
       options: ['before', 'after'].toObject(),
     },
@@ -25,7 +25,7 @@ export const globalBindings: SketchPaneBindings = {
       options: CompositeOperation.toObject(),
     },
   },
-  'equations*': {
+  '*equations': {
     textarea: true,
   },
 };

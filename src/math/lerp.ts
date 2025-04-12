@@ -36,22 +36,22 @@
  * - **bounceOut**: Bounce effect decelerating out.
  * - **bounceInOut**: Bounce effect accelerating and decelerating.
  *
- * @param start - The starting value of the interpolation.
- * @param end - The ending value of the interpolation.
+ * @param from - The starting value of the interpolation.
+ * @param to - The ending value of the interpolation.
  * @param percent - The interpolation percent in each step, between 0 and 100.
  * @param easing - An optional easing function name to modify the interpolation curve.
  * @returns The interpolated value between `start` and `end`.
  */
 export function lerp(
-  start: number,
-  end: number,
+  from: number,
+  to: number,
   percent: number,
   easing?: LerpEasing,
 ): number {
   let t = percent / 100;
   if (easing && lerpEasings[easing]) t = lerpEasings[easing](t);
 
-  return start + (end - start) * t;
+  return from + (to - from) * t;
 }
 
 /**

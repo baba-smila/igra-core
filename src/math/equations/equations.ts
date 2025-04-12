@@ -7,15 +7,16 @@ import {
 } from './types.js';
 import '@core/extensions/number.js';
 
-// TODO: Add equation variables - possibility to add controllable variables to equations
-// TODO: Improve equations appearance and usage
+// TODO: Equations
+// Add equation variables - possibility to add controllable variables to equations
+// Improve equations appearance and usage
+// Functions in equations
 declare global {
   interface String {
     toEquation(): Equation;
     calculate(params: object): EquationResult;
   }
 }
-// TODO: Functions in equations
 const _cache: { [key: string]: Equation } = {};
 String.prototype.toEquation = function (this: string) {
   if (_cache[this]) return _cache[this];

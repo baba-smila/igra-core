@@ -102,8 +102,9 @@ export const SketchSettings: SketchSettings = {
 };
 
 export const SketchSettingsPaths: SketchPathOptions = {
+  breaking: ['animation', 'dimensions', 'render'],
   bindings: {
-    '^name': {
+    name: {
       disabled: true,
     },
     animation: SketchAnimationSettingsBindings,

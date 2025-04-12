@@ -105,7 +105,7 @@ export type Path<T, D extends number = 2> = [D] extends [never]
       }[keyof T]
     : '';
 
-// TODO: Create a path type that allows for patterns
+// LOW: Create a path type that allows for patterns
 export type AnyPath<T, D extends number = 2> = Path<T, D> | string;
 
 export type PathType<

@@ -2,7 +2,6 @@ import { promisedDomEvent } from '@core/dom.js';
 import { ResourceInstance } from '../types/ResourceInstance.js';
 import { VideoResource } from './VideoResource.js';
 import { VideoResourceOptions } from './VideoResource.types.js';
-import { defaultTrue } from '@core/misc.js';
 import '@core/extensions/index.js';
 import { RenderContext } from '@core/types/class/RenderContext.js';
 

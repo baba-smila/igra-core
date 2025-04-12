@@ -1,40 +1,23 @@
+export interface CanvasRenderingContext2DExtensions {
+  worker(
+    width: number,
+    height: number,
+    action: string,
+    writeBack?: boolean,
+  ): () => Promise<ImageData>;
+}
+
 declare global {
-  interface CanvasRenderingContext2D {
-    invertY(): void;
-    invertX(): void;
-    rotateByDeg(deg: number): void;
-    worker(
-      width: number,
-      height: number,
-      action: string,
-      writeBack?: boolean,
-    ): () => Promise<ImageData>;
-  }
+  interface CanvasRenderingContext2D
+    extends CanvasRenderingContext2DExtensions {}
 
   interface OffscreenCanvasRenderingContext2D
-    extends CanvasRenderingContext2D {}
+    extends CanvasRenderingContext2DExtensions {}
 }
 
 if (typeof CanvasRenderingContext2D !== 'undefined') {
   const Regular = CanvasRenderingContext2D.prototype;
   const Offscreen = OffscreenCanvasRenderingContext2D.prototype;
-  Regular.rotateByDeg = Offscreen.rotateByDeg = function (deg: number) {
-    this.rotate((deg * Math.PI) / 180);
-  };
-
-  Regular.invertY = Offscreen.invertY = function (
-    this: CanvasRenderingContext2D,
-  ) {
-    this.scale(1, -1);
-    this.translate(0, -this.canvas.height);
-  };
-
-  Regular.invertX = Offscreen.invertX = function (
-    this: CanvasRenderingContext2D,
-  ) {
-    this.scale(-1, 1);
-    this.translate(-this.canvas.width, 0);
-  };
 
   Regular.worker = Offscreen.worker = function (
     this: CanvasRenderingContext2D,

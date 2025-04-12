@@ -7,7 +7,7 @@ import {
   SketchSettingsUpdate,
 } from '@core/types/sketch/index.js';
 
-// CONSIDER: Separation to actions and events (emit, subscribe)
+// CONSIDER: Separation to actions and events (emit, subscribe) - eg. SketchGatewayEvents, SketchGatewayActions
 export type SketchGatewayEvents<TSettings extends SketchSettings = any> = {
   sketch: Sketch<TSettings>;
   updateSketch: void;

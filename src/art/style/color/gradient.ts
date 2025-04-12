@@ -1,4 +1,3 @@
-import { mapRange } from '@tweakpane/core';
 import { ColorParam, RGBA } from '../index.js';
 import '@core/extensions/index.js';
 
@@ -61,13 +60,7 @@ export class Gradient {
       gradEntries.push.apply(
         gradEntries,
         Object.entries(gradient.points).map(([offset, color]) => [
-          mapRange(
-            parseFloat(offset),
-            0,
-            1,
-            i * perGrad,
-            i * perGrad + perGrad,
-          ), //(1 / total) * (i + 1) + parseFloat(offset) / total,
+          parseFloat(offset).map(0, 1, i * perGrad, i * perGrad + perGrad), //(1 / total) * (i + 1) + parseFloat(offset) / total,
           color,
         ]),
       );

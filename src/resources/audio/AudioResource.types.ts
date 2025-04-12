@@ -1,8 +1,7 @@
 import { d } from '@core/defaults.js';
 import { ResourceOptions } from '../types/ResourceOptions.js';
-import { ResourceInstance } from '../types/ResourceInstance.js';
-import { SketchPaneBindings } from '@core/sketchpane/SketchPane.options.js';
 import { SketchPathOptions } from '@core/types/sketch/SketchPathOptions.js';
+import '@core/extensions/index.js';
 
 export type AudioResourceSource = 'microphone' | 'system' | 'file';
 export const AudioResourceSource: AudioResourceSource[] = [
@@ -49,6 +48,7 @@ export const AudioResourceOptions: AudioResourceOptions = {
 
 export const AudioResourceOptionsPaths: SketchPathOptions<AudioResourceOptions> =
   {
+    live: false,
     bindings: {
       device: {
         options: null,
@@ -72,4 +72,3 @@ export const AudioResourceOptionsPaths: SketchPathOptions<AudioResourceOptions> 
       },
     },
   };
-
