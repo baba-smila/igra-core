@@ -3,7 +3,7 @@ import {
   CanvasSketchSettings,
 } from 'canvas-sketch-types/canvas-sketch/lib/core/SketchManager.js';
 
-import { ProjectionMappingDisplay } from '@core/runtime/projection/types.js';
+import { ProjectionMappingDisplay } from '@core/projection/types.js';
 import { PluginAPIs, Plugins } from '@core/internal/types/plugins/index.js';
 import { SketchSettings } from '@core/types/sketch/SketchSettings.js';
 
