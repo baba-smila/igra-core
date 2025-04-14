@@ -1,3 +1,4 @@
+import { mapRange as _mapRange } from '@tweakpane/core';
 import { clamp as _clamp } from './misc.js';
 
 export function mapRange(

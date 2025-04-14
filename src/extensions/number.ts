@@ -51,8 +51,8 @@ Number.prototype.clamp = function (
 Number.prototype.map = function map(
   this: number,
   fromStart: number,
-  toStart: number,
   fromEnd: number,
+  toStart: number,
   toEnd: number,
   clamp = true,
 ): number {
