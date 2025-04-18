@@ -164,9 +164,9 @@ export class SketchRuntime<
   private initPaths() {
     this.paths = new SketchPaths<TSettings>();
 
-    this.paths.add(...this.prepareAllExtensionsPaths());
-    if (DEFAULTS?.options) this.paths.add(DEFAULTS?.options);
-    if (this.options) this.paths.add(this.options);
+    this.paths.merge(...this.prepareAllExtensionsPaths());
+    if (DEFAULTS?.options) this.paths.merge(DEFAULTS?.options);
+    if (this.options) this.paths.merge(this.options);
   }
 
   async reinit(change: SketchSettingsChange<TSettings>) {
@@ -185,14 +185,14 @@ export class SketchRuntime<
 
   //#region Did state break
   /**
-   * Live = a live change to the settings object - without breaking the state and causing a rerun
+   * Live = a live change to the settings object - without breaking the state and causing a restart
    * For example: changing the background color or a variable in the settings object related to rendering (eg. amplitude, frequency, color, etc.)
-   * Breaking = a change that breaks the state and causes a rerun
+   * Breaking = a change that breaks the state and causes a restart
    * For example: changing the source of an audio resource or a setting in a plugin that requires it to be recreated
    */
 
   private didChangeBreakState(change: SketchSettingsChange<TSettings>) {
-    return this.paths.isPathBreaking(change.path);
+    return !change || this.paths.isPathBreaking(change.path);
   }
   //#endregion
 
@@ -202,7 +202,7 @@ export class SketchRuntime<
     // Meaning, he has changed the settings object in code and wants a reinitialization
     this.onUpdateTriggered.subscribe((path) => {
       this.store.settings = this.settings;
-      this.run(new SketchSettingsChange(path));
+      this.start(new SketchSettingsChange(path));
     });
 
     // Subscribe to the pane's sketch change
@@ -225,9 +225,16 @@ export class SketchRuntime<
 
     // Subscribe to the pane's settings reset callback
     // Meaning the user has clicked the reset button in the pane
-    this.pane.onResetClicked.subscribe(() => {
+    this.pane.onResetTrigerred.subscribe(() => {
       // Reset the settings to the original settings
       mergeToOrigin(this.settings, this.store.originalSettings);
+    });
+
+    // Subscribe to the pane's settings restart callback
+    // Meaning the user has clicked the restart button in the pane
+    this.pane.onRestartTriggered.subscribe(() => {
+      // A change that affects everything will necessarily force a restart
+      this.start(new SketchSettingsChange(''));
     });
 
     // Subscribe to the projection system changes
@@ -354,10 +361,10 @@ export class SketchRuntime<
 
   //#region Run the system
   private _debouncedRun = debounce(
-    (change?: SketchSettingsChange<TSettings>) => this.run(change),
+    (change?: SketchSettingsChange<TSettings>) => this.start(change),
     500,
   );
-  async run(change?: SketchSettingsChange<TSettings>) {
+  async start(change?: SketchSettingsChange<TSettings>) {
     // If the mapping settings have changed, refresh the mapping
     // if (change.affected('mapping')) this.projection?.refresh();
 
@@ -1051,8 +1058,7 @@ export class SketchRuntime<
     return {
       ...(DEFAULTS?.options?.pane ?? {}),
       ...(pane ?? {}),
-      bindings: this.paths.bindings,
-      ignore: this.paths.ignore,
+      ...this.paths,
       subPanes: {
         system: {
           include: SYSTEM_ROOTS,

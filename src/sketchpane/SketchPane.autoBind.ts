@@ -1,5 +1,5 @@
 import { Pane } from 'tweakpane';
-import { globalBindings, globalIgnore } from './SketchPane.global.js';
+import { globalPaths } from './SketchPane.global.js';
 import { BindingApi, ContainerApi, MonitorBindingValue } from '@tweakpane/core';
 import '@igrajs/core/extensions/index.js';
 import {
@@ -14,20 +14,11 @@ import jQuery from 'jquery';
 import { PaneBindingMap } from './SketchPane.types.js';
 import { filterObject } from '@igrajs/core/object.js';
 import '@igrajs/core/extensions/index.js';
-import { matchFromArray } from '@igrajs/core/regex.js';
 import { RGBA } from '@igrajs/core/art/style/index.js';
 import { equationTextArea } from '@igrajs/core/sketchpane/equationTextArea.js';
-import {
-  SketchPaneOptions,
-  SketchPaneBindings,
-  SketchPaneObjectBindings,
-  SketchPaneBindingParams,
-} from './SketchPane.options.js';
+import { SketchPaneOptions } from './SketchPane.options.js';
+import { SketchPaths } from '../types/sketch/SketchPaths.js';
 // import '@igrajs/core/jquery/highlight-within-textarea';
-
-// TODO: Rethink autobind
-// Prebuild type definition
-// Prebuild binding config - taking inheritance into account
 
 export function autoBind<TSettings extends SketchSettings>(
   pane: Pane,
@@ -37,70 +28,33 @@ export function autoBind<TSettings extends SketchSettings>(
   exclude?: string[],
   subPane?: string,
 ): PaneBindingMap {
+  const paths = new SketchPaths<TSettings>(options).merge(globalPaths);
   const include = options.subPanes?.[subPane]?.include;
-  const ignore = [...globalIgnore, ...(options.ignore || [])];
-
-  let bindingConfig: SketchPaneBindings = globalBindings;
-  if (options.bindings) {
-    if (Array.isArray(options.bindings)) {
-      options.bindings.forEach((b) => {
-        bindingConfig = { ...bindingConfig, ...b };
-      });
-    } else {
-      bindingConfig = { ...bindingConfig, ...options.bindings };
-    }
-  }
 
   const _onChange = (path: string, value: any) => {
     onChange(new SketchSettingsChange(path, value));
   };
 
-  let { firstObject, filtered, parentPath, parentBindings } = getFirstVars();
+  // Realize first arguments
+  let parentPath = '';
+  let filtered = filterObject(settings, (path) => filterPath(path), true);
+  let primitives: [string, any][];
+  let objects: [string, any][];
+  let firstObject = settings;
 
-  return createObjectBindings(
-    firstObject,
-    filtered,
-    pane,
-    bindingConfig,
-    true,
-    parentPath,
-    parentBindings,
-  );
+  do {
+    const entries = Object.entries(filtered);
+    primitives = entries.filter(([_, val]) => isPrimitive(val));
+    objects = entries.filter(([_, val]) => !isPrimitive(val));
+    if (primitives.length == 0 && objects.length == 1) {
+      const key = objects[0][0];
+      firstObject = firstObject[key] as any;
+      filtered = filtered[key] as any;
+      parentPath += key + '.';
+    }
+  } while (primitives.length == 0 && objects.length == 1);
 
-  function getFirstVars() {
-    let parentPath = '';
-    let filtered = filterObject(settings, (path) => filterPath(path));
-    let primitives: [string, any][];
-    let objects: [string, any][];
-    let firstObject = settings;
-    let currentBindings: SketchPaneObjectBindings;
-    let parentBindings: SketchPaneObjectBindings;
-
-    do {
-      const entries = Object.entries(filtered);
-      primitives = entries.filter(([_, val]) => isPrimitive(val));
-      objects = entries.filter(([_, val]) => !isPrimitive(val));
-      if (primitives.length == 0 && objects.length == 1) {
-        const key = objects[0][0];
-        firstObject = firstObject[key] as any;
-        filtered = filtered[key] as any;
-        currentBindings = getBindings(
-          currentBindings ?? bindingConfig,
-          parentBindings,
-          parentPath + key,
-        );
-        parentPath += key + '.';
-        parentBindings = getParentBindings(currentBindings, parentBindings);
-      }
-    } while (primitives.length == 0 && objects.length == 1);
-
-    return {
-      firstObject,
-      filtered,
-      parentPath,
-      parentBindings,
-    };
-  }
+  return createObjectBindings(firstObject, filtered, pane, true, parentPath);
 
   function filterPath(path: string) {
     if (
@@ -108,7 +62,7 @@ export function autoBind<TSettings extends SketchSettings>(
       !include.some((p) => p.startsWith(path) || path.startsWith(p))
     )
       return false;
-    if (ignore?.some((p) => path.endsWith(p))) return false;
+    if (paths.isPathIgnored(path)) return false;
     if (exclude?.includes(path)) return false;
 
     return true;
@@ -126,10 +80,8 @@ export function autoBind<TSettings extends SketchSettings>(
     obj: any,
     filter: any,
     parent: ContainerApi,
-    bindingConfig: SketchPaneObjectBindings,
     root: boolean,
     parentPath: string,
-    parentBindings: SketchPaneObjectBindings,
   ): PaneBindingMap {
     let bindingMap: { [path: string]: BindingApi } = {};
 
@@ -138,19 +90,10 @@ export function autoBind<TSettings extends SketchSettings>(
     );
 
     // Add primitive bindings
-    const primitives = filtered.filter(([, value]) => isPrimitive(value));
-    // const parentType = obj.constructor.name;
+    const primitiveEntries = filtered.filter(([, value]) => isPrimitive(value));
 
-    for (const [key, value] of primitives) {
+    for (const [key, value] of primitiveEntries) {
       const path = `${parentPath}${key}`;
-
-      let bindingParams = getBindings(bindingConfig, parentBindings, path);
-
-      if (parentBindings)
-        bindingParams = {
-          ...parentBindings,
-          ...bindingParams,
-        } as SketchPaneBindingParams;
 
       bindingMap[parentPath + key] = createPrimitiveBinding(
         obj,
@@ -158,7 +101,6 @@ export function autoBind<TSettings extends SketchSettings>(
         value,
         path,
         parent,
-        bindingParams,
       );
     }
 
@@ -177,9 +119,6 @@ export function autoBind<TSettings extends SketchSettings>(
       for (const [key, obj] of objectEntries) {
         const path = `${parentPath}${key}`;
 
-        const bindingParams = getBindings(bindingConfig, parentBindings, path);
-        parentBindings = getParentBindings(bindingParams, parentBindings);
-
         let title = key;
         const numKey = parseInt(key);
         if (!isNaN(numKey)) title = `[${numKey}]`;
@@ -189,10 +128,8 @@ export function autoBind<TSettings extends SketchSettings>(
           obj,
           filter[key],
           folder,
-          bindingConfig,
           false,
           path + '.',
-          parentBindings,
         );
 
         // Remove folder if no bindings were added
@@ -236,22 +173,13 @@ export function autoBind<TSettings extends SketchSettings>(
       for (const [key, obj] of filteredEntries) {
         const path = `${parentPath}${key}`;
 
-        const currentBindings = getBindings(
-          bindingConfig,
-          parentBindings,
-          path,
-        );
-        parentBindings = getParentBindings(currentBindings, parentBindings);
-
         const tab = tabs.pages.find((page) => page.title == key);
         const added = createObjectBindings(
           obj,
           filter[key],
           tab,
-          bindingConfig,
           false,
           path + '.',
-          parentBindings,
         );
 
         // Remove tab if no bindings were added
@@ -262,40 +190,14 @@ export function autoBind<TSettings extends SketchSettings>(
     }
   }
 
-  function getParentBindings(
-    bindings: SketchPaneObjectBindings,
-    parentBindings: SketchPaneObjectBindings,
-  ): SketchPaneObjectBindings {
-    return {
-      ...(parentBindings || {}),
-      ...(!bindings?.preventInherit ? bindings : {}),
-    } as any;
-  }
-
-  function getBindings(
-    bindingConfig: SketchPaneObjectBindings,
-    parentBindings: SketchPaneObjectBindings,
-    propPath: string,
-  ) {
-    const predicate = matchFromArray(propPath, 'end');
-    let match: [string, SketchPaneObjectBindings] = Object.entries(
-      bindingConfig,
-    ).find(predicate) as any;
-
-    if (!match && parentBindings)
-      match = Object.entries(parentBindings).find(predicate) as any;
-
-    return match?.[1] ?? {};
-  }
-
   function createPrimitiveBinding(
     obj: any,
     key: string,
     value: any,
     path: string,
     parent: ContainerApi,
-    bindingParams: SketchPaneBindingParams,
   ) {
+    let bindingParams = paths.getPathBindingParams(path);
     const color = RGBA.resolve(value);
     const isColor = !!color || bindingParams?.view == 'color';
     const textarea = bindingParams?.textarea;

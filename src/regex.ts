@@ -6,7 +6,7 @@ export type MatchPredicate = (
 
 export type MatchType = 'start' | 'end' | 'wild' | 'exact';
 
-export function matchFromArray(value: string, type: MatchType) {
+export function matchFromArray(value: string, type: MatchType = 'exact') {
   return (pattern: string | [string] | [string, any]) => {
     if (Array.isArray(pattern)) pattern = pattern[0];
 
@@ -16,7 +16,7 @@ export function matchFromArray(value: string, type: MatchType) {
   };
 }
 
-export function matchInArray(pattern: string, type: MatchType) {
+export function matchInArray(pattern: string, type: MatchType = 'exact') {
   const regex = stringToWildcardRegExp(pattern, type);
 
   return (path: string | [string] | [string, any]) => {

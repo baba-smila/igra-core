@@ -64,6 +64,19 @@ export function mapObject<
   ) as Record<TKey, TValue>;
 }
 
+// export function filterObject<
+//   T extends object,
+//   TKey extends string | number,
+//   TValue extends any,
+// >(
+//   obj: T,
+//   fn: (key: string | number, value: any) => boolean,
+// ): Record<TKey, TValue> {
+//   return Object.fromEntries(
+//     Object.entries(obj).filter(([key, value]) => fn(key, value)),
+//   ) as T;
+// }
+
 export function resolveFunctionObj(obj: any) {
   const resolved: any = {};
 
@@ -85,24 +98,32 @@ export function resolveFunctionObj(obj: any) {
 export function filterObject<T extends object>(
   obj: T,
   predicate: (path: string, value: any) => boolean,
-  parentPath = '',
+  recursive = false,
+  nullIfEmpty = true,
 ): Partial<T> {
-  const result: Partial<T> = {};
+  function filterInternal(objInternal: any, parentPath = ''): any {
+    const result: any = {};
 
-  for (const key in obj) {
-    const value = obj[key];
-    const path = `${parentPath}${key}`;
+    for (const key in objInternal) {
+      const value = objInternal[key];
+      const path = `${parentPath}${key}`;
 
-    if (!predicate(path, value)) continue;
+      if (!predicate(path, value)) continue;
 
-    if (typeof value === 'object' && value !== null) {
-      result[key] = filterObject(value, predicate, `${path}.`) as any;
-    } else {
-      result[key] = value;
+      if (typeof value === 'object' && value !== null && recursive) {
+        result[key] = filterInternal(value, `${path}.`);
+      } else {
+        result[key] = value;
+      }
     }
+
+    // If the result is empty and nullIfEmpty is true, return null
+    if (nullIfEmpty && Object.keys(result).length === 0) return null;
+
+    return result;
   }
 
-  return result;
+  return filterInternal(obj);
 }
 
 export function emptyObject(obj: object): void {

@@ -1,6 +1,7 @@
 import { BindingParams } from '@tweakpane/core';
 import { SketchSettings } from '@igrajs/core/types/sketch/SketchSettings.js';
 import { AnyPath, Path, PathType } from '@igrajs/core/types/utils.js';
+import { SketchPaths } from '../types/sketch/SketchPaths.js';
 
 export type SketchPaneOptionsBase = {
   expanded?: boolean;
@@ -12,13 +13,12 @@ export const SketchPaneOptionsBase: SketchPaneOptionsBase = {
 };
 
 export type SketchPaneOptions<TSettings extends SketchSettings = any> =
-  SketchPaneOptionsBase & {
-    hidden?: boolean;
-    ignore?: AnyPath<TSettings>[];
-    bindings?: SketchPaneBindings<TSettings> | SketchPaneBindings<TSettings>[];
-    subPanes?: { [id: string]: SketchSubPaneOptions<TSettings> };
-    socketTimeout?: number;
-  };
+  SketchPaneOptionsBase &
+    Omit<SketchPaths<TSettings>, 'breaking'> & {
+      hidden?: boolean;
+      subPanes?: { [id: string]: SketchSubPaneOptions<TSettings> };
+      socketTimeout?: number;
+    };
 
 export const SketchPaneOptions: SketchPaneOptions = {
   ...SketchPaneOptionsBase,

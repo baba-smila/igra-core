@@ -67,9 +67,10 @@ export class SketchPane<TSettings extends SketchSettings = any>
   isSketch: boolean;
 
   // Events
-  onSettingsChanged: Subject<SketchSettingsChange<TSettings>> = new Subject();
-  onSketchChanged: Subject<Sketch<TSettings>> = new Subject();
-  onResetClicked: Subject<void> = new Subject();
+  onSettingsChanged = new Subject<SketchSettingsChange<TSettings>>();
+  onSketchChanged = new Subject<Sketch<TSettings>>();
+  onResetTrigerred = new Subject<void>();
+  onRestartTriggered = new Subject<void>();
 
   // Common
   id: number;
@@ -179,7 +180,7 @@ export class SketchPane<TSettings extends SketchSettings = any>
     this.preset.state.inputValue = '';
     this.preset.state.currentValue = null;
 
-    this.onResetClicked.next();
+    this.onResetTrigerred.next();
 
     this.refresh();
   }
@@ -419,10 +420,10 @@ export class SketchPane<TSettings extends SketchSettings = any>
     this.addPaneClasses(pane, index);
     if (options.expanded) pane.element.parentElement.classList.add('expanded');
 
+    this.createMainPaneButtons(pane);
+
     let exclude: string[];
     if (isMain) {
-      this.createMainPaneButtons();
-
       if (this.isRemote) this.createSelectSketchControl(this.main);
 
       pane.addBlade({
@@ -499,17 +500,15 @@ export class SketchPane<TSettings extends SketchSettings = any>
     });
   }
 
-  private createMainPaneButtons() {
-    const buttons = this.main.addBlade({
+  private createMainPaneButtons(pane: Pane) {
+    const buttons = pane.addBlade({
       view: 'buttongrid',
-      size: [3, 1],
+      size: [this.isSketch ? 2 : 3, 1],
       cells: (x, y) => ({
         title: [
-          [
-            PaneActions.restart,
-            PaneActions.reset,
-            this.isSketch ? PaneActions.close : PaneActions.refresh,
-          ],
+          this.isSketch
+            ? [PaneActions.restart, PaneActions.reset]
+            : [PaneActions.restart, PaneActions.reset, PaneActions.refresh],
         ][y][x],
       }),
     }) as EssentialsPlugin.ButtonGridApi;
@@ -522,7 +521,7 @@ export class SketchPane<TSettings extends SketchSettings = any>
   private executeAction(action: string) {
     switch (action) {
       case PaneActions.restart:
-        if (this.isSketch) this.onSettingsChanged.next(null);
+        if (this.isSketch) this.onRestartTriggered.next();
         else this.emit('execute', PaneActions.restart);
         break;
       case PaneActions.reset:
@@ -530,7 +529,7 @@ export class SketchPane<TSettings extends SketchSettings = any>
         else this.emit('execute', PaneActions.reset);
         break;
       case PaneActions.refresh:
-        if (this.isSketch) location.reload();
+        if (this.isSketch) window.location.reload();
         else this.emit('execute', PaneActions.refresh);
         break;
       case PaneActions.close:

@@ -1,13 +1,20 @@
-import { SketchPaneBindings } from '@igrajs/core/sketchpane/SketchPane.options.js';
+import {
+  SketchPaneBindings,
+  SketchPaneObjectBindings,
+} from '@igrajs/core/sketchpane/SketchPane.options.js';
 import { AnyPath } from '../utils.js';
 import { merge } from '@igrajs/core/merge.js';
 import { getArray, isNullOrUndefined } from '@igrajs/core/misc.js';
 import '@igrajs/core/extensions/index.js';
+import _ from 'lodash';
+import { BindingParams } from 'tweakpane';
+import { filterObject } from '@igrajs/core/object.js';
+import { matchFromArray } from '@igrajs/core/regex.js';
 
 export class SketchPaths<T extends object = any> {
   constructor(paths?: SketchPaths<T>, root?: string) {
     if (paths) {
-      Object.assign(this, paths);
+      Object.assign(this, _.cloneDeep(paths));
 
       this.breaking = getArray(this.breaking);
 
@@ -38,10 +45,12 @@ export class SketchPaths<T extends object = any> {
     return this;
   }
 
-  add?(...sources: SketchPaths<T>[]) {
-    for (const source of sources) {
+  merge?(...sources: SketchPaths<T>[]) {
+    for (let source of sources) {
       if (!source) continue;
       if (source === this) continue;
+
+      source = _.cloneDeep(source);
 
       if (source.bindings)
         this.bindings = merge(this.bindings ?? {}, source.bindings);
@@ -80,9 +89,79 @@ export class SketchPaths<T extends object = any> {
     return ignore.someMatch(path);
   }
 
+  getPathBindingParams?(path: AnyPath<T>) {
+    if (!this.bindings) return null;
+
+    const predicate = matchFromArray(path);
+
+    const bindingParams = this._flatBindingEntries.find(predicate);
+
+    if (!bindingParams) return null;
+
+    return { ...(bindingParams[1] ?? {}) };
+  }
+
   private prepare?() {
     this.breaking = getArray(this.breaking)?.distinct();
     this.ignore = this.ignore?.distinct();
+    this.flattenBindings();
+  }
+
+  // Reserved Tweakpane properties that should not be flattened
+  private _flatBindingEntries?: [string, BindingParams][] = [];
+  private static _bindingParamProps = [
+    'min',
+    'max',
+    'step',
+    'options',
+    'picker',
+    'view',
+    'format',
+    'readonly',
+    'hidden',
+    'disabled',
+    'label',
+  ];
+
+  private flattenBindings?() {
+    if (!this.bindings) return {};
+
+    const flatBindings: SketchPaneBindings<T> = {};
+
+    // Recursively flatten the bindings
+    const flatten = (
+      obj: SketchPaneObjectBindings,
+      parentBindingParams?: BindingParams,
+      path = '',
+    ) => {
+      let params: BindingParams;
+      if (path) {
+        params = filterObject(obj, (key) => isBindingParam(key)) as any;
+
+        if (parentBindingParams)
+          params = {
+            ...parentBindingParams,
+            ...(params ?? {}),
+          } as any;
+
+        if (params) flatBindings[path] = params;
+      }
+
+      for (const key in filterObject(obj, (key) => !isBindingParam(key))) {
+        const value = obj[key];
+
+        if (typeof value === 'object' && !Array.isArray(value) && value)
+          flatten(value as any, params, `${path}${path ? '.' : ''}${key}`);
+      }
+    };
+
+    flatten(this.bindings);
+
+    this._flatBindingEntries = Object.entries(flatBindings);
+
+    function isBindingParam(prop: string) {
+      return SketchPaths._bindingParamProps.includes(prop);
+    }
   }
 
   /** The bindings for the sketch.
@@ -99,7 +178,7 @@ export class SketchPaths<T extends object = any> {
   ignore?: AnyPath<T>[];
 
   /**
-   * Paths that would break the state and cause a rerun.
+   * Paths that would break the state and cause a restart.
    *
    * These can be patterns as well.
    *
@@ -109,7 +188,7 @@ export class SketchPaths<T extends object = any> {
    *
    * Can be an array of paths/patterns of just a single path/pattern.
    *
-   * Providing paths means that only these paths break the state and cause a rerun.
+   * Providing paths means that only these paths break the state and cause a restart.
    */
   breaking?: AnyPath<T> | AnyPath<T>[];
 }

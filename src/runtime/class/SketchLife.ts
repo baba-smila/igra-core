@@ -68,7 +68,7 @@ export class SketchLife<
     await runtime.init();
 
     // First run
-    await runtime.run();
+    await runtime.start();
 
     // Assign both to the global variable for dev tools access
     window['IGRA'] = this.context;

@@ -1,6 +1,5 @@
 /**
- * Linearly interpolates between two numbers, optionally applying an easing function
- * and clamping the interpolation factor to the range [0, 1].
+ * Linearly interpolates between two numbers, optionally applying an easing function.
  *
  *  Available Easing Functions:
  *
@@ -38,21 +37,47 @@
  *
  * @param from - The starting value of the interpolation.
  * @param to - The ending value of the interpolation.
- * @param percent - The interpolation percent in each step, between 0 and 100.
+ * @param progress - The interpolation percent in each step, between 0 and 100.
  * @param easing - An optional easing function name to modify the interpolation curve.
  * @returns The interpolated value between `start` and `end`.
  */
 export function lerp(
   from: number,
   to: number,
-  percent: number,
+  progress: number,
   easing?: LerpEasing,
 ): number {
-  let t = percent / 100;
-  if (easing && lerpEasings[easing]) t = lerpEasings[easing](t);
+  if (easing && lerpEasings[easing]) progress = lerpEasings[easing](progress);
 
-  return from + (to - from) * t;
+  return from + (to - from) * progress;
 }
+
+// export function stableLerp(from: number, to: number, easing?: LerpEasing) {
+//   let current = from;
+//   return {
+//     step: (time: number) => (current = lerp(from, to, time, easing)),
+//     current: () => current,
+//     reset: () => (current = from),
+//     set: (value: number) => (current = value),
+//   };
+// }
+
+// export function timedLerp(from:number,to:number, duration:number, easing?: LerpEasing) {
+//   let startTime = 0;
+//   let current = from;
+
+//   return {
+//     step: (time: number) => {
+//       if (startTime === 0) startTime = time;
+//       const progress = (time - startTime) / duration;
+//       current = lerp(from, to, progress, easing);
+//       return current;
+//     },
+//     current: () => current,
+//     reset: () => (current = from),
+//     set: (value: number) => (current = value),
+//   };
+// }
 
 /**
  * A collection of easing functions for interpolation (lerp).
@@ -212,6 +237,6 @@ export type LerpEasingFunction = (t: number) => number;
 export const LerpEasing = Object.keys(lerpEasings) as LerpEasing[];
 
 export type LerpOptions = {
-  percent?: number;
+  time?: number;
   easing?: LerpEasing;
 };

@@ -1,33 +1,44 @@
 import { Shapes } from '@igrajs/core/art/shape.js';
 import { CompositeOperation } from '@igrajs/core/art/composition.js';
 import '@igrajs/core/extensions/index.js';
-import { SketchPaneBindings } from './SketchPane.options.js';
 import { SketchSettingsPaths } from '@igrajs/core/types/index.js';
+import { SketchPaths } from '../types/sketch/SketchPaths.js';
+import { LerpEasing } from '../math/lerp.js';
 
-export const globalBindings: SketchPaneBindings = {
-  ...SketchSettingsPaths.bindings,
-  '*shape': {
-    options: Shapes.toObject(),
-  },
-  '*opacity': {
-    min: 0,
-    max: 1,
-    step: 0.01,
-  },
-  '*vertex': {
-    options: ['normal', 'curved'].toObject(),
-  },
-  '*composition': {
-    timing: {
-      options: ['before', 'after'].toObject(),
+export const globalPaths: SketchPaths = {
+  bindings: {
+    ...SketchSettingsPaths.bindings,
+    '*shape': {
+      options: Shapes.toObject(),
     },
-    operation: {
-      options: CompositeOperation.toObject(),
+    '*opacity': {
+      min: 0,
+      max: 1,
+      step: 0.01,
     },
-  },
-  '*equations': {
-    textarea: true,
+    '*vertex': {
+      options: ['normal', 'curved'].toObject(),
+    },
+    '*composition': {
+      timing: {
+        options: ['before', 'after'].toObject(),
+      },
+      operation: {
+        options: CompositeOperation.toObject(),
+      },
+    },
+    '*equations': {
+      textarea: true,
+    },
+    '*lerp': {
+      time: {
+        step: 0.01,
+        min: 0,
+        max: 1,
+      },
+      easing: {
+        options: LerpEasing.toObject(),
+      },
+    },
   },
 };
-
-export const globalIgnore = ['p5'];
