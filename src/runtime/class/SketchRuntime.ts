@@ -34,13 +34,7 @@ import { Sketch } from '@igrajs/core/types/sketch/Sketch.js';
 import { RenderContext } from '@igrajs/core/types/class/RenderContext.js';
 import _p5 from 'p5';
 import { mergeToOrigin } from '@igrajs/core/merge.js';
-import {
-  defaultTrue,
-  getArray,
-  promisedTimeout,
-  isNullOrUndefined,
-} from '@igrajs/core/misc.js';
-import { mapObject } from '@igrajs/core/object.js';
+import { defaultTrue, getArray, promisedTimeout } from '@igrajs/core/misc.js';
 import {
   InferResourceOptions,
   ResourceOptions,
@@ -55,7 +49,6 @@ import {
 import {
   SketchSettings,
   SketchSettingsChange,
-  SketchSettingsPaths,
   sketchSettingsToCsSettings,
   SYSTEM_ROOTS,
 } from '@igrajs/core/types/index.js';
@@ -63,7 +56,6 @@ import { defaults } from '@igrajs/core/defaults.js';
 import { PluginOptions } from '@igrajs/core/internal/types/plugins/PluginOptions.js';
 import logger from '@igrajs/core/internal/logger.js';
 import _ from 'lodash';
-import { matchFromArray } from '@igrajs/core/regex.js';
 import { SketchStore } from './SketchStore.js';
 import {
   Effect,
@@ -78,10 +70,7 @@ import {
 } from '@igrajs/core/resources/index.js';
 import { Vector } from '@igrajs/core/math/Vector.js';
 import { RGBA } from '@igrajs/core/art/style/index.js';
-import {
-  SketchPaneBindings,
-  SketchPaneOptions,
-} from '@igrajs/core/sketchpane/index.js';
+import { SketchPaneOptions } from '@igrajs/core/sketchpane/index.js';
 import { debounce } from 'ts-debounce';
 import { SketchPaths } from '@igrajs/core/types/sketch/SketchPaths.js';
 
@@ -766,7 +755,7 @@ export class SketchRuntime<
       // If the change affects the extension, create the instance
       if (
         !change ||
-        paths[name].isPathBreaking(change as any) ||
+        paths[name].isPathBreaking(change.path) ||
         shouldCreate?.(name, options)
       ) {
         let instance = instances[name];

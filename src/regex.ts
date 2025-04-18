@@ -4,28 +4,40 @@ export type MatchPredicate = (
   pattern: string | [string] | [string, any],
 ) => boolean;
 
-export function matchFromArray(
-  value: string,
-  mode: 'start' | 'end' | 'wild' | 'exact',
-) {
+export type MatchType = 'start' | 'end' | 'wild' | 'exact';
+
+export function matchFromArray(value: string, type: MatchType) {
   return (pattern: string | [string] | [string, any]) => {
     if (Array.isArray(pattern)) pattern = pattern[0];
 
-    const regex = pattern.toWildcardRegExp(mode);
+    const regex = stringToWildcardRegExp(pattern, type);
 
     return regex.test(value);
   };
 }
 
-export function matchInArray(
-  pattern: string,
-  mode: 'start' | 'end' | 'wild' | 'exact',
-) {
-  const regex = pattern.toWildcardRegExp(mode);
+export function matchInArray(pattern: string, type: MatchType) {
+  const regex = stringToWildcardRegExp(pattern, type);
 
   return (path: string | [string] | [string, any]) => {
     if (Array.isArray(path)) path = path[0];
 
     return regex.test(path);
   };
+}
+
+export function escapeRegExp(str: string) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+export function stringToWildcardRegExp(str: string, type: MatchType = 'exact') {
+  return new RegExp(
+    // Wild mode: Add .* to the beginning unless ^ is already there
+    // Start mode: Add .* to the end unless $ is already there
+    // Wild mode: Add .* to both the beginning and end
+    // Exact mode: Add ^ to the beginning and $ to the end
+    (type.in('end', 'wild') && !str.startsWith('^') ? '.*' : '^') +
+      str.replace(/[.+?{}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') +
+      (type.in('start', 'wild') && !str.endsWith('^') ? '.*' : '$'),
+  );
 }

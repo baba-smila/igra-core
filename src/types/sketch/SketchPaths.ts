@@ -2,8 +2,7 @@ import { SketchPaneBindings } from '@igrajs/core/sketchpane/SketchPane.options.j
 import { AnyPath } from '../utils.js';
 import { merge } from '@igrajs/core/merge.js';
 import { getArray, isNullOrUndefined } from '@igrajs/core/misc.js';
-import { SketchSettingsChange } from './SketchSettingsChange.js';
-import { matchFromArray } from '@igrajs/core/regex.js';
+import '@igrajs/core/extensions/index.js';
 
 export class SketchPaths<T extends object = any> {
   constructor(paths?: SketchPaths<T>, root?: string) {
@@ -63,17 +62,13 @@ export class SketchPaths<T extends object = any> {
   }
 
   isPathBreaking?(path: AnyPath<T>) {
-    if (isNullOrUndefined(this._strippedBreaking)) return false;
+    if (isNullOrUndefined(this.breaking)) return false;
 
-    const predicate = matchFromArray(path, 'exact');
-    const match = this._strippedBreaking.find(predicate);
+    const breaking = this.breaking as string[];
 
-    if (!match) return false;
+    if (breaking.someMatch(`!${path}`)) return false;
 
-    // If the path is negated - it means that it is not breaking
-    if (this._breakingDict[`!${match}`]) return false;
-
-    return true;
+    return breaking.someMatch(path);
   }
 
   isPathIgnored?(path: AnyPath<T>) {
@@ -82,27 +77,11 @@ export class SketchPaths<T extends object = any> {
     // Nothing is ignored by default
     if (isNullOrUndefined(ignore)) return false;
 
-    // Create the pattern matching predicate
-    const predicate = matchFromArray(path, 'exact');
-
-    return ignore.some(predicate);
+    return ignore.someMatch(path);
   }
 
-  private _breakingDict?: Record<string, boolean>;
-  private _strippedBreaking?: string[];
   private prepare?() {
-    this.breaking = getArray(this.breaking);
-    if (this.breaking) this.breaking = this.breaking.distinct();
-    this._strippedBreaking = this.breaking?.map((path: string) =>
-      path.startsWith('!') ? path.slice(1) : path,
-    );
-    this._breakingDict = !this.breaking
-      ? undefined
-      : this.breaking.toObject<string, boolean>(
-          (k) => k,
-          (_) => true,
-        );
-
+    this.breaking = getArray(this.breaking)?.distinct();
     this.ignore = this.ignore?.distinct();
   }
 

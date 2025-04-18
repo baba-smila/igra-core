@@ -6,6 +6,10 @@ import { normalize } from 'path';
 import { matchInArray } from '@igrajs/core/regex.js';
 import { isWindows } from './internal/state.js';
 
+export function replaceIllegalFileChars(path: string, spaceChar = '_') {
+  return path.replaceAll(' ', spaceChar).replace(/([^a-z0-9\.\-_\s]+)/gi, '');
+}
+
 // Scan a dir recursively and create an index object
 // If relativeTo is provided, the paths will be relative to that path - otherwise they will be absolute
 export async function dirIndexObject(

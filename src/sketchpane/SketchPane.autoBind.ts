@@ -25,6 +25,10 @@ import {
 } from './SketchPane.options.js';
 // import '@igrajs/core/jquery/highlight-within-textarea';
 
+// TODO: Rethink autobind
+// Prebuild type definition
+// Prebuild binding config - taking inheritance into account
+
 export function autoBind<TSettings extends SketchSettings>(
   pane: Pane,
   settings: TSettings,
@@ -273,7 +277,7 @@ export function autoBind<TSettings extends SketchSettings>(
     parentBindings: SketchPaneObjectBindings,
     propPath: string,
   ) {
-    const predicate = matchFromArray(propPath, 'exact');
+    const predicate = matchFromArray(propPath, 'end');
     let match: [string, SketchPaneObjectBindings] = Object.entries(
       bindingConfig,
     ).find(predicate) as any;

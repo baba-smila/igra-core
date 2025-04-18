@@ -1,4 +1,5 @@
 import '@igrajs/core/extensions/index.js';
+import { matchFromArray, MatchType } from '../regex.js';
 
 declare global {
   interface Array<T> {
@@ -10,8 +11,44 @@ declare global {
     shuffle(): T[];
     average(): T extends number ? never : number;
     contrast(intensity?: number): T extends number ? never : number[];
+    someMatch(
+      pattern: string,
+      type?: MatchType,
+    ): T extends string ? boolean : never;
+    filterMatch(
+      pattern: string,
+      type?: MatchType,
+    ): T extends string ? string[] : never;
+    findMatch(
+      pattern: string,
+      type?: MatchType,
+    ): T extends string ? string | undefined : never;
   }
 }
+
+Array.prototype.someMatch = function (
+  this: string[],
+  pattern: string,
+  type: MatchType = 'exact',
+) {
+  return this.some(matchFromArray(pattern, type));
+};
+
+Array.prototype.filterMatch = function (
+  this: string[],
+  pattern: string,
+  type: MatchType = 'exact',
+) {
+  return this.filter(matchFromArray(pattern, type));
+};
+
+Array.prototype.findMatch = function (
+  this: string[],
+  pattern: string,
+  type: MatchType = 'exact',
+) {
+  return this.find(matchFromArray(pattern, type));
+};
 
 Array.prototype.average = function (this: number[]) {
   if (this.length === 0) return 0;
