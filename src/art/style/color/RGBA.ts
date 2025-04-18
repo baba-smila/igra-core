@@ -2,7 +2,7 @@ import p5 from 'p5';
 import { ColorNames } from './colorNames.js';
 import { ColorParam } from './types.js';
 import { hexToRgba, hslaToRgba, rgbaToHex, rgbaToHsla } from './utils.js';
-import '@core/extensions/index.js';
+import '@igrajs/core/extensions/index.js';
 
 export type Color = ColorNames | Lowercase<ColorNames> | `#${string}` | string;
 

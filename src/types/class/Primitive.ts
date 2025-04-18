@@ -1,4 +1,4 @@
-import { PropsCtor } from '@core/types/index.js';
+import { PropsCtor } from '@igrajs/core/types/index.js';
 
 const _primitiveTypes: Record<string, PropsCtor<Primitive>> = {};
 

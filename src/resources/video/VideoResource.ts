@@ -4,8 +4,8 @@ import {
   VideoResourceOptions,
   VideoResourceOptionsPaths,
 } from './VideoResource.types.js';
-import '@core/global.js';
-import { filterObjects } from '@core/object.js';
+import '@igrajs/core/global.js';
+import { filterObjects } from '@igrajs/core/object.js';
 import { VideoResourceInstance } from './VideoResourceInstance.js';
 
 export class VideoResource extends Resource<

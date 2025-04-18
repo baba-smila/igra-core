@@ -1,11 +1,11 @@
 import { ImageType } from '../ImageType.js';
-import { SketchPaneBindings } from '@core/sketchpane/SketchPane.options.js';
+import { SketchPaneBindings } from '@igrajs/core/sketchpane/SketchPane.options.js';
 import { VideoCodec, VideoType } from '../VideoType.js';
-import { Effects, InferEffectOptions } from '@core/art/effects/index.js';
-import { Plugins } from '@core/internal/types/plugins/Plugin.js';
-import { InferPluginOptions } from '@core/internal/types/plugins/PluginOptions.js';
-import { Resources } from '@core/resources/types/Resource.js';
-import { InferResourceOptions } from '@core/resources/types/ResourceOptions.js';
+import { Effects, InferEffectOptions } from '@igrajs/core/art/effects/index.js';
+import { Plugins } from '@igrajs/core/internal/types/plugins/Plugin.js';
+import { InferPluginOptions } from '@igrajs/core/internal/types/plugins/PluginOptions.js';
+import { Resources } from '@igrajs/core/resources/types/Resource.js';
+import { InferResourceOptions } from '@igrajs/core/resources/types/ResourceOptions.js';
 
 /**
  * Represents the configuration for resources used in a sketch.

@@ -1,15 +1,15 @@
 /** @preserve @no-export */
 
 import p5 from 'p5';
-import { ImageType } from '@core/types/ImageType.js';
-import { RGBA } from '@core/art/style/index.js';
+import { ImageType } from '@igrajs/core/types/ImageType.js';
+import { RGBA } from '@igrajs/core/art/style/index.js';
 import {
   Canvas,
   CanvasContext,
   GLRenderingContext,
-} from '@core/types/Canvas.js';
-import { downloadFile } from '@core/misc.js';
-import { CanvasWebGL2DRenderingContext } from '@core/d2gl/CanvasWebGLRenderingContext.js';
+} from '@igrajs/core/types/Canvas.js';
+import { downloadFile } from '@igrajs/core/misc.js';
+import { CanvasWebGL2DRenderingContext } from '@igrajs/core/d2gl/CanvasWebGLRenderingContext.js';
 
 export type RenderContextOptions = {
   p5?: p5;

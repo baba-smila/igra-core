@@ -1,6 +1,6 @@
 import path from 'path';
 import fs from 'fs/promises';
-import { createDir } from '@core/file.js';
+import { createDir } from '@igrajs/core/file.js';
 import { existsSync } from 'fs';
 
 export function parseJson<T>(json: string): T {

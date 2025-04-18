@@ -6,7 +6,7 @@ import {
 import { PreviewServer, ViteDevServer } from 'vite';
 import { ParserOutput as CLIInput } from '@oclif/core/interfaces';
 import { CLICommand } from './commands.js';
-import { IgraInlineConfig } from '@core/config/IgraConfig.js';
+import { IgraInlineConfig } from '@igrajs/core/config/IgraConfig.js';
 
 // IgraAction is any function that could be run in the context of an Igra project
 interface IgraAction {

@@ -1,6 +1,6 @@
 import { ResourceOptions } from '../types/ResourceOptions.js';
-import { d } from '@core/defaults.js';
-import { SketchPathOptions } from '@core/types/sketch/SketchPathOptions.js';
+import { d } from '@igrajs/core/defaults.js';
+import { SketchPaths } from '@igrajs/core/types/sketch/SketchPaths.js';
 
 export type ImageResourceSource = 'camera' | 'file';
 export const ImageResourceSource: ImageResourceSource[] = ['camera', 'file'];
@@ -16,9 +16,9 @@ export const ImageResourceOptions: ImageResourceOptions = {
   url: '',
 };
 
-export const ImageResourceOptionsPaths: SketchPathOptions<ImageResourceOptions> =
+export const ImageResourceOptionsPaths: SketchPaths<ImageResourceOptions> =
   {
-    live: false,
+    breaking: '*',
     bindings: {
       url: {},
     },

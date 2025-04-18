@@ -1,6 +1,6 @@
 import { BindingParams } from '@tweakpane/core';
-import { SketchSettings } from '@core/types/sketch/SketchSettings.js';
-import { AnyPath, Path, PathType } from '@core/types/utils.js';
+import { SketchSettings } from '@igrajs/core/types/sketch/SketchSettings.js';
+import { AnyPath, Path, PathType } from '@igrajs/core/types/utils.js';
 
 export type SketchPaneOptionsBase = {
   expanded?: boolean;

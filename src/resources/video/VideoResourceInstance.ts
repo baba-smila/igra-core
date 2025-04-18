@@ -1,9 +1,10 @@
-import { promisedDomEvent } from '@core/dom.js';
+import { promisedDomEvent } from '@igrajs/core/dom.js';
 import { ResourceInstance } from '../types/ResourceInstance.js';
 import { VideoResource } from './VideoResource.js';
 import { VideoResourceOptions } from './VideoResource.types.js';
-import '@core/extensions/index.js';
-import { RenderContext } from '@core/types/class/RenderContext.js';
+import '@igrajs/core/extensions/index.js';
+import { RenderContext } from '@igrajs/core/types/class/RenderContext.js';
+import { Subject } from 'rxjs';
 
 export class VideoResourceInstance
   implements ResourceInstance<VideoResource, VideoResourceOptions>
@@ -39,6 +40,10 @@ export class VideoResourceInstance
   height: number;
   fps: number;
   duration?: number;
+  onFrame = new Subject<{
+    now: DOMHighResTimeStamp;
+    metadata: VideoFrameCallbackMetadata;
+  }>();
   currentFrame: OffscreenCanvas;
   private _currentFrameContext: CanvasRenderingContext2D;
 
@@ -101,7 +106,7 @@ export class VideoResourceInstance
     }
 
     // Start capturing the video frames
-    this.element.requestVideoFrameCallback(this.onVideoFrame.bind(this));
+    this.element.requestVideoFrameCallback(this.onVideoFrame);
 
     // Wait for the video to be ready to play
     // We want the resource to be ready
@@ -130,7 +135,12 @@ export class VideoResourceInstance
 
   private _fpsStart = performance.now();
   private _fpsCount = 0;
-  private async onVideoFrame() {
+  private onVideoFrame = async (
+    now: DOMHighResTimeStamp,
+    metadata: VideoFrameCallbackMetadata,
+  ) => {
+    this.onFrame.next({ now, metadata });
+
     // FPS Calculation for file videos
     if (!this.fps) {
       this._fpsCount++;
@@ -147,9 +157,8 @@ export class VideoResourceInstance
     if (this.options.captureFrame) await this.renderCurrentFrame();
 
     // Call the next video frame callback until we have the fps or if we are capturing frames
-    if (this.options.captureFrame || !this.fps)
-      this.element.requestVideoFrameCallback(this.onVideoFrame.bind(this));
-  }
+    this.element.requestVideoFrameCallback(this.onVideoFrame);
+  };
 
   private _mirror: {
     canvas: OffscreenCanvas;

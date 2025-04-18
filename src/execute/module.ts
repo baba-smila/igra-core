@@ -1,5 +1,5 @@
-import { fileUrlIfWindows, findClosest } from '@core/file.js';
-import { isWindows } from '@core/internal/state.js';
+import { fileUrlIfWindows, findClosest } from '@igrajs/core/file.js';
+import { isWindows } from '@igrajs/core/internal/state.js';
 
 export function addFileNodeModules(scriptPath: string, maxDepth = 5) {
   const node_modules = findClosest(scriptPath, 'node_modules', maxDepth);

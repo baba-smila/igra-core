@@ -1,7 +1,7 @@
-import { Path, PathType } from '@core/types/utils.js';
+import { Path, PathType } from '@igrajs/core/types/utils.js';
 import { Socket } from 'socket.io-client';
 import { emit, createSocket } from './client.js';
-import { Disposable } from '@core/types/index.js';
+import { Disposable } from '@igrajs/core/types/index.js';
 
 export abstract class SocketClientBase<TEvents extends object>
   implements Disposable

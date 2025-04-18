@@ -1,4 +1,4 @@
-import { SocketClientBase } from '@core/internal/socket/index.js';
+import { SocketClientBase } from '@igrajs/core/internal/socket/index.js';
 import {
   SketchSettings,
   SketchSettingsChange,
@@ -7,12 +7,12 @@ import {
   SketchSettingsUpdate,
   SketchPreset,
   SketchPresets,
-} from '@core/types/sketch/index.js';
+} from '@igrajs/core/types/sketch/index.js';
 import { Pane } from 'tweakpane';
 import { autoBind } from './SketchPane.autoBind.js';
-import { Disposable } from '@core/types/index.js';
+import { Disposable } from '@igrajs/core/types/index.js';
 import { Subject } from 'rxjs';
-import { mergeToOrigin } from '@core/merge.js';
+import { mergeToOrigin } from '@igrajs/core/merge.js';
 import * as EssentialsPlugin from '@tweakpane/plugin-essentials';
 import { FpsGraphBladeApi } from '@tweakpane/plugin-essentials';
 import { InputBindingApi, ListInputBindingApi } from '@tweakpane/core';
@@ -23,8 +23,8 @@ import {
   PaneActions,
   emptyPaneListState,
 } from './SketchPane.types.js';
-import { SketchGatewayEvents } from '@core/internal/socket/contracts/Sketch.contract.js';
-import { defaults } from '@core/defaults.js';
+import { SketchGatewayEvents } from '@igrajs/core/internal/socket/contracts/Sketch.contract.js';
+import { defaults } from '@igrajs/core/defaults.js';
 import { debounce } from 'ts-debounce';
 import {
   SketchPaneOptions,

@@ -3,9 +3,9 @@ import {
   CanvasSketchSettings,
 } from 'canvas-sketch-types/canvas-sketch/lib/core/SketchManager.js';
 
-import { ProjectionMappingDisplay } from '@core/projection/types.js';
-import { PluginAPIs, Plugins } from '@core/internal/types/plugins/index.js';
-import { SketchSettings } from '@core/types/sketch/SketchSettings.js';
+import { ProjectionMappingDisplay } from '@igrajs/core/projection/types.js';
+import { PluginAPIs, Plugins } from '@igrajs/core/internal/types/plugins/index.js';
+import { SketchSettings } from '@igrajs/core/types/sketch/SketchSettings.js';
 
 import {
   InferResourceInstance,
@@ -13,15 +13,15 @@ import {
   Resource,
   ResourceInstances,
   Resources,
-} from '@core/resources/types/index.js';
-import { Path } from '@core/types/utils.js';
-import { HtmlDocumentEvent, KeyboardKeys } from '@core/dom.js';
+} from '@igrajs/core/resources/types/index.js';
+import { Path } from '@igrajs/core/types/utils.js';
+import { HtmlDocumentEvent, KeyboardKeys } from '@igrajs/core/dom.js';
 import * as Tone from 'tone';
 import { AttachLibFunction } from './SketchLibs.js';
-import { Vector } from '@core/math/Vector.js';
-import { Ctor } from '@core/types/Ctor.js';
+import { Vector } from '@igrajs/core/math/Vector.js';
+import { Ctor } from '@igrajs/core/types/Ctor.js';
 import { SketchContext } from '../class/SketchContext.js';
-import { RenderContext } from '@core/types/class/RenderContext.js';
+import { RenderContext } from '@igrajs/core/types/class/RenderContext.js';
 
 export type CanvasSketchProps = _CanvasSketchProps<CanvasSketchSettings>;
 

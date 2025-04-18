@@ -1,4 +1,4 @@
-import { PACKAGE } from '@core/const.js';
+import { PACKAGE } from '@igrajs/core/const.js';
 
 export const ERRORS = {
   IGRA_NOT_FOUND: `${PACKAGE.name} not found - are you running inside an igra project?

@@ -1,28 +1,32 @@
-import { Path } from '@core/types/utils.js';
+import { AnyPath, Path } from '@igrajs/core/types/utils.js';
 import { SketchSettings } from './SketchSettings.js';
+import { matchFromArray, MatchPredicate } from '@igrajs/core/regex.js';
 
-export class SketchSettingsChange<
-  TSettings extends SketchSettings = SketchSettings,
-> {
+export class SketchSettingsChange<T extends object> {
   constructor(path: string = '', value: any = null) {
-    this.root = path?.split('.')[0] as any;
     this.path = path as any;
     this.value = value;
+
+    this._predicate = matchFromArray(path, 'exact');
   }
 
-  affected(...paths: string[]) {
+  affects(...paths: AnyPath<T>[]) {
     if (!this.path) return true;
 
-    return paths.some((path) => this.path.startsWith(path));
+    return paths.some(this._predicate);
   }
 
-  sameAs(change: SketchSettingsChange<TSettings>) {
+  private _predicate: MatchPredicate;
+  match(...paths: AnyPath<T>[]) {
+    return paths.find(this._predicate);
+  }
+
+  equals(change: SketchSettingsChange<T>) {
     return this.path === change.path && this.value === change.value;
   }
 
-  readonly root: keyof TSettings;
-  readonly path: Path<TSettings>;
-  readonly value: any;
+  path: Path<T>;
+  value: any;
 }
 
 export type SketchSettingsChangeCallback<TSettings extends SketchSettings> = (

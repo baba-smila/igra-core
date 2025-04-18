@@ -1,9 +1,9 @@
-import { PluginCtors } from '@core/internal/types/plugins/index.js';
-import { SketchSettings } from '@core/types/sketch/index.js';
+import { PluginCtors } from '@igrajs/core/internal/types/plugins/index.js';
+import { SketchSettings } from '@igrajs/core/types/sketch/index.js';
 import { SketchStore } from './SketchStore.js';
-import { ResourceCtors } from '@core/resources/types/index.js';
-import { Sketch } from '@core/types/index.js';
-import { SketchOptions } from '@core/runtime/types/SketchOptions.js';
+import { ResourceCtors } from '@igrajs/core/resources/types/index.js';
+import { Sketch } from '@igrajs/core/types/index.js';
+import { SketchOptions } from '@igrajs/core/runtime/types/SketchOptions.js';
 import { SketchLife } from './SketchLife.js';
 import { SketchRuntime } from './SketchRuntime.js';
 import { UI } from './UI.js';

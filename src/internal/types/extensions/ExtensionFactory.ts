@@ -1,7 +1,7 @@
-import { SketchContext } from '@core/runtime/index.js';
+import { SketchContext } from '@igrajs/core/runtime/index.js';
 import { ExtensionInstance } from './ExtensionInstance.js';
 import { ExtensionOptions } from './ExtensionOptions.js';
-import { SketchPathOptions } from '@core/types/sketch/SketchPathOptions.js';
+import { SketchPaths } from '@igrajs/core/types/sketch/SketchPaths.js';
 
 /**
  * Represents a factory for creating extension instances.
@@ -44,5 +44,5 @@ export abstract class ExtensionFactory<
    * The different path options for the extension.
    * Including bindings and breaking/immediate paths.
    */
-  abstract paths?: SketchPathOptions<TOptions>;
+  abstract paths?: SketchPaths<TOptions>;
 }

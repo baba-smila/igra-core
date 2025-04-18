@@ -18,7 +18,7 @@ import {
   checkSymLink,
   readSymlink,
 } from './utils/index.js';
-import { isFolder } from '@core/file.js';
+import { isFolder } from '@igrajs/core/file.js';
 
 // LINK https://nodejs.org/docs/latest/api/errors.html#common-system-errors
 export enum ErrorCode {

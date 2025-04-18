@@ -7,20 +7,20 @@ import {
   forwardSlashes,
   ifExists,
   metaDirFile,
-} from '@core/file.js';
-import { IgraInlineConfig } from '@core/config/IgraConfig.js';
+} from '@igrajs/core/file.js';
+import { IgraInlineConfig } from '@igrajs/core/config/IgraConfig.js';
 import { ParserOutput as CLIInput } from '@oclif/core/interfaces';
 import { importDefless, importTS } from './module.js';
 import { logger, onConsoleMessage } from './logger.js';
-import { IGRA_ASSETS, PACKAGE } from '@core/const.js';
+import { IGRA_ASSETS, PACKAGE } from '@igrajs/core/const.js';
 import { createMpaPlugin, Page, RewriteRule } from 'vite-plugin-virtual-mpa';
-import { defaults } from '@core/defaults.js';
+import { defaults } from '@igrajs/core/defaults.js';
 import { CLICommand } from './commands.js';
-import { ERRORS } from '@core/execute/errors.js';
-import { merge } from '@core/merge.js';
+import { ERRORS } from '@igrajs/core/execute/errors.js';
+import { merge } from '@igrajs/core/merge.js';
 import json5 from 'json5';
-import { mapObject } from '@core/object.js';
-import { isIgraDev } from '@core/execute/dev.js';
+import { mapObject } from '@igrajs/core/object.js';
+import { isIgraDev } from '@igrajs/core/execute/dev.js';
 import { PluginOption } from 'vite';
 import * as vite from 'vite';
 import fsWatch, { FSWatcher } from 'chokidar';

@@ -1,6 +1,6 @@
-import { lerp, LerpEasing } from '@core/math/lerp.js';
-import { clamp } from '@core/math/misc.js';
-import { mapRange } from '@core/math/range.js';
+import { lerp, LerpEasing } from '@igrajs/core/math/lerp.js';
+import { clamp } from '@igrajs/core/math/misc.js';
+import { mapRange } from '@igrajs/core/math/range.js';
 
 declare global {
   interface Number {

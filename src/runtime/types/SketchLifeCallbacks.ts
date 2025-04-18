@@ -1,15 +1,15 @@
-import { EffectCtors } from '@core/art/effects/types/Effect.js';
+import { EffectCtors } from '@igrajs/core/art/effects/types/Effect.js';
 import { SketchInitProps, SketchProps } from './SketchProps.js';
 
 import {
   PluginCtors,
   PluginsFromCtors,
-} from '@core/internal/types/plugins/Plugin.js';
+} from '@igrajs/core/internal/types/plugins/Plugin.js';
 import {
   ResourceCtors,
   ResourcesFromCtors,
-} from '@core/resources/types/Resource.js';
-import { SketchSettings } from '@core/types/sketch/SketchSettings.js';
+} from '@igrajs/core/resources/types/Resource.js';
+import { SketchSettings } from '@igrajs/core/types/sketch/SketchSettings.js';
 
 export type SketchLifeFunction<
   TSettings extends SketchSettings,

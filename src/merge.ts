@@ -1,4 +1,4 @@
-import { multipleForEach } from '@core/array.js';
+import { multipleForEach } from '@igrajs/core/array.js';
 import _ from 'lodash';
 
 export function mergeToOrigin<T extends object>(origin: T, ...objects: T[]): T {

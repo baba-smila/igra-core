@@ -16,7 +16,6 @@ The src directory is organized into several modules, each responsible for a spec
 - `file.ts` - File system utilities
 - `global.ts` - Global type definitions and utilities
 - `json.ts` - JSON parsing and serialization
-- `math.ts` - Mathematical utilities and helpers
 - `mem.ts` - Memory management utilities
 - `merge.ts` - Object merging utilities
 - `misc.ts` - Miscellaneous helper functions
@@ -33,6 +32,7 @@ The src directory is organized into several modules, each responsible for a spec
 - `execute/` - Execution context and project runtime
 - `extensions/` - Framework extensions and plugins
 - `internal/` - Internal framework utilities
+- `math/` - Mathematical utilities and helpers
 - `resources/` - Resource management (audio, video, image, etc.)
 - `runtime/` - Runtime components and systems
 - `sketchpane/` - Sketchpane and its functionality

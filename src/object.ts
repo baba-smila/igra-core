@@ -1,5 +1,5 @@
 import _ from 'lodash';
-import '@core/extensions/index.js';
+import '@igrajs/core/extensions/index.js';
 
 /**
  * This code is licensed under the terms of the MIT license

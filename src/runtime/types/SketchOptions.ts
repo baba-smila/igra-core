@@ -1,15 +1,15 @@
-import { SketchSettings } from '@core/types/sketch/SketchSettings.js';
-import { AnyPath } from '@core/types/utils.js';
-import { PluginCtors } from '@core/internal/types/plugins/Plugin.js';
-import { ResourceCtors } from '@core/resources/types/Resource.js';
+import { SketchSettings } from '@igrajs/core/types/sketch/SketchSettings.js';
+import { AnyPath } from '@igrajs/core/types/utils.js';
+import { PluginCtors } from '@igrajs/core/internal/types/plugins/Plugin.js';
+import { ResourceCtors } from '@igrajs/core/resources/types/Resource.js';
 import { ContextOptions as ToneContextOptions } from 'tone';
-import { EffectCtors } from '@core/art/effects/index.js';
+import { EffectCtors } from '@igrajs/core/art/effects/index.js';
 import { P5 } from './SketchLibs.js';
 import {
   SketchPaneBindings,
   SketchSubPaneOptions,
-} from '@core/sketchpane/index.js';
-import { SketchPathOptions } from '@core/types/sketch/SketchPathOptions.js';
+} from '@igrajs/core/sketchpane/index.js';
+import { SketchPaths } from '@igrajs/core/types/sketch/SketchPaths.js';
 
 /**
  * Represents the configuration options for a sketch in the IGRA framework.
@@ -41,7 +41,7 @@ export type SketchOptions<
   TPlugins extends PluginCtors = any,
   TResources extends ResourceCtors = any,
   TEffects extends EffectCtors = any,
-> = SketchPathOptions<TSettings> & {
+> = SketchPaths<TSettings> & {
   /**
    * A collection of plugins to be used in the sketch.
    */

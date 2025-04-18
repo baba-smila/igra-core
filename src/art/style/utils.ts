@@ -1,7 +1,7 @@
 import { RGBA } from '../style/color/index.js';
 import { StyleBase, IndexedStyle } from './types.js';
-import { defaultTrue } from '@core/misc.js';
-import { Index } from '@core/types/index.js';
+import { defaultTrue } from '@igrajs/core/misc.js';
+import { Index } from '@igrajs/core/types/index.js';
 
 export function getStyleColor<TGroups extends string>(
   style: StyleBase,

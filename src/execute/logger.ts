@@ -1,6 +1,6 @@
 import { createLogger, LogOptions } from 'vite';
-import { overrideConsole } from '@core/internal/console.js';
-import { logo as _logo } from '@core/internal/logger.js';
+import { overrideConsole } from '@igrajs/core/internal/console.js';
+import { logo as _logo } from '@igrajs/core/internal/logger.js';
 
 // NODE AND VITE LOGGER
 

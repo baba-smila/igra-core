@@ -5,7 +5,7 @@ import {
   SketchPresets,
   SketchSettings,
   SketchSettingsUpdate,
-} from '@core/types/sketch/index.js';
+} from '@igrajs/core/types/sketch/index.js';
 
 // CONSIDER: Separation to actions and events (emit, subscribe) - eg. SketchGatewayEvents, SketchGatewayActions
 export type SketchGatewayEvents<TSettings extends SketchSettings = any> = {

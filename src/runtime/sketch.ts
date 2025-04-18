@@ -1,23 +1,23 @@
-import { SketchSettings } from '@core/types/sketch/index.js';
+import { SketchSettings } from '@igrajs/core/types/sketch/index.js';
 import {
   PluginCtors,
   PluginsFromCtors,
 } from '../internal/types/plugins/index.js';
-import { defaults } from '@core/defaults.js';
+import { defaults } from '@igrajs/core/defaults.js';
 import {
   ResourceCtors,
   ResourcesFromCtors,
-} from '@core/resources/types/Resource.js';
+} from '@igrajs/core/resources/types/Resource.js';
 import { SketchContext } from './class/SketchContext.js';
 import { SketchLifeFunction } from './types/SketchLifeCallbacks.js';
 import { SketchOptions } from './types/SketchOptions.js';
 import {
   EffectCtors,
   EffectsFromCtors,
-} from '@core/art/effects/types/Effect.js';
+} from '@igrajs/core/art/effects/types/Effect.js';
 import { SketchLife } from './class/SketchLife.js';
-import { RGBA } from '@core/art/style/index.js';
-// import { enableWebGLCanvas } from '@core/gl2d';
+import { RGBA } from '@igrajs/core/art/style/index.js';
+// import { enableWebGLCanvas } from '@igrajs/core/gl2d';
 
 // TODO: Composition layering - create a layering system for sketches - with an option to import and export igra runtimes as layers
 // PROJECT: Scenes - ability to create multiple scenes depending on the sketch time/frame - with an option to import and export igra runtimes as scenes

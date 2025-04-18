@@ -1,4 +1,4 @@
-import { SketchPane } from '@core/sketchpane/SketchPane.js';
+import { SketchPane } from '@igrajs/core/sketchpane/SketchPane.js';
 import { SketchOptions } from '../types/SketchOptions.js';
 import { SketchContext } from './SketchContext.js';
 import {
@@ -6,21 +6,21 @@ import {
   PluginAPI,
   PluginCtors,
   PluginsFromCtors,
-} from '@core/internal/types/plugins/Plugin.js';
+} from '@igrajs/core/internal/types/plugins/Plugin.js';
 import {
   InferResourceInstance,
   Resource,
   ResourceCtors,
   ResourceInstance,
   ResourcesFromCtors,
-} from '@core/resources/types/index.js';
+} from '@igrajs/core/resources/types/index.js';
 import { CanvasSketchProps, SketchProps } from '../types/SketchProps.js';
 import { SketchRender } from '../types/SketchLifeCallbacks.js';
 import canvasSketch from 'canvas-sketch';
 import $ from 'jquery';
 import { Subject } from 'rxjs';
-import { Path } from '@core/types/utils.js';
-import { HtmlDocumentEvent } from '@core/dom.js';
+import { Path } from '@igrajs/core/types/utils.js';
+import { HtmlDocumentEvent } from '@igrajs/core/dom.js';
 import { WebGLRenderer } from 'three';
 import {
   THREE,
@@ -30,57 +30,60 @@ import {
 } from '../types/SketchLibs.js';
 import * as Tone from 'tone';
 import { SketchLife } from './SketchLife.js';
-import { Sketch } from '@core/types/sketch/Sketch.js';
-import { RenderContext } from '@core/types/class/RenderContext.js';
+import { Sketch } from '@igrajs/core/types/sketch/Sketch.js';
+import { RenderContext } from '@igrajs/core/types/class/RenderContext.js';
 import _p5 from 'p5';
-import { mergeToOrigin } from '@core/merge.js';
+import { mergeToOrigin } from '@igrajs/core/merge.js';
 import {
   defaultTrue,
   getArray,
   promisedTimeout,
   isNullOrUndefined,
-} from '@core/misc.js';
-import { mapObject } from '@core/object.js';
+} from '@igrajs/core/misc.js';
+import { mapObject } from '@igrajs/core/object.js';
 import {
   InferResourceOptions,
   ResourceOptions,
-} from '@core/resources/types/ResourceOptions.js';
-import { Ctor } from '@core/types/Ctor.js';
+} from '@igrajs/core/resources/types/ResourceOptions.js';
+import { Ctor } from '@igrajs/core/types/Ctor.js';
 import {
   ExtensionFactory,
   ExtensionInstance,
   ExtensionOptions,
   ExtensionSet,
-} from '@core/internal/types/extensions/index.js';
+} from '@igrajs/core/internal/types/extensions/index.js';
 import {
   SketchSettings,
   SketchSettingsChange,
   SketchSettingsPaths,
   sketchSettingsToCsSettings,
   SYSTEM_ROOTS,
-} from '@core/types/index.js';
-import { defaults } from '@core/defaults.js';
-import { PluginOptions } from '@core/internal/types/plugins/PluginOptions.js';
-import logger from '@core/internal/logger.js';
+} from '@igrajs/core/types/index.js';
+import { defaults } from '@igrajs/core/defaults.js';
+import { PluginOptions } from '@igrajs/core/internal/types/plugins/PluginOptions.js';
+import logger from '@igrajs/core/internal/logger.js';
 import _ from 'lodash';
-import { matchFromArray } from '@core/regex.js';
+import { matchFromArray } from '@igrajs/core/regex.js';
 import { SketchStore } from './SketchStore.js';
 import {
   Effect,
   EffectInstance,
   EffectOptions,
-} from '@core/art/effects/index.js';
+} from '@igrajs/core/art/effects/index.js';
 import hotkeys, { Hotkeys } from 'hotkeys-js';
 import RecordRTC from 'recordrtc';
-import { AudioResource, AudioResourceInstance } from '@core/resources/index.js';
-import { Vector } from '@core/math/Vector.js';
-import { RGBA } from '@core/art/style/index.js';
+import {
+  AudioResource,
+  AudioResourceInstance,
+} from '@igrajs/core/resources/index.js';
+import { Vector } from '@igrajs/core/math/Vector.js';
+import { RGBA } from '@igrajs/core/art/style/index.js';
 import {
   SketchPaneBindings,
   SketchPaneOptions,
-} from '@core/sketchpane/index.js';
+} from '@igrajs/core/sketchpane/index.js';
 import { debounce } from 'ts-debounce';
-import { SketchPathOptions } from '@core/types/sketch/SketchPathOptions.js';
+import { SketchPaths } from '@igrajs/core/types/sketch/SketchPaths.js';
 
 export class SketchRuntime<
   TSettings extends SketchSettings = any,
@@ -115,7 +118,8 @@ export class SketchRuntime<
     dom?: RenderContext<HTMLCanvasElement>;
   };
   sketchManager?: any;
-  pane?: SketchPane<TSettings>;
+  pane: SketchPane<TSettings>;
+  paths: SketchPaths<TSettings>;
   // projection?: Projection;
   //#endregion
 
@@ -131,7 +135,7 @@ export class SketchRuntime<
     // Create resource factories
     await this.createExtensionFactories();
 
-    this.initPathOptions();
+    this.initPaths();
 
     // Create resource instances
     await this.createResourceInstances();
@@ -168,10 +172,12 @@ export class SketchRuntime<
     this.startResourceInstances();
   }
 
-  private initPathOptions() {
-    const pathOptions: SketchPathOptions<TSettings> = {
-      bindings: this.options.bindings ?? {},
-    };
+  private initPaths() {
+    this.paths = new SketchPaths<TSettings>();
+
+    this.paths.add(...this.prepareAllExtensionsPaths());
+    if (DEFAULTS?.options) this.paths.add(DEFAULTS?.options);
+    if (this.options) this.paths.add(this.options);
   }
 
   async reinit(change: SketchSettingsChange<TSettings>) {
@@ -194,57 +200,10 @@ export class SketchRuntime<
    * For example: changing the background color or a variable in the settings object related to rendering (eg. amplitude, frequency, color, etc.)
    * Breaking = a change that breaks the state and causes a rerun
    * For example: changing the source of an audio resource or a setting in a plugin that requires it to be recreated
-   *
-   *  Live takes precedence over breaking - the settings object is a live object unless specified otherwise
    */
 
   private didChangeBreakState(change: SketchSettingsChange<TSettings>) {
-    const didExtensionsStateBreak = this.didExtensionsStateBreak(change);
-
-    if (didExtensionsStateBreak != null) return didExtensionsStateBreak;
-
-    return (
-      this.isPathBreakingState(change, SketchSettingsPaths) ||
-      this.isPathBreakingState(change, this.options)
-    );
-  }
-
-  private isPathBreakingState(
-    change: SketchSettingsChange<TSettings>,
-    pathOptions: SketchPathOptions,
-    root?: string,
-  ) {
-    // Everything is live by default - unless specified otherwise
-    let { live, breaking } = pathOptions;
-
-    // Default
-    // If live and breaking are both not defined - everything is live
-    if (isNullOrUndefined(live) && isNullOrUndefined(breaking)) return false;
-
-    // If live is false - everything breaks the state
-    if (live === false) return true;
-
-    // Prepare the live paths
-    live = getArray(live);
-    if (root) live = live?.map((p) => `${root}.${p}`);
-
-    // Create the pattern matching predicate
-    const predicate = matchFromArray(change.path, 'start');
-
-    if (breaking === true) return !!live?.some(predicate);
-
-    // Prepare the breaking paths
-    breaking = getArray(breaking);
-    if (root) breaking = breaking?.map((p) => `${root}.${p}`);
-
-    // If breaking is null or undefined - match the live paths
-    if (isNullOrUndefined(breaking)) return !live.some(predicate);
-    // If live is null or undefined - match the breaking paths
-    if (isNullOrUndefined(live)) return breaking.some(predicate);
-
-    if (live.some(predicate)) return false;
-
-    return breaking.some(predicate);
+    return this.paths.isPathBreaking(change.path);
   }
   //#endregion
 
@@ -702,17 +661,20 @@ export class SketchRuntime<
       root: 'resources',
       factories: {},
       instances: {},
+      paths: {},
       dynamic: [] as ResourceInstance[],
     } as ExtensionSet<Resource, ResourceInstance, ResourceOptions>,
     plugins: {
       root: 'plugins',
       factories: {},
       instances: {},
+      paths: {},
     } as ExtensionSet<Plugin, PluginAPI, PluginOptions>,
     effects: {
       root: 'effects',
       factories: {},
       instances: {},
+      paths: {},
     } as ExtensionSet<Effect, EffectInstance, EffectOptions>,
   };
 
@@ -727,13 +689,13 @@ export class SketchRuntime<
     TInstance extends ExtensionInstance<TOptions>,
     TOptions extends ExtensionOptions,
   >(
-    extensions: ExtensionSet<TFactory, TInstance, TOptions>,
+    set: ExtensionSet<TFactory, TInstance, TOptions>,
     ctors: Record<string, Ctor<TFactory>>,
   ) {
     const factories: Record<string, TFactory> = {};
 
     if (ctors) {
-      const settings = (this.settings[extensions.root] ??= {});
+      const settings = (this.settings[set.root] ??= {});
 
       // Instantiate resource factories
       for (const name in ctors) {
@@ -746,7 +708,7 @@ export class SketchRuntime<
       }
     }
 
-    extensions.factories = factories;
+    set.factories = factories;
   }
 
   private async createExtensionFactory<TFactory extends ExtensionFactory>(
@@ -785,23 +747,28 @@ export class SketchRuntime<
     TInstance extends ExtensionInstance<TOptions>,
     TOptions extends ExtensionOptions,
   >(
-    extensions: ExtensionSet<TFactory, TInstance, TOptions>,
-    shouldCreate: (name: string, options: TOptions) => boolean,
+    set: ExtensionSet<TFactory, TInstance, TOptions>,
+    change?: SketchSettingsChange<TSettings>,
+    shouldCreate?: (name: string, options: TOptions) => boolean,
     preCreate?: (
       factory: TFactory,
       name: string,
       options: TOptions,
     ) => Promise<void>,
   ) {
-    const { factories, instances } = extensions;
-    const settings = this.settings[extensions.root] as Record<string, TOptions>;
+    const { factories, instances, paths } = set;
+    const settings = this.settings[set.root] as Record<string, TOptions>;
 
     for (const name in factories) {
       const factory = factories[name];
       let options = settings[name] as TOptions;
 
       // If the change affects the extension, create the instance
-      if (shouldCreate(name, options)) {
+      if (
+        !change ||
+        paths[name].isPathBreaking(change as any) ||
+        shouldCreate?.(name, options)
+      ) {
         let instance = instances[name];
 
         // Dispose the previous instance if it exists
@@ -823,73 +790,33 @@ export class SketchRuntime<
     return instances;
   }
 
-  private prepareExtensionSetBindings<
+  private prepareExtensionSetPaths<
     TFactory extends ExtensionFactory<TInstance, TOptions>,
     TInstance extends ExtensionInstance<TOptions>,
     TOptions extends ExtensionOptions,
   >(set: ExtensionSet<TFactory, TInstance, TOptions>) {
-    const { factories } = set;
-    let bindings: SketchPaneBindings[] = [];
+    let paths: SketchPaths[] = [];
 
-    for (const [name, factory] of Object.entries(factories)) {
-      if (factory.paths?.bindings)
-        bindings.push(
-          mapObject(factory.paths.bindings, (key, value) => [
-            `${set.root}.${name}.${key}`,
-            value,
-          ]), // Add the extension root to the path
-        );
-    }
-
-    return bindings;
-  }
-
-  private prepareAllExtensionsBindings() {
-    const bindings: SketchPaneBindings[] = [];
-
-    for (const set of Object.values(this.extensionSets)) {
-      const setBindings = this.prepareExtensionSetBindings(set);
-
-      bindings.push(...setBindings);
-    }
-
-    return bindings;
-  }
-
-  private didExtensionSetStateBreak<
-    TFactory extends ExtensionFactory<TInstance, TOptions>,
-    TInstance extends ExtensionInstance<TOptions>,
-    TOptions extends ExtensionOptions,
-  >(
-    extensions: ExtensionSet<TFactory, TInstance, TOptions>,
-    change: SketchSettingsChange<TSettings>,
-  ): boolean | null {
-    if (!change.affected(extensions.root)) return null;
-
-    const { factories } = extensions;
-    const root = extensions.root;
-    let result: boolean = null;
-    for (const [name, factory] of Object.entries(factories)) {
-      if (change.affected(`${root}.${name}`)) {
-        result = this.isPathBreakingState(
-          change,
-          factory.paths,
-          `${root}.${name}`,
-        );
+    for (const [name, factory] of Object.entries(set.factories)) {
+      if (factory.paths) {
+        set.paths[name] = new SketchPaths(factory.paths, `${set.root}.${name}`);
+        paths.push(set.paths[name]);
       }
     }
 
-    // Will return null if the path is not relevant to any of the factories
-    // Will return false if it is relevant to one of them, but path does not break state
-    // Will return true if it is relevant and it does break the state
-    return result;
+    return paths;
   }
 
-  private didExtensionsStateBreak(change: SketchSettingsChange<TSettings>) {
+  private prepareAllExtensionsPaths() {
+    const paths: SketchPaths[] = [];
+
     for (const set of Object.values(this.extensionSets)) {
-      const result = this.didExtensionSetStateBreak(set, change);
-      if (result != null) return result;
+      const setBindings = this.prepareExtensionSetPaths(set);
+
+      paths.push(...setBindings);
     }
+
+    return paths;
   }
   //#endregion
 
@@ -899,7 +826,7 @@ export class SketchRuntime<
   ) {
     this.props.resources = (await this.createExtensionSetInstances(
       this.extensionSets.resources,
-      (name) => !change || change.affected(`resources.${name}`),
+      change,
     )) as any;
   }
 
@@ -1027,12 +954,12 @@ export class SketchRuntime<
   private async createPluginInstances(
     change?: SketchSettingsChange<TSettings>,
   ) {
+    const resourcesPaths = this.extensionSets.resources.paths;
     const apis = await this.createExtensionSetInstances(
       this.extensionSets.plugins,
-      (name, options) =>
-        !change ||
-        change.affected(`plugins.${name}`) ||
-        change.affected(`resources.${options.resource}`),
+      change,
+      (_, options) =>
+        resourcesPaths[options.resource]?.isPathBreaking(change.path),
       async (plugin) => {
         await this.resolvePluginResources(plugin);
       },
@@ -1085,10 +1012,7 @@ export class SketchRuntime<
   private async createEffectInstances(
     change?: SketchSettingsChange<TSettings>,
   ) {
-    await this.createExtensionSetInstances(
-      this.extensionSets.effects,
-      (name) => !change || change.affected(`effects.${name}`),
-    );
+    await this.createExtensionSetInstances(this.extensionSets.effects, change);
   }
 
   private applyEffects() {
@@ -1131,20 +1055,6 @@ export class SketchRuntime<
   //#endregion
 
   //#region Prepare options
-  private prepareBindings() {
-    return [
-      ...this.prepareAllExtensionsBindings(),
-      ...getArray(this.options?.bindings),
-      DEFAULTS?.options?.bindings ?? [],
-    ];
-  }
-
-  private prepareIgnore() {
-    return [
-      ...(this.options.ignore ?? []),
-      ...(DEFAULTS?.options?.ignore ?? []),
-    ];
-  }
 
   private preparePaneOptions(): SketchPaneOptions<TSettings> {
     const { pane } = this.options;
@@ -1152,8 +1062,8 @@ export class SketchRuntime<
     return {
       ...(DEFAULTS?.options?.pane ?? {}),
       ...(pane ?? {}),
-      bindings: this.prepareBindings(),
-      ignore: this.prepareIgnore(),
+      bindings: this.paths.bindings,
+      ignore: this.paths.ignore,
       subPanes: {
         system: {
           include: SYSTEM_ROOTS,

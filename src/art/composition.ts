@@ -1,4 +1,4 @@
-import { RenderContext } from '@core/types/class/RenderContext.js';
+import { RenderContext } from '@igrajs/core/types/class/RenderContext.js';
 import { defaults } from 'lodash';
 import { merge } from '../merge.js';
 

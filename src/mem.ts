@@ -1,5 +1,5 @@
-// // import { randPlusMinus } from '@core/misc.js';
-// // import { plusMinus } from '@core/misc.js';
+// // import { randPlusMinus } from '@igrajs/core/misc.js';
+// // import { plusMinus } from '@igrajs/core/misc.js';
 
 // const resetEveryConst = 0;
 

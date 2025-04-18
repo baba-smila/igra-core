@@ -1,6 +1,6 @@
-import { d } from '@core/defaults.js';
-import { SketchOptions } from '@core/runtime/types/SketchOptions.js';
-import { SketchSettings } from '@core/types/index.js';
+import { d } from '@igrajs/core/defaults.js';
+import { SketchOptions } from '@igrajs/core/runtime/types/SketchOptions.js';
+import { SketchSettings } from '@igrajs/core/types/index.js';
 import type { InlineConfig, SassPreprocessorOptions, UserConfig } from 'vite';
 export type { ConfigEnv, UserConfig } from 'vite';
 

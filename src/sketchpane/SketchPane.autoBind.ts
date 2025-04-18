@@ -1,7 +1,7 @@
 import { Pane } from 'tweakpane';
 import { globalBindings, globalIgnore } from './SketchPane.global.js';
 import { BindingApi, ContainerApi, MonitorBindingValue } from '@tweakpane/core';
-import '@core/extensions/index.js';
+import '@igrajs/core/extensions/index.js';
 import {
   CANVAS_ROOTS,
   RUNTIME_ROOTS,
@@ -9,21 +9,21 @@ import {
   SketchSettingsChange,
   SketchSettingsChangeCallback,
   SYSTEM_ROOTS,
-} from '@core/types/sketch/index.js';
+} from '@igrajs/core/types/sketch/index.js';
 import jQuery from 'jquery';
 import { PaneBindingMap } from './SketchPane.types.js';
-import { filterObject } from '@core/object.js';
-import '@core/extensions/index.js';
-import { matchFromArray } from '@core/regex.js';
-import { RGBA } from '@core/art/style/index.js';
-import { equationTextArea } from '@core/sketchpane/equationTextArea.js';
+import { filterObject } from '@igrajs/core/object.js';
+import '@igrajs/core/extensions/index.js';
+import { matchFromArray } from '@igrajs/core/regex.js';
+import { RGBA } from '@igrajs/core/art/style/index.js';
+import { equationTextArea } from '@igrajs/core/sketchpane/equationTextArea.js';
 import {
   SketchPaneOptions,
   SketchPaneBindings,
   SketchPaneObjectBindings,
   SketchPaneBindingParams,
 } from './SketchPane.options.js';
-// import '@core/jquery/highlight-within-textarea';
+// import '@igrajs/core/jquery/highlight-within-textarea';
 
 export function autoBind<TSettings extends SketchSettings>(
   pane: Pane,
@@ -273,7 +273,7 @@ export function autoBind<TSettings extends SketchSettings>(
     parentBindings: SketchPaneObjectBindings,
     propPath: string,
   ) {
-    const predicate = matchFromArray(propPath, 'end');
+    const predicate = matchFromArray(propPath, 'exact');
     let match: [string, SketchPaneObjectBindings] = Object.entries(
       bindingConfig,
     ).find(predicate) as any;

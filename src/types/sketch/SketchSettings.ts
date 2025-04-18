@@ -11,14 +11,14 @@ import {
   SketchRenderSettingsBindings,
   SketchResources,
 } from './SketchSettings.types.js';
-import { d } from '@core/defaults.js';
-import { Plugins } from '@core/internal/types/plugins/index.js';
-import { Resources } from '@core/resources/types/Resource.js';
-import { Effects } from '@core/art/effects/types/Effect.js';
-import { ColorParam } from '@core/art/style/index.js';
+import { d } from '@igrajs/core/defaults.js';
+import { Plugins } from '@igrajs/core/internal/types/plugins/index.js';
+import { Resources } from '@igrajs/core/resources/types/Resource.js';
+import { Effects } from '@igrajs/core/art/effects/types/Effect.js';
+import { ColorParam } from '@igrajs/core/art/style/index.js';
 import { CanvasSketchSettings } from 'canvas-sketch-types/canvas-sketch/lib/core/SketchManager.js';
 import _ from 'lodash';
-import { SketchPathOptions } from './SketchPathOptions.js';
+import { SketchPaths } from './SketchPaths.js';
 
 export const RUNTIME_ROOTS = ['resources', 'plugins', 'effects'];
 export const CANVAS_ROOTS = ['dimensions', 'animation', 'render', 'export'];
@@ -101,7 +101,7 @@ export const SketchSettings: SketchSettings = {
   export: d(SketchExportSettings),
 };
 
-export const SketchSettingsPaths: SketchPathOptions = {
+export const SketchSettingsPaths: SketchPaths = {
   breaking: ['animation', 'dimensions', 'render'],
   bindings: {
     name: {

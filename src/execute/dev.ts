@@ -1,7 +1,7 @@
 import { resolve, dirname } from 'path';
 import fs from 'fs';
 import { importDefless } from './module.js';
-import { findClosest, metaDirFile } from '@core/file.js';
+import { findClosest, metaDirFile } from '@igrajs/core/file.js';
 
 export async function isIgraDev(path: string) {
   let dir: string;

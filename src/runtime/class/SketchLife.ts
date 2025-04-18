@@ -1,28 +1,28 @@
 import {
   PluginCtors,
   PluginsFromCtors,
-} from '@core/internal/types/plugins/Plugin.js';
+} from '@igrajs/core/internal/types/plugins/Plugin.js';
 import {
   Resource,
   ResourceCtors,
   ResourcesFromCtors,
-} from '@core/resources/types/Resource.js';
-import { Ctor, SketchSettings } from '@core/types/index.js';
+} from '@igrajs/core/resources/types/Resource.js';
+import { Ctor, SketchSettings } from '@igrajs/core/types/index.js';
 import {
   SketchRender,
   SketchLifeFunction,
   SketchLifeCallbacks,
 } from '../types/SketchLifeCallbacks.js';
-import { documentReady, HtmlDocumentEvent, KeyboardKeys } from '@core/dom.js';
+import { documentReady, HtmlDocumentEvent, KeyboardKeys } from '@igrajs/core/dom.js';
 import { CanvasSketchProps, SketchInitProps } from '../types/SketchProps.js';
-import { Path, PathType } from '@core/types/utils.js';
+import { Path, PathType } from '@igrajs/core/types/utils.js';
 import { SketchContext } from './SketchContext.js';
 import { SketchOptions } from '../types/SketchOptions.js';
 import { SketchRuntime } from './SketchRuntime.js';
 import canvasSketch from 'canvas-sketch';
-import logger from '@core/internal/logger.js';
-import { InferResourceOptions } from '@core/resources/types/ResourceOptions.js';
-import { RenderContext } from '@core/types/class/RenderContext.js';
+import logger from '@igrajs/core/internal/logger.js';
+import { InferResourceOptions } from '@igrajs/core/resources/types/ResourceOptions.js';
+import { RenderContext } from '@igrajs/core/types/class/RenderContext.js';
 
 export class SketchLife<
   TSettings extends SketchSettings,

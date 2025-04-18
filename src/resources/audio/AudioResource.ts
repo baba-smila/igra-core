@@ -1,4 +1,4 @@
-import { wait } from '@core/misc.js';
+import { wait } from '@igrajs/core/misc.js';
 import { getDevice, getDevices } from '../../device.js';
 import {
   AudioResourceOptions,
@@ -6,7 +6,7 @@ import {
 } from './AudioResource.types.js';
 import { Resource } from '../types/Resource.js';
 import { AudioResourceInstance } from './AudioResourceInstance.js';
-import { filterObjects } from '@core/object.js';
+import { filterObjects } from '@igrajs/core/object.js';
 
 export class AudioResource extends Resource<
   AudioResourceInstance,

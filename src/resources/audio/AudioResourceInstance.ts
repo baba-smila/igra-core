@@ -1,4 +1,4 @@
-// import { createOffscreenCanvas, promisedDomEvent } from '@core/dom.js';
+// import { createOffscreenCanvas, promisedDomEvent } from '@igrajs/core/dom.js';
 // import { ResourceInstance } from '../types/ResourceInstance.js';
 // import { VideoResource } from './VideoResource.js';
 // import { VideoResourceOptions } from './VideoResource.types.js';

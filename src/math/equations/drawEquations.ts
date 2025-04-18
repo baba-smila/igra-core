@@ -1,6 +1,6 @@
-import { RenderContext } from '@core/types/class/RenderContext.js';
+import { RenderContext } from '@igrajs/core/types/class/RenderContext.js';
 import { EquationsResults, EquationString } from './types.js';
-import { RGBA } from '@core/art/style/color/index.js';
+import { RGBA } from '@igrajs/core/art/style/color/index.js';
 import { Angle } from '../Angle.js';
 
 export type DrawEquations = {

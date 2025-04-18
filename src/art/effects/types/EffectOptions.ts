@@ -1,6 +1,6 @@
-import { Ctor } from '@core/types/index.js';
+import { Ctor } from '@igrajs/core/types/index.js';
 import { Effect, EffectCtors } from './Effect.js';
-import { ExtensionOptions } from '@core/internal/types/extensions/index.js';
+import { ExtensionOptions } from '@igrajs/core/internal/types/extensions/index.js';
 
 export interface EffectOptions extends ExtensionOptions {}
 

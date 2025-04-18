@@ -25,7 +25,7 @@ export async function wait(ms: number): Promise<void> {
 }
 
 export function getArray<T>(value: T | T[]): T[] {
-  if (!value) return null;
+  if (!value) return value as T[];
 
   return Array.isArray(value) ? value : [value];
 }

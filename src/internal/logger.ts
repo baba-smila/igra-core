@@ -1,4 +1,4 @@
-import { PACKAGE } from '@core/const.js';
+import { PACKAGE } from '@igrajs/core/const.js';
 import _ from 'lodash';
 import { overrideConsole } from './console.js';
 

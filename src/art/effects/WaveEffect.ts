@@ -1,10 +1,10 @@
-import { SketchPaneBindings } from '@core/sketchpane/SketchPane.options.js';
+import { SketchPaneBindings } from '@igrajs/core/sketchpane/SketchPane.options.js';
 import { Effect } from './types/Effect.js';
 import { EffectInstance } from './types/EffectInstance.js';
 import { EffectOptions } from './types/EffectOptions.js';
-import { SketchContext } from '@core/runtime/index.js';
-import { RenderContext } from '@core/types/class/RenderContext.js';
-import { SketchPathOptions } from '@core/types/sketch/SketchPathOptions.js';
+import { SketchContext } from '@igrajs/core/runtime/index.js';
+import { RenderContext } from '@igrajs/core/types/class/RenderContext.js';
+import { SketchPaths } from '@igrajs/core/types/sketch/SketchPaths.js';
 
 export type WaveEffectOptions = EffectOptions & {
   amplitude: number;
@@ -30,7 +30,7 @@ export class WaveEffect implements Effect<WaveEffectOptions> {
     renderBG: false,
   };
 
-  paths: SketchPathOptions<WaveEffectOptions> = {
+  paths: SketchPaths<WaveEffectOptions> = {
     bindings: {
       direction: {
         options: ['horizontal', 'vertical', 'both'].toObject(),

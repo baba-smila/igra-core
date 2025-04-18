@@ -1,5 +1,5 @@
-import { Ctor } from '@core/types/index.js';
-import { ExtensionInstance } from '@core/internal/types/extensions/index.js';
+import { Ctor } from '@igrajs/core/types/index.js';
+import { ExtensionInstance } from '@igrajs/core/internal/types/extensions/index.js';
 import { Resource, Resources } from './Resource.js';
 import { ResourceOptions } from './ResourceOptions.js';
 

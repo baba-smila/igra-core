@@ -1,6 +1,6 @@
-import { Ctor } from '@core/types/Ctor.js';
+import { Ctor } from '@igrajs/core/types/Ctor.js';
 import { Plugin, PluginCtors } from './Plugin.js';
-import { ExtensionOptions } from '@core/internal/types/extensions/index.js';
+import { ExtensionOptions } from '@igrajs/core/internal/types/extensions/index.js';
 
 export type PluginOptions = ExtensionOptions & {
   resource?: string;

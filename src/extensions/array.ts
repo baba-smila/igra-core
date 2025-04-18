@@ -1,12 +1,12 @@
-import '@core/extensions/index.js';
+import '@igrajs/core/extensions/index.js';
 
 declare global {
   interface Array<T> {
     distinct(): T[];
-    toObject<K extends string | number | symbol = string, V = any>(
+    toObject<K extends string | number | symbol = string, V = T>(
       keySelector?: (item: T, index?: number) => K,
       valueSelector?: (item: T, index?: number) => V,
-    ): Record<K, T>;
+    ): Record<K, V>;
     shuffle(): T[];
     average(): T extends number ? never : number;
     contrast(intensity?: number): T extends number ? never : number[];

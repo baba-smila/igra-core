@@ -1,6 +1,6 @@
 import { UpdatableOptions } from './Updatable.js';
-import { VideoResourceInstance } from '@core/resources/index.js';
-import { Disposable } from '@core/types/index.js';
+import { VideoResourceInstance } from '@igrajs/core/resources/index.js';
+import { Disposable } from '@igrajs/core/types/index.js';
 import { RenderContext } from './RenderContext.js';
 
 export type RendererOptions = UpdatableOptions & {

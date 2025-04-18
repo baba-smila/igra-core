@@ -1,5 +1,5 @@
-import { Sketch } from '@core/types/sketch/Sketch.js';
-import { SketchSettings } from '@core/types/sketch/SketchSettings.js';
+import { Sketch } from '@igrajs/core/types/sketch/Sketch.js';
+import { SketchSettings } from '@igrajs/core/types/sketch/SketchSettings.js';
 import generateName from 'project-name-generator';
 import _, { capitalize } from 'lodash';
 

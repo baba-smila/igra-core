@@ -3,8 +3,8 @@ import {
   ImageResourceOptions,
   ImageResourceOptionsPaths,
 } from './ImageResource.types.js';
-import '@core/global.js';
-import { filterObjects } from '@core/object.js';
+import '@igrajs/core/global.js';
+import { filterObjects } from '@igrajs/core/object.js';
 import { ImageResourceInstance } from './ImageResourceInstance.js';
 
 export class ImageResource extends Resource<

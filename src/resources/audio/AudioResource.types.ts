@@ -1,7 +1,7 @@
-import { d } from '@core/defaults.js';
+import { d } from '@igrajs/core/defaults.js';
 import { ResourceOptions } from '../types/ResourceOptions.js';
-import { SketchPathOptions } from '@core/types/sketch/SketchPathOptions.js';
-import '@core/extensions/index.js';
+import { SketchPaths } from '@igrajs/core/types/sketch/SketchPaths.js';
+import '@igrajs/core/extensions/index.js';
 
 export type AudioResourceSource = 'microphone' | 'system' | 'file';
 export const AudioResourceSource: AudioResourceSource[] = [
@@ -46,9 +46,9 @@ export const AudioResourceOptions: AudioResourceOptions = {
   latencyHint: 'balanced',
 };
 
-export const AudioResourceOptionsPaths: SketchPathOptions<AudioResourceOptions> =
+export const AudioResourceOptionsPaths: SketchPaths<AudioResourceOptions> =
   {
-    live: false,
+    breaking: '*',
     bindings: {
       device: {
         options: null,

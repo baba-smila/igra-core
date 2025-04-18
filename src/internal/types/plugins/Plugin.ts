@@ -1,10 +1,10 @@
 import { PluginOptions as PluginOptions } from './PluginOptions.js';
-import { Ctor } from '@core/types/index.js';
+import { Ctor } from '@igrajs/core/types/index.js';
 import {
   ExtensionFactory,
   ExtensionInstance,
-} from '@core/internal/types/extensions/index.js';
-import { Resource } from '@core/resources/types/Resource.js';
+} from '@igrajs/core/internal/types/extensions/index.js';
+import { Resource } from '@igrajs/core/resources/types/Resource.js';
 
 export abstract class Plugin<
   TAPI extends PluginAPI<TOptions> = any,

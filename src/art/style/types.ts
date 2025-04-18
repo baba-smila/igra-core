@@ -1,5 +1,5 @@
-import { d } from '@core/defaults.js';
-import { ColorParam } from '@core/art/style/color/index.js';
+import { d } from '@igrajs/core/defaults.js';
+import { ColorParam } from '@igrajs/core/art/style/color/index.js';
 
 export type IndexedStyle<TGroups extends string = any> = {
   enable: boolean;

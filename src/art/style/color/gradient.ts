@@ -1,5 +1,5 @@
 import { ColorParam, RGBA } from '../index.js';
-import '@core/extensions/index.js';
+import '@igrajs/core/extensions/index.js';
 
 export type GradientPoints = Record<number, RGBA>;
 

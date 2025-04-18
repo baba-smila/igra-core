@@ -1,9 +1,9 @@
 import { Subject } from 'rxjs';
 import { Socket } from 'socket.io-client';
-import { isServer } from '@core/internal/state.js';
-import { Disposable } from '@core/types/index.js';
-import { createSocket } from '@core/internal/socket/index.js';
-import logger from '@core/internal/logger.js';
+import { isServer } from '@igrajs/core/internal/state.js';
+import { Disposable } from '@igrajs/core/types/index.js';
+import { createSocket } from '@igrajs/core/internal/socket/index.js';
+import logger from '@igrajs/core/internal/logger.js';
 
 export type UpdatableOptions = {
   enable?: boolean;

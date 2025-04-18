@@ -3,7 +3,7 @@ declare global {
     in(...values: string[]): boolean;
     singularize(): string;
     escapeRegExp(): string;
-    toWildcardRegExp(mode: 'start' | 'end' | 'any' | 'exact'): RegExp;
+    toWildcardRegExp(mode: 'start' | 'end' | 'wild' | 'exact'): RegExp;
     replaceIllegalFileChars(spaceChar?: string): string;
   }
 }
@@ -42,16 +42,16 @@ String.prototype.escapeRegExp = function (this: string) {
 
 String.prototype.toWildcardRegExp = function (
   this: string,
-  mode: 'start' | 'end' | 'any' | 'exact' = 'exact',
+  mode: 'start' | 'end' | 'wild' | 'exact' = 'exact',
 ) {
   return new RegExp(
-    // End mode: Add .* to the beginning unless ^ is already there
+    // Wild mode: Add .* to the beginning unless ^ is already there
     // Start mode: Add .* to the end unless $ is already there
-    // Any mode: Add .* to both the beginning and end
+    // Wild mode: Add .* to both the beginning and end
     // Exact mode: Add ^ to the beginning and $ to the end
-    (mode.in('end', 'any') && !this.startsWith('^') ? '.*' : '^') +
+    (mode.in('end', 'wild') && !this.startsWith('^') ? '.*' : '^') +
       this.replace(/[.+?{}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') +
-      (mode.in('start', 'any') && !this.endsWith('^') ? '.*' : '$'),
+      (mode.in('start', 'wild') && !this.endsWith('^') ? '.*' : '$'),
   );
 };
 

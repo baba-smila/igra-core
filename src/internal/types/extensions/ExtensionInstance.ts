@@ -1,4 +1,4 @@
-import { Disposable } from '@core/types/Disposable.js';
+import { Disposable } from '@igrajs/core/types/Disposable.js';
 import { ExtensionOptions } from './ExtensionOptions.js';
 
 export interface ExtensionInstance<TOptions extends ExtensionOptions>

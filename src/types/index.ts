@@ -3,5 +3,8 @@ export * from './HasIndex.js';
 export * from './Ctor.js';
 export * from './Dimensions.js';
 export * from './Index_.js';
+export * from './Axis.js';
+export * from './ImageType.js';
+export * from './VideoType.js';
 export * from './sketch/index.js';
 export * from '../runtime/types/index.js';

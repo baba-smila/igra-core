@@ -3,7 +3,7 @@ import { existsSync, readdirSync } from 'fs';
 import glob from 'glob';
 import path from 'path';
 import { normalize } from 'path';
-import { matchInArray } from '@core/regex.js';
+import { matchInArray } from '@igrajs/core/regex.js';
 import { isWindows } from './internal/state.js';
 
 // Scan a dir recursively and create an index object
