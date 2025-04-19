@@ -84,12 +84,12 @@ export class Vector /* extends Primitive*/ {
   //   return new Vector(x, y, z);
   // }
 
-  lerp(target: Vector, percent: number, easing?: LerpEasing): Vector {
-    const x = this.x.lerp(target.x, percent, easing);
-    const y = this.y.lerp(target.y, percent, easing);
-    const z = this.z?.lerp(target.z, percent, easing);
-
-    return new Vector(x, y, z);
+  lerp(target: Vector, progress: number, easing?: LerpEasing): Vector {
+    return new Vector(
+      this.x.lerp(target.x, progress, easing),
+      this.y.lerp(target.y, progress, easing),
+      this.z?.lerp(target.z, progress, easing),
+    );
   }
 
   get p5() {
