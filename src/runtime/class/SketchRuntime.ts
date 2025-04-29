@@ -21,18 +21,11 @@ import $ from 'jquery';
 import { Subject } from 'rxjs';
 import { Path } from '@igrajs/core/types/utils.js';
 import { HtmlDocumentEvent } from '@igrajs/core/dom.js';
-import { WebGLRenderer } from 'three';
-import {
-  THREE,
-  ThreeRendererCtor,
-  TONE,
-  ToneContextCtor,
-} from '../types/SketchLibs.js';
-import * as Tone from 'tone';
+import { PIXI, THREE, TONE } from '../types/SketchLibs.js';
+import _p5 from 'p5';
 import { SketchLife } from './SketchLife.js';
 import { Sketch } from '@igrajs/core/types/sketch/Sketch.js';
 import { RenderContext } from '@igrajs/core/types/class/RenderContext.js';
-import _p5 from 'p5';
 import { mergeToOrigin } from '@igrajs/core/merge.js';
 import { defaultTrue, getArray, promisedTimeout } from '@igrajs/core/misc.js';
 import {
@@ -73,6 +66,9 @@ import { RGBA } from '@igrajs/core/art/style/index.js';
 import { SketchPaneOptions } from '@igrajs/core/sketchpane/index.js';
 import { debounce } from 'ts-debounce';
 import { SketchPaths } from '@igrajs/core/types/sketch/SketchPaths.js';
+import * as Three from 'three';
+import * as Pixi from 'pixi.js';
+import * as Tone from 'tone';
 
 export class SketchRuntime<
   TSettings extends SketchSettings = any,
@@ -202,7 +198,7 @@ export class SketchRuntime<
     // Meaning, he has changed the settings object in code and wants a reinitialization
     this.onUpdateTriggered.subscribe((path) => {
       this.store.settings = this.settings;
-      this.start(new SketchSettingsChange(path));
+      this.restart(new SketchSettingsChange(path));
     });
 
     // Subscribe to the pane's sketch change
@@ -219,7 +215,7 @@ export class SketchRuntime<
       this.store.settings = this.settings;
       // If animation is disabled, we should rerender the sketch
       // Reinitialize the system if the state broke
-      if (this.didChangeBreakState(change)) this._debouncedRun(change);
+      if (this.didChangeBreakState(change)) this._debouncedRestart(change);
       else if (!this.settings.animation.animate) this.csProps.render();
     });
 
@@ -234,7 +230,7 @@ export class SketchRuntime<
     // Meaning the user has clicked the restart button in the pane
     this.pane.onRestartTriggered.subscribe(() => {
       // A change that affects everything will necessarily force a restart
-      this.start(new SketchSettingsChange(''));
+      this.restart(new SketchSettingsChange(''));
     });
 
     // Subscribe to the projection system changes
@@ -360,11 +356,14 @@ export class SketchRuntime<
   //#endregion
 
   //#region Run the system
-  private _debouncedRun = debounce(
-    (change?: SketchSettingsChange<TSettings>) => this.start(change),
+  private _debouncedRestart = debounce(
+    (change?: SketchSettingsChange<TSettings>) => this.restart(change),
     500,
   );
-  async start(change?: SketchSettingsChange<TSettings>) {
+  start() {
+    return this.restart();
+  }
+  async restart(change?: SketchSettingsChange<TSettings>) {
     // If the mapping settings have changed, refresh the mapping
     // if (change.affected('mapping')) this.projection?.refresh();
 
@@ -372,7 +371,7 @@ export class SketchRuntime<
     if (change) await this.reinit(change);
 
     // Clean up previous sketch
-    this.disposeCurrent();
+    if (this.sketchManager) this.disposeCurrent();
 
     // Run canvas sketch and assign the sketch manager to the context
     this.sketchManager = await canvasSketch(
@@ -416,13 +415,19 @@ export class SketchRuntime<
 
         return {
           resize: (csProps: CanvasSketchProps) => {
+            // // Call the resize function if provided
+            // if (resize) resize(this.props);
+
+            // // Restart the sketch
+            // this.restart();
+
             // If the dimensions are the same, do nothing
             const { width, height } = csProps;
 
             if (this.props.width === width && this.props.height === height)
               return;
 
-            // Update the state object
+            // Update the props object
             this.updateProps(csProps);
 
             // Call the resize function if provided
@@ -522,44 +527,38 @@ export class SketchRuntime<
   //#endregion
 
   //#region Attaching 3rd party libraries
-  private async disposeAttachedLibs() {
-    this._threeRenderer?.dispose();
+  // CONSIDER: Unifying attach function
+  private _libs: {
+    three?: Three.WebGLRenderer;
+    pixi?: Pixi.Renderer;
+    tone?: Tone.Context;
+  } = {};
 
-    await this._toneContext?.close();
-    this._toneContext?.dispose();
+  async attachThree(lib?: THREE, renderContext?: RenderContext) {
+    this._libs.three?.dispose();
+    renderContext ??= this.renderContext.main;
+
+    return (this._libs.three = await renderContext.attachThree(lib));
   }
 
-  attach(...args: any[]) {
-    const arg = args[0];
-
-    if (arg.WebGLRenderer) return this.createThreeRenderer(arg);
-    else if (arg.Context) return this.createToneContext(arg);
-  }
-
-  private _threeRenderer: WebGLRenderer;
-  private createThreeRenderer: ThreeRendererCtor = <T extends THREE>(
-    three: T,
-  ) => {
-    const { props, renderContext } = this;
-    const renderer = new three.WebGLRenderer({
-      context: renderContext.main.gl,
+  async attachPixi(lib: PIXI, renderContext?: RenderContext) {
+    this._libs.pixi?.destroy({
+      removeView: false,
     });
+    renderContext ??= this.renderContext.main;
+    lib ??= Pixi;
 
-    renderer.setSize(props.width, props.height);
-    this._threeRenderer = renderer;
+    return (this._libs.pixi = await renderContext.attachPixi(lib));
+  }
 
-    return renderer as any;
-  };
+  async attachTone(lib: TONE, renderContext?: RenderContext) {
+    await this._libs.tone?.close();
+    this._libs.tone?.dispose();
+    renderContext ??= this.renderContext.main;
+    lib ??= Tone;
 
-  private _toneContext: Tone.Context;
-  private createToneContext: ToneContextCtor = <T extends TONE>(tone: T) => {
-    const context = new tone.Context();
-
-    this._toneContext = context;
-    tone.setContext(context);
-
-    return context as any;
-  };
+    return (this._libs.tone = await renderContext.attachTone(lib));
+  }
   //#endregion
 
   //#region Document events
@@ -592,17 +591,12 @@ export class SketchRuntime<
 
   //#region Dispose previous sketch
   private disposeCurrent() {
-    if (this.sketchManager) {
-      this.sketchManager.unload();
-      this.sketchManager.unmount();
-      this.sketchManager.destroy();
-    }
+    this.sketchManager?.unload();
+    this.sketchManager?.unmount();
+    this.sketchManager?.destroy();
 
     // Unsubscribe from document events
     this.unsubscribeDocEvents();
-
-    // Dispose of third party libraries
-    this.disposeAttachedLibs();
 
     // Dispose dynamic resources
     this.disposeDynamicResources();
@@ -1090,13 +1084,12 @@ export class SketchRuntime<
 
     return new RenderContext(canvas, context, {
       p5,
-      d2gl: this.settings.render.gl2d,
     });
   }
 
   createOffscreenRenderContext() {
     const { p5, width, height } = this.csProps;
-    const { gl } = this.settings.render;
+    const { gl } = this.settings;
     const context = RenderContext.createOffscreen(width, height, {
       gl,
       willReadFrequently: true,

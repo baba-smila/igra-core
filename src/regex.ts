@@ -6,6 +6,30 @@ export type MatchPredicate = (
 
 export type MatchType = 'start' | 'end' | 'wild' | 'exact';
 
+export function someMatch(
+  arr: string[],
+  pattern: string,
+  type: MatchType = 'exact',
+) {
+  return arr.some(matchFromArray(pattern, type));
+}
+
+export function filterMatch(
+  arr: string[],
+  pattern: string,
+  type: MatchType = 'exact',
+) {
+  return arr.filter(matchFromArray(pattern, type));
+}
+
+export function findMatch(
+  arr: string[],
+  pattern: string,
+  type: MatchType = 'exact',
+) {
+  return arr.find(matchFromArray(pattern, type));
+}
+
 export function matchFromArray(value: string, type: MatchType = 'exact') {
   return (pattern: string | [string] | [string, any]) => {
     if (Array.isArray(pattern)) pattern = pattern[0];

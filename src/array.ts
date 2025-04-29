@@ -1,6 +1,49 @@
 import _ from 'lodash';
 import { HasIndex } from './types/HasIndex.js';
 
+export function average(arr: number[]) {
+  if (arr.length === 0) return 0;
+  return arr.reduce((a, b) => a + b) / arr.length;
+}
+
+export function contrast(arr: number[], intensity = 0.5): number[] {
+  const avg = average(arr);
+
+  return arr.map((val) => {
+    if (val < avg) {
+      return val * intensity; // Lower the value further
+    } else {
+      return val * (1 + intensity); // Increase the value further
+    }
+  });
+}
+
+export function shuffle(arr: any[]) {
+  const newArray = [...arr];
+  for (let i = newArray.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+  }
+  return newArray;
+}
+
+export function distinct<T>(arr: T[]) {
+  return [...new Set(arr)];
+}
+
+export function toObject<T, U = T>(
+  arr: T[],
+  keySelector?: (item: T, index: number) => string,
+  valueSelector?: (item: T, index: number) => U,
+): Record<string, U> {
+  return Object.fromEntries(
+    arr.map((v, i) => [
+      keySelector ? keySelector(v, i) : v,
+      valueSelector ? valueSelector(v, i) : v,
+    ]),
+  );
+}
+
 export function zipArrays<T>(array1: T[], array2: T[], clear = true): T[] {
   const zipped = [].concat.apply([], _.zip(array1, array2));
 

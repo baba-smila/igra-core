@@ -4,12 +4,13 @@ import '@igrajs/core/extensions/index.js';
 import { SketchSettingsPaths } from '@igrajs/core/types/index.js';
 import { SketchPaths } from '../types/sketch/SketchPaths.js';
 import { LerpEasing } from '../math/lerp.js';
+import { toObject } from '../array.js';
 
 export const globalPaths: SketchPaths = {
   bindings: {
     ...SketchSettingsPaths.bindings,
     '*shape': {
-      options: Shapes.toObject(),
+      options: toObject(Shapes),
     },
     '*opacity': {
       min: 0,
@@ -17,14 +18,14 @@ export const globalPaths: SketchPaths = {
       step: 0.01,
     },
     '*vertex': {
-      options: ['normal', 'curved'].toObject(),
+      options: toObject(['normal', 'curved']),
     },
     '*composition': {
       timing: {
-        options: ['before', 'after'].toObject(),
+        options: toObject(['before', 'after']),
       },
       operation: {
-        options: CompositeOperation.toObject(),
+        options: toObject(CompositeOperation),
       },
     },
     '*equations': {
@@ -37,7 +38,7 @@ export const globalPaths: SketchPaths = {
         max: 1,
       },
       easing: {
-        options: LerpEasing.toObject(),
+        options: toObject(LerpEasing),
       },
     },
   },

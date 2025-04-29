@@ -67,6 +67,7 @@ export class SketchPane<TSettings extends SketchSettings = any>
   isSketch: boolean;
 
   // Events
+  // TODO: Implement eventemitter3
   onSettingsChanged = new Subject<SketchSettingsChange<TSettings>>();
   onSketchChanged = new Subject<Sketch<TSettings>>();
   onResetTrigerred = new Subject<void>();

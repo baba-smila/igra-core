@@ -6,6 +6,7 @@ import { Plugins } from '@igrajs/core/internal/types/plugins/Plugin.js';
 import { InferPluginOptions } from '@igrajs/core/internal/types/plugins/PluginOptions.js';
 import { Resources } from '@igrajs/core/resources/types/Resource.js';
 import { InferResourceOptions } from '@igrajs/core/resources/types/ResourceOptions.js';
+import { toObject } from '@igrajs/core/array.js';
 
 /**
  * Represents the configuration for resources used in a sketch.
@@ -33,31 +34,6 @@ export type SketchPlugins<TPlugins extends Plugins> = {
 export type SketchEffects<TEffects extends Effects> = {
   [key in keyof TEffects]?: InferEffectOptions<TEffects[key]>;
 };
-
-export type SketchRenderSettings = {
-  /**
-   * Whether to use WebGL for rendering.
-   */
-  gl?: boolean;
-  /**
-   * Whether to create a 2d wrapper for the WebGL context for rendering.
-   * Allows using 2D canvas methods on a WebGL context.
-   */
-  gl2d?: boolean;
-  /**
-   * Whether to flush the rendering context.
-   */
-  flush?: boolean;
-};
-
-export const SketchRenderSettings: SketchRenderSettings = {
-  gl: false,
-  gl2d: true,
-  flush: false,
-};
-
-export const SketchRenderSettingsBindings: SketchPaneBindings<SketchRenderSettings> =
-  {};
 
 export type SketchDimensionsSettings = {
   /**
@@ -133,10 +109,10 @@ export const SketchDimensionsSettingsBindings: SketchPaneBindings<SketchDimensio
       max: 2000,
     },
     orientation: {
-      options: ['landscape', 'portrait'].toObject(),
+      options: toObject(['landscape', 'portrait']),
     },
     units: {
-      options: ['px', 'in', 'cm', 'mm', 'pt', 'pc'].toObject(),
+      options: toObject(['px', 'in', 'cm', 'mm', 'pt', 'pc']),
     },
     pixelsPerInch: {
       step: 1,
@@ -181,6 +157,11 @@ export type SketchAnimationSettings = {
    */
   timeScale?: number;
   // playbackRate?: 'throttle' | 'fixed' | 'synchronized';
+
+  /**
+   * Weather to flush the canvas after each frame when using a WebGL Context.
+   */
+  flush?: boolean;
 };
 
 export const SketchAnimationSettings: SketchAnimationSettings = {
@@ -280,7 +261,7 @@ export const SketchExportSettingsBindings: SketchPaneBindings<SketchExportSettin
         max: 100,
       },
       type: {
-        options: ImageType.toObject(),
+        options: toObject(ImageType),
       },
     },
     video: {
@@ -290,13 +271,13 @@ export const SketchExportSettingsBindings: SketchPaneBindings<SketchExportSettin
         max: 100,
       },
       type: {
-        options: VideoType.toObject(),
+        options: toObject(VideoType),
       },
       codec: {
-        options: VideoCodec.toObject(),
+        options: toObject(VideoCodec),
       },
       audioKBitsPerSecond: {
-        options: [32, 64, 128, 256, 512, 1024, 2048, 4096, 8192].toObject(),
+        options: toObject([32, 64, 128, 256, 512, 1024, 2048, 4096, 8192]),
       },
       videoMBitsPerSecond: {
         step: 1,
@@ -304,7 +285,7 @@ export const SketchExportSettingsBindings: SketchPaneBindings<SketchExportSettin
         max: 20,
       },
       sampleRate: {
-        options: [8000, 11025, 22050, 44100, 48000, 96000].toObject(),
+        options: toObject([8000, 11025, 22050, 44100, 48000, 96000]),
       },
     },
   };

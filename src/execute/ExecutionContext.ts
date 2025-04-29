@@ -8,7 +8,7 @@ import {
   ifExists,
   metaDirFile,
 } from '@igrajs/core/file.js';
-import { IgraInlineConfig } from '@igrajs/core/config/IgraConfig.js';
+import { InlineConfig } from '@igrajs/core/config/IgraConfig.js';
 import { ParserOutput as CLIInput } from '@oclif/core/interfaces';
 import { importDefless, importTS } from './module.js';
 import { logger, onConsoleMessage } from './logger.js';
@@ -81,8 +81,8 @@ export class ExecutionContext {
     command: CLICommand;
     input: CLIInput;
   };
-  config: IgraInlineConfig;
-  fullConfig: IgraInlineConfig;
+  config: InlineConfig;
+  fullConfig: InlineConfig;
   paths: Paths;
   mainSketch: string;
   sketches: { [path: string]: string };
@@ -94,7 +94,7 @@ export class ExecutionContext {
   //#region Initialization
   // Basically settings the args
   init(): void;
-  init(config: IgraInlineConfig): void;
+  init(config: InlineConfig): void;
   init(cliCommand: CLICommand, cliInput: CLIInput): void;
   init(...args: any[]): void {
     // Parse arguments
@@ -114,8 +114,8 @@ export class ExecutionContext {
   private async load() {
     // Basic paths
     let projectRoot =
-      (this.cli.input.flags?.project &&
-        path.resolve(this.cli.input.flags?.project)) ||
+      (this.cli.input?.flags?.project &&
+        path.resolve(this.cli.input.flags.project)) ||
       process.cwd();
     const projectPackageJson = findClosest(projectRoot, 'package.json');
 
@@ -130,7 +130,7 @@ export class ExecutionContext {
 
     // Determine if in igra's dev environment
     this.isIgraDev =
-      (this.paths.project.root && isIgraDev(import.meta.url)) ||
+      (this.paths.project.root && (await isIgraDev(import.meta.url))) ||
       this.cli?.input?.flags?.prod;
 
     // Is debug mode?
@@ -431,7 +431,7 @@ export class ExecutionContext {
     }
 
     // Merge defaults
-    defaults(this.config, IgraInlineConfig);
+    defaults(this.config, InlineConfig);
   }
   //#endregion
 
@@ -784,7 +784,7 @@ export async function createExecutionContext(
   cliCommand: string,
   cliInput: CLIInput,
 );
-export async function createExecutionContext(config: IgraInlineConfig);
+export async function createExecutionContext(config: InlineConfig);
 export async function createExecutionContext(...args: any[]) {
   const context = new ExecutionContext();
 

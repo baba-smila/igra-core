@@ -3,6 +3,7 @@ import { ResourceOptions } from '../types/ResourceOptions.js';
 import { d } from '@igrajs/core/defaults.js';
 import { SketchPaneBindings } from '@igrajs/core/sketchpane/SketchPane.options.js';
 import { SketchPaths } from '@igrajs/core/types/sketch/SketchPaths.js';
+import { toObject } from '@igrajs/core/array.js';
 
 export type VideoResourceSource = 'camera' | 'file';
 export const VideoResourceSource: VideoResourceSource[] = ['camera', 'file'];
@@ -10,6 +11,7 @@ export const VideoResourceSource: VideoResourceSource[] = ['camera', 'file'];
 export type VideoResourceOptions = ResourceOptions & {
   enable?: boolean;
   source?: VideoResourceSource;
+  triggerOnFrame?: boolean;
   captureFrame?: boolean;
   // Camera related
   device?: number | string;
@@ -45,7 +47,7 @@ export const VideoResourceOptionsPaths: SketchPaths<VideoResourceOptions> = {
       options: null,
     },
     resolution: {
-      options: [
+      options: toObject([
         '320x240',
         '640x480',
         '1280x720 (HD)',
@@ -53,7 +55,7 @@ export const VideoResourceOptionsPaths: SketchPaths<VideoResourceOptions> = {
         '2560x1440 (QHD)',
         '4096x2160 (4k)',
         '7680x4320 (8K)',
-      ].toObject(),
+      ]),
     },
     volume: {
       step: 1,
@@ -61,7 +63,7 @@ export const VideoResourceOptionsPaths: SketchPaths<VideoResourceOptions> = {
       min: 0,
     },
     source: {
-      options: VideoResourceSource.toObject(),
+      options: toObject(VideoResourceSource),
     },
   },
 };

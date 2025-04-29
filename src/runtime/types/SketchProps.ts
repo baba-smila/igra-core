@@ -4,7 +4,10 @@ import {
 } from 'canvas-sketch-types/canvas-sketch/lib/core/SketchManager.js';
 
 import { ProjectionMappingDisplay } from '@igrajs/core/projection/types.js';
-import { PluginAPIs, Plugins } from '@igrajs/core/internal/types/plugins/index.js';
+import {
+  PluginAPIs,
+  Plugins,
+} from '@igrajs/core/internal/types/plugins/index.js';
 import { SketchSettings } from '@igrajs/core/types/sketch/SketchSettings.js';
 
 import {
@@ -16,12 +19,14 @@ import {
 } from '@igrajs/core/resources/types/index.js';
 import { Path } from '@igrajs/core/types/utils.js';
 import { HtmlDocumentEvent, KeyboardKeys } from '@igrajs/core/dom.js';
-import * as Tone from 'tone';
-import { AttachLibFunction } from './SketchLibs.js';
+// import { AttachLibFunction } from './SketchLibs.js';
 import { Vector } from '@igrajs/core/math/Vector.js';
 import { Ctor } from '@igrajs/core/types/Ctor.js';
 import { SketchContext } from '../class/SketchContext.js';
 import { RenderContext } from '@igrajs/core/types/class/RenderContext.js';
+import * as Three from 'three';
+import * as Pixi from 'pixi.js';
+import * as Tone from 'tone';
 
 export type CanvasSketchProps = _CanvasSketchProps<CanvasSketchSettings>;
 
@@ -63,7 +68,11 @@ export type SketchInitProps<
   preload: (...urls: string[]) => Promise<void>;
   // Call an update on the sketch settings
   update: (path?: Path<TSettings>) => void;
-  attach: AttachLibFunction;
+  attach: {
+    three: (library?: any) => Promise<Three.WebGLRenderer>;
+    pixi: (library?: any) => Promise<Pixi.Renderer>;
+    tone: (library?: any) => Promise<Tone.Context>;
+  };
   create: <TResource extends Resource>(
     type: Ctor<TResource>,
     options: InferResourceOptions<TResource>,

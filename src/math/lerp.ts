@@ -237,6 +237,7 @@ export type LerpEasingFunction = (t: number) => number;
 export const LerpEasing = Object.keys(lerpEasings) as LerpEasing[];
 
 export type LerpOptions = {
+  enable?: boolean;
   time?: number;
   easing?: LerpEasing;
 };

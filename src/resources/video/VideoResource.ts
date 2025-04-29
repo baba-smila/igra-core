@@ -7,6 +7,7 @@ import {
 import '@igrajs/core/global.js';
 import { filterObjects } from '@igrajs/core/object.js';
 import { VideoResourceInstance } from './VideoResourceInstance.js';
+import { toObject } from '@igrajs/core/array.js';
 
 export class VideoResource extends Resource<
   VideoResourceInstance,
@@ -28,7 +29,8 @@ export class VideoResource extends Resource<
       (device) => device.deviceId === dev.deviceId,
     );
 
-    this.paths.bindings.device.options = devices.toObject(
+    this.paths.bindings.device.options = toObject(
+      devices,
       (device) => device.label,
       (_, index) => index,
     );

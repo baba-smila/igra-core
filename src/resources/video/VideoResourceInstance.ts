@@ -4,7 +4,7 @@ import { VideoResource } from './VideoResource.js';
 import { VideoResourceOptions } from './VideoResource.types.js';
 import '@igrajs/core/extensions/index.js';
 import { RenderContext } from '@igrajs/core/types/class/RenderContext.js';
-import { Subject } from 'rxjs';
+import { EventEmitter } from 'eventemitter3';
 
 export class VideoResourceInstance
   implements ResourceInstance<VideoResource, VideoResourceOptions>
@@ -40,17 +40,27 @@ export class VideoResourceInstance
   height: number;
   fps: number;
   duration?: number;
-  onFrame = new Subject<{
-    now: DOMHighResTimeStamp;
-    metadata: VideoFrameCallbackMetadata;
-  }>();
   currentFrame: OffscreenCanvas;
   private _currentFrameContext: CanvasRenderingContext2D;
+  private _eventEmitter = new EventEmitter();
 
   dispose() {
     this.element.srcObject = null;
     this.element.src = '';
     this.element.remove();
+  }
+
+  onFrame(
+    callback: (data: {
+      now: DOMHighResTimeStamp;
+      metadata: VideoFrameCallbackMetadata;
+    }) => void,
+  ) {
+    this._eventEmitter.on('frame', callback);
+  }
+
+  onStart(callback: () => void) {
+    this._eventEmitter.on('start', callback);
   }
 
   async start() {
@@ -139,7 +149,7 @@ export class VideoResourceInstance
     now: DOMHighResTimeStamp,
     metadata: VideoFrameCallbackMetadata,
   ) => {
-    this.onFrame.next({ now, metadata });
+    if (metadata.mediaTime == 0) this._eventEmitter.emit('start');
 
     // FPS Calculation for file videos
     if (!this.fps) {
@@ -156,8 +166,13 @@ export class VideoResourceInstance
     // Draw the video frame to the current frame canvas
     if (this.options.captureFrame) await this.renderCurrentFrame();
 
+    // Trigger the onFrame event
+    if (this.options.triggerOnFrame)
+      this._eventEmitter.emit('frame', { now, metadata });
+
     // Call the next video frame callback until we have the fps or if we are capturing frames
-    this.element.requestVideoFrameCallback(this.onVideoFrame);
+    if (!this.fps || this.options.captureFrame || this.options.triggerOnFrame)
+      this.element.requestVideoFrameCallback(this.onVideoFrame);
   };
 
   private _mirror: {

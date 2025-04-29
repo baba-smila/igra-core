@@ -5,6 +5,7 @@ import { EffectOptions } from './types/EffectOptions.js';
 import { SketchContext } from '@igrajs/core/runtime/index.js';
 import { RenderContext } from '@igrajs/core/types/class/RenderContext.js';
 import { SketchPaths } from '@igrajs/core/types/sketch/SketchPaths.js';
+import { toObject } from '@igrajs/core/array.js';
 
 export type WaveEffectOptions = EffectOptions & {
   amplitude: number;
@@ -33,7 +34,7 @@ export class WaveEffect implements Effect<WaveEffectOptions> {
   paths: SketchPaths<WaveEffectOptions> = {
     bindings: {
       direction: {
-        options: ['horizontal', 'vertical', 'both'].toObject(),
+        options: toObject(['horizontal', 'vertical', 'both']),
       },
       amplitude: {
         step: 0.1,

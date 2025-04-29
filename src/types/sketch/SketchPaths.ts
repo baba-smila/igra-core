@@ -9,7 +9,8 @@ import '@igrajs/core/extensions/index.js';
 import _ from 'lodash';
 import { BindingParams } from 'tweakpane';
 import { filterObject } from '@igrajs/core/object.js';
-import { matchFromArray } from '@igrajs/core/regex.js';
+import { matchFromArray, someMatch } from '@igrajs/core/regex.js';
+import { distinct } from '@igrajs/core/array.js';
 
 export class SketchPaths<T extends object = any> {
   constructor(paths?: SketchPaths<T>, root?: string) {
@@ -75,9 +76,9 @@ export class SketchPaths<T extends object = any> {
 
     const breaking = this.breaking as string[];
 
-    if (breaking.someMatch(`!${path}`)) return false;
+    if (someMatch(breaking, `!${path}`)) return false;
 
-    return breaking.someMatch(path);
+    return someMatch(breaking, path);
   }
 
   isPathIgnored?(path: AnyPath<T>) {
@@ -86,7 +87,7 @@ export class SketchPaths<T extends object = any> {
     // Nothing is ignored by default
     if (isNullOrUndefined(ignore)) return false;
 
-    return ignore.someMatch(path);
+    return someMatch(ignore, path);
   }
 
   getPathBindingParams?(path: AnyPath<T>) {
@@ -102,8 +103,8 @@ export class SketchPaths<T extends object = any> {
   }
 
   private prepare?() {
-    this.breaking = getArray(this.breaking)?.distinct();
-    this.ignore = this.ignore?.distinct();
+    this.breaking = this.breaking && distinct(getArray(this.breaking));
+    this.ignore = this.ignore && distinct(this.ignore);
     this.flattenBindings();
   }
 

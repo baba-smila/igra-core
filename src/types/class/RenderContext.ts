@@ -9,11 +9,14 @@ import {
   GLRenderingContext,
 } from '@igrajs/core/types/Canvas.js';
 import { downloadFile } from '@igrajs/core/misc.js';
-import { CanvasWebGL2DRenderingContext } from '@igrajs/core/d2gl/CanvasWebGLRenderingContext.js';
+import { merge } from '@igrajs/core/merge.js';
+import * as Three from 'three';
+import * as Pixi from 'pixi.js';
+import * as Tone from 'tone';
+import { THREE, PIXI, TONE } from '@igrajs/core/runtime/types/SketchLibs.js';
 
 export type RenderContextOptions = {
   p5?: p5;
-  d2gl?: boolean;
 };
 
 export type CreateRenderContextOptions = RenderContextOptions & {
@@ -34,18 +37,18 @@ export class RenderContext<TCanvas extends Canvas = Canvas>
       ctx instanceof OffscreenCanvasRenderingContext2D
     ) {
       this.d2 = ctx as any;
-      this.p = options?.p5;
+      this.p5 = options?.p5;
     } else {
       this.gl = ctx;
-      this.isGL = true;
-      if (options?.d2gl) this.d2 = new CanvasWebGL2DRenderingContext(canvas);
     }
   }
 
   d2?: CanvasRenderingContext2D;
   gl?: GLRenderingContext;
-  isGL?: boolean;
-  p?: p5;
+  p5?: p5;
+  pixi?: Pixi.Renderer;
+  three?: Three.WebGLRenderer;
+  tone?: Tone.Context;
 
   async toDataURL?(type?: ImageType, quality?: any) {
     const blob = await this.toBlob(type, quality);
@@ -84,6 +87,64 @@ export class RenderContext<TCanvas extends Canvas = Canvas>
     }
   }
 
+  async attachThree?(lib?: THREE) {
+    this.three?.dispose();
+
+    lib ??= Three;
+
+    if (!this.gl) throw new Error('Render context must be WebGL');
+
+    const renderer = new lib.WebGLRenderer({
+      context: this.gl,
+    });
+
+    renderer.setSize(this.width, this.height);
+
+    this.three = renderer;
+
+    return renderer;
+  }
+
+  async attachPixi?(lib: PIXI, renderContext?: RenderContext) {
+    this.pixi?.destroy({
+      removeView: false,
+    });
+    renderContext ??= this;
+    lib ??= Pixi;
+
+    lib.Ticker.system.stop();
+    lib.Ticker.shared.stop();
+    lib.Ticker.system.autoStart = lib.Ticker.shared.autoStart = false;
+
+    if (!this.gl) throw new Error('Render context must be WebGL');
+
+    const renderer = await lib.autoDetectRenderer({
+      canvas: this.canvas,
+      width: this.width,
+      height: this.height,
+    });
+
+    this.pixi = renderer;
+
+    return renderer;
+  }
+
+  async attachTone?(lib: TONE, renderContext?: RenderContext) {
+    await this.tone?.close();
+    this.tone?.dispose();
+    renderContext ??= this;
+    lib ??= Tone;
+
+    await this.tone?.close();
+    this.tone?.dispose();
+
+    const context = new lib.Context();
+    lib.setContext(context);
+    this.tone = context;
+
+    return context;
+  }
+
   get width() {
     return this.canvas.width;
   }
@@ -95,14 +156,19 @@ export class RenderContext<TCanvas extends Canvas = Canvas>
   static createOffscreen?(
     width: number,
     height: number,
-    options: CreateRenderContextOptions = {
-      willReadFrequently: false,
-      gl: false,
-    },
+    options?: CreateRenderContextOptions,
   ) {
+    options = merge(
+      {
+        willReadFrequently: true,
+        gl: false,
+      },
+      options,
+    );
     const canvas = new OffscreenCanvas(width, height);
     const context = canvas.getContext(options?.gl ? 'webgl' : '2d', {
       willReadFrequently: !!options?.willReadFrequently,
+      stencil: true,
     });
 
     let pGraphics = options?.p5?.createGraphics(

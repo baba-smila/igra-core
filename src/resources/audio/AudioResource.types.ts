@@ -2,6 +2,7 @@ import { d } from '@igrajs/core/defaults.js';
 import { ResourceOptions } from '../types/ResourceOptions.js';
 import { SketchPaths } from '@igrajs/core/types/sketch/SketchPaths.js';
 import '@igrajs/core/extensions/index.js';
+import { toObject } from '@igrajs/core/array.js';
 
 export type AudioResourceSource = 'microphone' | 'system' | 'file';
 export const AudioResourceSource: AudioResourceSource[] = [
@@ -54,7 +55,7 @@ export const AudioResourceOptionsPaths: SketchPaths<AudioResourceOptions> =
         options: null,
       },
       source: {
-        options: AudioResourceSource.toObject(),
+        options: toObject(AudioResourceSource),
       },
       volume: {
         step: 1,
@@ -62,13 +63,13 @@ export const AudioResourceOptionsPaths: SketchPaths<AudioResourceOptions> =
         min: 0,
       },
       latencyHint: {
-        options: ['balanced', 'interactive', 'playback'].toObject(),
+        options: toObject(['balanced', 'interactive', 'playback']),
       },
       sampleRate: {
-        options: [1024, 2048, 4096, 8192, 16384, 32768, 65536].toObject(),
+        options: toObject([1024, 2048, 4096, 8192, 16384, 32768, 65536]),
       },
       sampleSize: {
-        options: [8, 16, 32, 64, 128, 256, 512, 1024].toObject(),
+        options: toObject([8, 16, 32, 64, 128, 256, 512, 1024]),
       },
     },
   };

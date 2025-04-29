@@ -1,10 +1,14 @@
 import { d } from '@igrajs/core/defaults.js';
 import { SketchOptions } from '@igrajs/core/runtime/types/SketchOptions.js';
 import { SketchSettings } from '@igrajs/core/types/index.js';
-import type { InlineConfig, SassPreprocessorOptions, UserConfig } from 'vite';
+import type {
+  InlineConfig as ViteInlineConfig,
+  SassPreprocessorOptions,
+  UserConfig,
+} from 'vite';
 export type { ConfigEnv, UserConfig } from 'vite';
 
-export type IgraConfig = {
+export type Config = {
   root?: string;
   main?: string;
   sketchesDir?: string;
@@ -24,7 +28,7 @@ export type IgraConfig = {
   };
 };
 
-export const IgraConfig: IgraConfig = {
+export const Config: Config = {
   sketchesDir: 'sketches',
   port: 1337,
   open: false,
@@ -85,10 +89,10 @@ export const IgraConfig: IgraConfig = {
   },
 };
 
-export type IgraInlineConfig = Omit<IgraConfig, 'viteOptions'> & {
-  viteOptions?: InlineConfig;
+export type InlineConfig = Omit<Config, 'viteOptions'> & {
+  viteOptions?: ViteInlineConfig;
 };
-export const IgraInlineConfig: IgraInlineConfig = d(IgraConfig, {
+export const InlineConfig: InlineConfig = d(Config, {
   viteOptions: {
     configFile: false,
   },

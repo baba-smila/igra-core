@@ -5,7 +5,7 @@ import {
   Equations,
   EquationsResults,
 } from './types.js';
-import '@igrajs/core/extensions/number.js';
+import '@igrajs/core/extensions/Number.js';
 
 // TODO: Equations
 // Add equation variables - possibility to add controllable variables to equations

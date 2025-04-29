@@ -1,4 +1,4 @@
-import { RenderContext } from "@igrajs/core/types/class/RenderContext.js";
+import { RenderContext } from '@igrajs/core/types/class/RenderContext.js';
 
 export type Filter = {
   grayscale?: number;
@@ -24,6 +24,11 @@ export const Filter: Filter = {
   hue: 0,
 };
 
+export function clearFilter(context: RenderContext) {
+  context.d2.filter = 'none';
+  context.d2.globalAlpha = 1;
+}
+
 export function applyFilter(
   context: RenderContext,
   options: Filter,
@@ -48,15 +53,16 @@ export function applyFilter(
   if (contrast) filter += `contrast(${contrast}%) `;
   if (grayscale) filter += `grayscale(${grayscale}%) `;
   if (invert) filter += `invert(${invert}%) `;
-  if (opacity) filter += `opacity(${opacity}%) `;
   if (saturate) filter += `saturate(${saturate}%) `;
   if (sepia) filter += `sepia(${sepia}%) `;
   if (hue) filter += `hue-rotate(${hue}deg) `;
+
+  if (opacity) context.d2.globalAlpha = opacity / 100;
 
   context.d2.filter = filter;
 
   if (render) {
     render();
-    context.d2.filter = 'none';
+    clearFilter(context);
   }
 }

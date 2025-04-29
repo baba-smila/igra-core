@@ -1,6 +1,17 @@
 import { Angle } from './Angle.js';
 import { lerp, LerpEasing } from './lerp.js';
 
+export type VectorParam =
+  | Vector
+  | number
+  | [number, number]
+  | [number, number, number]
+  | {
+      x?: number;
+      y?: number;
+      z?: number;
+    };
+
 export class Vector /* extends Primitive*/ {
   // constructor();
   // constructor(props: Partial<Vector>);
@@ -34,6 +45,20 @@ export class Vector /* extends Primitive*/ {
   x: number;
   y: number;
   z?: number;
+
+  static resolve(param: VectorParam): Vector {
+    if (!param) return new Vector();
+
+    if (param instanceof Vector) return param;
+    if (typeof param === 'number') return new Vector(param, param);
+    if (typeof param === 'object') {
+      if (Array.isArray(param)) return new Vector(param[0], param[1], param[2]);
+
+      return new Vector(param.x ?? 0, param.y ?? 0, param.z);
+    }
+
+    return new Vector();
+  }
 
   add(add: number): Vector;
   add(vector: Vector): Vector;
@@ -88,7 +113,9 @@ export class Vector /* extends Primitive*/ {
     return new Vector(
       this.x.lerp(target.x, progress, easing),
       this.y.lerp(target.y, progress, easing),
-      this.z?.lerp(target.z, progress, easing),
+      typeof this.z == 'number' || typeof target.z == 'number'
+        ? (this.z ?? 0).lerp(target.z ?? 0, progress, easing)
+        : 0,
     );
   }
 

@@ -7,8 +7,6 @@ import {
   SketchExportSettings,
   SketchExportSettingsBindings,
   SketchPlugins,
-  SketchRenderSettings,
-  SketchRenderSettingsBindings,
   SketchResources,
 } from './SketchSettings.types.js';
 import { d } from '@igrajs/core/defaults.js';
@@ -49,6 +47,13 @@ export interface SketchSettings<
   name?: string;
 
   /**
+   * Weather to use WebGL canvas for rendering.
+   * If true, the sketch will be rendered using WebGL.
+   * If false, the sketch will be rendered using a 2D canvas.
+   */
+  gl?: boolean;
+
+  /**
    * The background color or style of the sketch.
    */
   background?: ColorParam;
@@ -57,11 +62,6 @@ export interface SketchSettings<
    * Settings related to the dimensions of the sketch.
    */
   dimensions?: SketchDimensionsSettings;
-
-  /**
-   * Settings related to rendering.
-   */
-  render?: SketchRenderSettings;
 
   /**
    * Settings related to animation.
@@ -94,10 +94,10 @@ export interface SketchSettings<
  */
 export const SketchSettings: SketchSettings = {
   name: null,
+  gl: false,
   // projection: d(ProjectionOptions),
   animation: d(SketchAnimationSettings),
   dimensions: d(SketchDimensionsSettings),
-  render: d(SketchRenderSettings),
   export: d(SketchExportSettings),
 };
 
@@ -107,9 +107,11 @@ export const SketchSettingsPaths: SketchPaths = {
     name: {
       disabled: true,
     },
+    gl: {
+      disabled: true,
+    },
     animation: SketchAnimationSettingsBindings,
     dimensions: SketchDimensionsSettingsBindings,
-    render: SketchRenderSettingsBindings,
     export: SketchExportSettingsBindings,
   },
 };
@@ -120,8 +122,7 @@ export function sketchSettingsToCsSettings(settings: SketchSettings) {
   settings = _.cloneDeep(settings);
 
   // Deconstruct
-  const { dimensions, animation, render } = settings;
-  let { gl } = render;
+  const { dimensions, animation, gl } = settings;
   let { fps, duration } = animation;
   let { width, height } = dimensions;
 
@@ -129,8 +130,6 @@ export function sketchSettingsToCsSettings(settings: SketchSettings) {
   delete settings.dimensions;
   delete settings.animation;
   delete settings.export;
-  delete settings.render;
-  delete render.gl;
   delete dimensions.width;
   delete dimensions.height;
   delete animation.fps;
@@ -150,34 +149,22 @@ export function sketchSettingsToCsSettings(settings: SketchSettings) {
   let playbackRate = undefined;
   if (fps) playbackRate = 'throttle';
 
+  const widthHeight =
+    width || height
+      ? [width || window.innerWidth, height || window.innerHeight]
+      : undefined;
+
   // First construct the canvas-sketch settings object
-  const canvasSettings = {
-    ...settings,
+  return {
+    ...dimensions,
+    ...animation,
+    dimensions: widthHeight,
+    units: widthHeight && dimensions.units,
     fps,
     playbackRate,
     context: gl ? 'webgl' : '2d',
-    flush: !!render?.flush,
     hotkeys: false,
+    duration,
+    totalFrames,
   } as CanvasSketchSettings;
-
-  // Set dimensions if they are provided
-  if (width || height)
-    canvasSettings.dimensions = [
-      width || window.innerWidth,
-      height || window.innerHeight,
-    ];
-  // Remove units if dimensions are not provided
-  else delete dimensions.units;
-
-  // Assign the rest of the settings
-  Object.assign(canvasSettings, {
-    ...dimensions,
-    ...{
-      ...animation,
-      duration,
-      totalFrames,
-    },
-  });
-
-  return canvasSettings;
 }

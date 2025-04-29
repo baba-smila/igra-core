@@ -7,6 +7,7 @@ import {
 import { Resource } from '../types/Resource.js';
 import { AudioResourceInstance } from './AudioResourceInstance.js';
 import { filterObjects } from '@igrajs/core/object.js';
+import { toObject } from '@igrajs/core/array.js';
 
 export class AudioResource extends Resource<
   AudioResourceInstance,
@@ -26,7 +27,8 @@ export class AudioResource extends Resource<
       (device) => device.deviceId === dev.deviceId,
     );
 
-    this.paths.bindings.device.options = devices.toObject(
+    this.paths.bindings.device.options = toObject(
+      devices,
       (device) => device.label,
       (_, index) => index,
     );

@@ -13,7 +13,11 @@ import {
   SketchLifeFunction,
   SketchLifeCallbacks,
 } from '../types/SketchLifeCallbacks.js';
-import { documentReady, HtmlDocumentEvent, KeyboardKeys } from '@igrajs/core/dom.js';
+import {
+  documentReady,
+  HtmlDocumentEvent,
+  KeyboardKeys,
+} from '@igrajs/core/dom.js';
 import { CanvasSketchProps, SketchInitProps } from '../types/SketchProps.js';
 import { Path, PathType } from '@igrajs/core/types/utils.js';
 import { SketchContext } from './SketchContext.js';
@@ -146,7 +150,11 @@ export class SketchLife<
         value: PathType<TSettings, TPath>,
       ) => {},
       // Attach 3rd party libraries to the runtime
-      attach: (...args: any[]) => runtime.attach(...args),
+      attach: {
+        three: (library?: any) => runtime.attachThree(library),
+        pixi: (library?: any) => runtime.attachPixi(library),
+        tone: (library?: any) => runtime.attachTone(library),
+      },
       // Create dynamic resources
       create: <TResource extends Resource>(
         type: Ctor<TResource>,
@@ -170,7 +178,11 @@ export class SketchLife<
       on: () => {},
       onKey: () => {},
       update: () => {},
-      attach: () => {},
+      attach: {
+        three: (library?: any) => runtime.attachThree(library, rContext),
+        pixi: (library?: any) => runtime.attachPixi(library, rContext),
+        tone: (library?: any) => runtime.attachTone(library, rContext),
+      },
       create: async () => {},
       settings: this.settings,
       context: rContext,

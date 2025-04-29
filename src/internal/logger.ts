@@ -14,6 +14,7 @@ export const logo = `IGRA (v${PACKAGE.version})`;
 const filters = [
   'gl_context',
   '[canvas-sketch] Could not recognize the setting',
+  'Tone.js v'
 ];
 
 // Override console functions - filter out messages if not error

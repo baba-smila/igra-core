@@ -6,12 +6,12 @@ import {
 import { PreviewServer, ViteDevServer } from 'vite';
 import { ParserOutput as CLIInput } from '@oclif/core/interfaces';
 import { CLICommand } from './commands.js';
-import { IgraInlineConfig } from '@igrajs/core/config/IgraConfig.js';
+import { InlineConfig } from '@igrajs/core/config/IgraConfig.js';
 
 // IgraAction is any function that could be run in the context of an Igra project
 interface IgraAction {
   (cliCommand?: CLICommand, cliInput?: CLIInput): Promise<void>;
-  (config?: IgraInlineConfig): Promise<void>;
+  (config?: InlineConfig): Promise<void>;
   (context: ExecutionContext): Promise<void>;
 }
 
@@ -34,7 +34,7 @@ export const runServer: IgraAction = async (...args: any[]) => {
 
 async function getExecutionContext();
 async function getExecutionContext(cliCommand: string, cliInput?: CLIInput);
-async function getExecutionContext(config: IgraInlineConfig);
+async function getExecutionContext(config: InlineConfig);
 async function getExecutionContext(...args: any[]) {
   if (args[0] instanceof ExecutionContext) return args[0];
   else return await createExecutionContext.call(null, ...args);

@@ -1,15 +1,11 @@
 import { SketchSettings } from '@igrajs/core/types/sketch/SketchSettings.js';
-import { AnyPath } from '@igrajs/core/types/utils.js';
 import { PluginCtors } from '@igrajs/core/internal/types/plugins/Plugin.js';
 import { ResourceCtors } from '@igrajs/core/resources/types/Resource.js';
 import { ContextOptions as ToneContextOptions } from 'tone';
 import { EffectCtors } from '@igrajs/core/art/effects/index.js';
-import { P5 } from './SketchLibs.js';
-import {
-  SketchPaneBindings,
-  SketchSubPaneOptions,
-} from '@igrajs/core/sketchpane/index.js';
+// import { P5, PIXI } from './SketchLibs.js';
 import { SketchPaths } from '@igrajs/core/types/sketch/SketchPaths.js';
+import { P5, PIXI } from './SketchLibs.js';
 
 /**
  * Represents the configuration options for a sketch in the IGRA framework.

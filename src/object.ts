@@ -1,5 +1,6 @@
 import _ from 'lodash';
 import '@igrajs/core/extensions/index.js';
+import { shuffle } from './array.js';
 
 /**
  * This code is licensed under the terms of the MIT license
@@ -133,7 +134,7 @@ export function emptyObject(obj: object): void {
 export function shuffleObject<T extends object>(obj: T): T {
   const newObj: T = {} as T;
   const keys = Object.keys(obj);
-  const shuffled = keys.shuffle();
+  const shuffled = shuffle(keys);
 
   keys.forEach((_, i) => (newObj[shuffled[i]] = obj[keys[i]]));
 
