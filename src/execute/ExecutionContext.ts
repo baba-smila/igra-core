@@ -659,6 +659,7 @@ export class ExecutionContext {
       throw new Error(ERRORS.SKETCHES_NOT_FOUND(this.config.sketchesDir));
   }
 
+  // TODO: Add support for single sketch files
   private scanForSketches(dir: string, recursive = true) {
     const entries: { [route: string]: string } = {};
     const items = fs.readdirSync(dir, { withFileTypes: true });

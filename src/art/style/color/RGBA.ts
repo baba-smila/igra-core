@@ -54,6 +54,10 @@ export class RGBA /*extends Primitive*/ {
   }
   //#endregion
 
+  invert() {
+    return new RGBA(255 - this.r, 255 - this.g, 255 - this.b, this.a);
+  }
+
   //#region Setter methods, for chaining
   // Same as `setAlpha`, for readability
   setOpacity(opacity: number) {
@@ -65,6 +69,7 @@ export class RGBA /*extends Primitive*/ {
 
     return new RGBA(this.r, this.g, this.b, alpha);
   }
+
   //#endregion
 
   //#region Properties

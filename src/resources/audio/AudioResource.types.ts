@@ -40,36 +40,35 @@ export const AudioResourceOptions: AudioResourceOptions = {
   volume: 100,
   mute: false,
   autoGainControl: true,
-  echoCancellation: true,
-  noiseSuppression: true,
+  echoCancellation: false,
+  noiseSuppression: false,
   sampleRate: 8192,
   sampleSize: 16,
   latencyHint: 'balanced',
 };
 
-export const AudioResourceOptionsPaths: SketchPaths<AudioResourceOptions> =
-  {
-    breaking: '*',
-    bindings: {
-      device: {
-        options: null,
-      },
-      source: {
-        options: toObject(AudioResourceSource),
-      },
-      volume: {
-        step: 1,
-        max: 100,
-        min: 0,
-      },
-      latencyHint: {
-        options: toObject(['balanced', 'interactive', 'playback']),
-      },
-      sampleRate: {
-        options: toObject([1024, 2048, 4096, 8192, 16384, 32768, 65536]),
-      },
-      sampleSize: {
-        options: toObject([8, 16, 32, 64, 128, 256, 512, 1024]),
-      },
+export const AudioResourceOptionsPaths: SketchPaths<AudioResourceOptions> = {
+  breaking: '*',
+  bindings: {
+    device: {
+      options: null,
     },
-  };
+    source: {
+      options: toObject(AudioResourceSource),
+    },
+    volume: {
+      step: 1,
+      max: 100,
+      min: 0,
+    },
+    latencyHint: {
+      options: toObject(['balanced', 'interactive', 'playback']),
+    },
+    sampleRate: {
+      options: toObject([1024, 2048, 4096, 8192, 16384, 32768, 65536]),
+    },
+    sampleSize: {
+      options: toObject([8, 16, 32, 64, 128, 256, 512, 1024]),
+    },
+  },
+};

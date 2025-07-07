@@ -9,7 +9,7 @@ export async function getDevice(
 
   let idOrName: string, index: number;
   if (typeof idOrNameOrIndex === 'string') idOrName = idOrNameOrIndex;
-  else if (typeof index == 'number') index = idOrNameOrIndex;
+  else if (typeof idOrNameOrIndex == 'number') index = idOrNameOrIndex;
   else index = 0;
 
   let device: MediaDeviceInfo;
