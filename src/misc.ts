@@ -1,5 +1,9 @@
 import _ from 'lodash';
 
+export function forever() {
+  return new Promise(() => {});
+}
+
 export function isNullOrUndefined(val: any) {
   return val === null || val === undefined;
 }

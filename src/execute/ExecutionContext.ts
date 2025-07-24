@@ -8,25 +8,26 @@ import {
   ifExists,
   metaDirFile,
 } from '@igrajs/core/file.js';
-import { InlineConfig } from '@igrajs/core/config/IgraConfig.js';
-import { ParserOutput as CLIInput } from '@oclif/core/interfaces';
+import { InlineConfig } from '@igrajs/core/config/Config.js';
 import { importDefless, importTS } from './module.js';
 import { logger, onConsoleMessage } from './logger.js';
 import { IGRA_ASSETS, PACKAGE } from '@igrajs/core/const.js';
 import { createMpaPlugin, Page, RewriteRule } from 'vite-plugin-virtual-mpa';
 import { defaults } from '@igrajs/core/defaults.js';
-import { CLICommand } from './commands.js';
-import { ERRORS } from '@igrajs/core/execute/errors.js';
+import { CLICommand, CLIInput } from './cli.js';
 import { merge } from '@igrajs/core/merge.js';
 import json5 from 'json5';
 import { mapObject } from '@igrajs/core/object.js';
 import { isIgraDev } from '@igrajs/core/execute/dev.js';
-import { PluginOption } from 'vite';
+import { LogLevel, PluginOption, ViteDevServer } from 'vite';
 import * as vite from 'vite';
 import fsWatch, { FSWatcher } from 'chokidar';
 import { multipleAssets } from './multipleAssets/index.js';
+import events from 'events';
+import { forever } from '../misc.js';
+import { STRINGS } from './strings.js';
 
-process.setMaxListeners(0);
+events.defaultMaxListeners = 0;
 
 const PATTERNS = {
   CONFIG: 'igra.config.{ts,js,json}',
@@ -129,9 +130,8 @@ export class ExecutionContext {
     } as Paths;
 
     // Determine if in igra's dev environment
-    this.isIgraDev =
-      (this.paths.project.root && (await isIgraDev(import.meta.url))) ||
-      this.cli?.input?.flags?.prod;
+    this.isIgraDev = !this.cli?.input?.flags?.noDev &&
+      (this.paths.project.root && (await isIgraDev(import.meta.url)));
 
     // Is debug mode?
     this.debug = this.cli?.input?.flags?.debug;
@@ -150,11 +150,11 @@ export class ExecutionContext {
     // Developer config - for igra's dev environment
     this.setDevConfig();
 
-    // Igra overrides
-    this.setConfigOverrides();
-
     // From CLI flags
     this.setFlagConfig();
+
+    // Igra overrides
+    this.setConfigOverrides();
 
     // Validate context - throw errors if something is missing
     this.validate();
@@ -183,10 +183,8 @@ export class ExecutionContext {
     // Echo debug information if debug flag is set
     if (this.debug) {
       if (this.cli) {
-        process.stdout.write('CLI Arguments: ');
-        console.dir(this.cli.input.args);
-        process.stdout.write('CLI Flags: ');
-        console.dir(this.cli.input.flags);
+        process.stdout.write('CLI Input: ');
+        console.dir(this.cli.input);
       }
 
       console.log('Execution context: ');
@@ -232,19 +230,30 @@ export class ExecutionContext {
   //#endregion
 
   //#region Execute & run servers
+  private _firstLoad = true;
   private async execute<T>(
     action: () => Promise<T>,
+    watch: boolean,
     dispose: (instance: T) => void,
   ) {
     do {
-      await this.load(); // Reload context
-      const instance = await action(); // Run action
-      await this.watchForChanges(); // Wait for changes
-      dispose(instance); // Dispose action instance
+      try {
+        await this.load(); // Reload context
+        const instance = await action(); // Run action
+        if (!this._firstLoad) logger.info(STRINGS.RELOADED);
+        this._firstLoad = false;
+        if (watch) await this.watchForChanges(); // Wait for changes
+        else await forever(); // Wait forever (or until ctrl+c or whatever)
+        dispose(instance); // Dispose action instance
+      } catch (error) {
+        logger.error(STRINGS.AN_ERROR_OCCURRED, error);
+        logger.info(STRINGS.WAITING_FOR_CHANGES);
+        await this.watchForChanges(); // Wait for changes
+        await this.execute(action, watch, dispose); // Retry execution
+      }
     } while (true);
   }
 
-  private _printedUrls = false;
   async runDevServer() {
     await this.execute(
       async () => {
@@ -252,16 +261,16 @@ export class ExecutionContext {
 
         await server.listen();
 
-        if (!this._printedUrls) {
-          server.printUrls();
-          logger.info('');
-          this._printedUrls = true;
-        }
+        this.printUrls(server);
         this.printSketches();
 
         return server;
       },
-      (server) => server.close(),
+      true,
+      (server) => {
+        server.watcher.close();
+        server.close();
+      },
     );
   }
 
@@ -269,6 +278,7 @@ export class ExecutionContext {
     // TODO: Check production run
     await this.execute(
       async () => await vite.preview(this.config.viteOptions),
+      false,
       (server) => server.close(),
     );
   }
@@ -288,7 +298,6 @@ export class ExecutionContext {
   private createWatchers() {
     if (this._watcher) return;
 
-    let lastChange: string;
     this._watcher = fsWatch
       .watch(
         [
@@ -308,17 +317,13 @@ export class ExecutionContext {
       .on('all', (event, path) => {
         if (!this._watch) return;
 
-        if (path === lastChange) return;
-        lastChange = path;
-
         // Watch sketches folder changes
         // File structure only - code changes are monitored by vite
         if (
-          path.startsWith(this.paths.project.sketches) &&
+          path.toString().includes(this.paths.project.sketches) &&
           event.in('add', 'addDir', 'unlink', 'unlinkDir')
         ) {
           this.suspendWatch();
-          logger.info('Sketches folder changed, reloading...');
           this._watchStamps.sketches = Date.now();
         }
 
@@ -330,7 +335,6 @@ export class ExecutionContext {
           event == 'change'
         ) {
           this.suspendWatch();
-          logger.info('Config changed, reloading...');
           this._watchStamps.config = Date.now();
         }
 
@@ -341,17 +345,13 @@ export class ExecutionContext {
           path.startsWith(this.paths.project.assets)
         ) {
           this.suspendWatch();
-          logger.info('Assets changed, reloading...');
           this._watchStamps.assets = Date.now();
         }
       });
 
-    this._watcher.setMaxListeners(1000);
-
     onConsoleMessage.subscribe((msg) => {
       if (restartOnConsoleMessages.some((m) => msg.includes(m))) {
         this._reloadPending = true;
-        logger.info('Reloading...');
       }
     });
   }
@@ -360,7 +360,7 @@ export class ExecutionContext {
     this._watch = false;
     setTimeout(() => {
       this._watch = true;
-    }, 1000);
+    }, 500);
   }
 
   private watchForChanges() {
@@ -380,7 +380,7 @@ export class ExecutionContext {
           clearInterval(interval);
           resolve();
         }
-      }, 500);
+      }, 200);
     });
   }
   //#endregion
@@ -391,12 +391,12 @@ export class ExecutionContext {
     const { core: igra, project } = this.paths;
 
     // Validate paths
-    if (!project.root) throw new Error(ERRORS.NOT_IGRA_PROJECT);
-    if (!igra.root) throw new Error(ERRORS.IGRA_NOT_FOUND);
-    if (!igra.root) throw new Error(ERRORS.IGRA_NOT_FOUND);
-    if (!project.src) throw new Error(ERRORS.SRC_NOT_FOUND);
+    if (!project.root) throw new Error(STRINGS.NOT_A_PROJECT);
+    if (!igra.root) throw new Error(STRINGS.CORE_NOT_FOUND);
+    if (!igra.root) throw new Error(STRINGS.CORE_NOT_FOUND);
+    if (!project.src) throw new Error(STRINGS.SRC_NOT_FOUND);
     if (!project.sketches)
-      throw new Error(ERRORS.SKETCHES_DIR_NOT_FOUND(this.config.sketchesDir));
+      throw new Error(STRINGS.SKETCHES_DIR_NOT_FOUND(this.config.sketchesDir));
   }
   //#endregion
 
@@ -424,7 +424,7 @@ export class ExecutionContext {
 
         this.config = config.default;
       } catch (error) {
-        throw new Error(ERRORS.LOAD_CONFIG_FAILED(project.config), {
+        throw new Error(STRINGS.LOAD_CONFIG_FAILED(project.config), {
           cause: error,
         });
       }
@@ -480,7 +480,7 @@ export class ExecutionContext {
         vitePaths,
         this.config.viteOptions.resolve?.alias,
       );
-    } catch {}
+    } catch { }
   }
 
   private async loadTSConfig() {
@@ -517,7 +517,7 @@ export class ExecutionContext {
   private async initAssetDirs() {
     const { viteOptions } = this.config;
 
-    if (!this.paths.core.assets) throw new Error('Igra assets dir not found.');
+    if (!this.paths.core.assets) throw new Error(STRINGS.ASSETS_NOT_FOUND);
 
     const assetDirs: IObjectAssets[] = [
       {
@@ -559,6 +559,9 @@ export class ExecutionContext {
 
     if (this.config.root) viteOptions.root = this.config.root;
     if (this.config.outDir) viteOptions.build.outDir = this.config.outDir;
+
+    // Open browser only on first load
+    if (!this._firstLoad) preview.open = server.open = false;
   }
 
   private setDevConfig() {
@@ -578,7 +581,7 @@ export class ExecutionContext {
       const { viteOptions } = this.config;
 
       // General
-      if (flags.logLevel) viteOptions.logLevel = flags.logLevel;
+      if (flags.logLevel) viteOptions.logLevel = flags.logLevel as LogLevel;
       if (flags.mode) viteOptions.mode = flags.mode;
       if (flags.root) viteOptions.root = flags.root;
       if (flags.base) viteOptions.base = flags.base;
@@ -616,7 +619,7 @@ export class ExecutionContext {
 
     // Determine main entry - first sketch or according to CLI args or config
     const firstSketch = Object.entries(this.sketches)[0];
-    const mainSketchId = this.cli?.input?.args?.sketch ?? this.config.main;
+    const mainSketchId = this.cli?.input?.args?.['sketch'] ?? this.config.main;
     let mainSketch: [string, string] = firstSketch;
     if (mainSketchId) {
       if (this.sketches[mainSketchId]) {
@@ -656,7 +659,7 @@ export class ExecutionContext {
     this.sketches = this.scanForSketches(this.paths.project.sketches);
 
     if (Object.entries(this.sketches).length === 0)
-      throw new Error(ERRORS.SKETCHES_NOT_FOUND(this.config.sketchesDir));
+      throw new Error(STRINGS.SKETCHES_NOT_FOUND(this.config.sketchesDir));
   }
 
   // TODO: Add support for single sketch files
@@ -688,15 +691,25 @@ export class ExecutionContext {
     return entries;
   }
 
+
+  private _printedUrls = false;
+  private printUrls(server: ViteDevServer) {
+    if (!this._printedUrls) {
+      server.printUrls();
+      logger.info('');
+      this._printedUrls = true;
+    }
+  }
+
   private printSketches() {
     if (
-      this._lastWatchChange &&
-      !this._lastWatchChange.in('sketches', 'config')
+      this._lastWatchChange
+      // && !this._lastWatchChange.in('sketches', 'config')
     )
       return;
 
-    logger.info(`Main sketch: ${this.mainSketch}`);
-    logger.info(`Sketches: ${Object.keys(this.sketches).join(', ')}`);
+    logger.info(`${STRINGS.MAIN_SKETCH}: ${this.mainSketch}`);
+    logger.info(`${STRINGS.SKETCHES}: ${Object.keys(this.sketches).join(', ')}`);
   }
   //#endregion
 
@@ -787,6 +800,8 @@ export async function createExecutionContext(
 );
 export async function createExecutionContext(config: InlineConfig);
 export async function createExecutionContext(...args: any[]) {
+  if (args[0] instanceof ExecutionContext) return args[0];
+
   const context = new ExecutionContext();
 
   context.init.call(context, ...args);

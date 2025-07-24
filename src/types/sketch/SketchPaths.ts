@@ -9,7 +9,7 @@ import '@igrajs/core/extensions/index.js';
 import _ from 'lodash';
 import { BindingParams } from 'tweakpane';
 import { filterObject } from '@igrajs/core/object.js';
-import { matchFromArray, someMatch } from '@igrajs/core/regex.js';
+import { filterMatch, findMatch, matchFromArray, someMatch } from '@igrajs/core/regex.js';
 import { distinct } from '@igrajs/core/array.js';
 
 export class SketchPaths<T extends object = any> {
@@ -76,9 +76,13 @@ export class SketchPaths<T extends object = any> {
 
     const breaking = this.breaking as string[];
 
-    if (someMatch(breaking, `!${path}`)) return false;
+    const match = filterMatch(breaking, path);
 
-    return someMatch(breaking, path);
+    if (match.length) {
+      if (match.some((p) => p.startsWith('!'))) return false;
+
+      return true;
+    }
   }
 
   isPathIgnored?(path: AnyPath<T>) {

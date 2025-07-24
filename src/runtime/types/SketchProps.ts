@@ -53,7 +53,16 @@ export type SketchProps<
     tone: Tone.Context;
     // Misc
     center: Vector; // Center of the canvas
+    ratio: number; // Ratio of the canvas (width / height)
+    area: number; // Size of the canvas (width * height)
+    // Var watch
+    watch: WatchVarDelegate;
   };
+
+type WatchVarDelegate = {
+  (name: string, variable: any): void;
+  (vars: Record<string, any>): void;
+}
 
 export type SketchInitProps<
   TSettings extends SketchSettings<TPlugins, TResources> = any,

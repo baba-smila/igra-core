@@ -152,8 +152,10 @@ export class SketchRuntime<
     this.subscribeHotkeys();
 
     // Show the pane
+    // ORDER MATTERS
     this.pane.show();
 
+    // Start resource instances
     this.startResourceInstances();
   }
 
@@ -230,7 +232,7 @@ export class SketchRuntime<
     // Meaning the user has clicked the restart button in the pane
     this.pane.onRestartTriggered.subscribe(() => {
       // A change that affects everything will necessarily force a restart
-      this.restart(new SketchSettingsChange(''));
+      this.restart(new SketchSettingsChange());
     });
 
     // Subscribe to the projection system changes
@@ -442,23 +444,25 @@ export class SketchRuntime<
               );
 
             this.pane?.fpsBegin();
+            this._varWatch = {}; // Reset the variable watch object
             render(this.props);
+            this.renderVarWatch();
             if (applyEffects) this.applyEffects();
             this.pane?.fpsEnd();
           },
           begin: begin
             ? (csProps: CanvasSketchProps) => {
-                this.updateProps(csProps, false);
+              this.updateProps(csProps, false);
 
-                begin(this.props);
-              }
+              begin(this.props);
+            }
             : undefined,
           end: end
             ? (csProps: CanvasSketchProps) => {
-                this.updateProps(csProps, false);
+              this.updateProps(csProps, false);
 
-                end(this.props);
-              }
+              end(this.props);
+            }
             : undefined,
         };
       },
@@ -471,6 +475,28 @@ export class SketchRuntime<
     // Connect the pane to the backend
     // Done at the end - no need to wait for the connection in order to run the sketch
     this.pane.connect();
+  }
+
+  private renderVarWatch() {
+    const element = $('#var-watch');
+
+    if (Object.entries(this._varWatch).length === 0) element.hide();
+    else element.show();
+
+    element.empty();
+    for (const [name, variable] of Object.entries(this._varWatch)) {
+      let value = variable;
+      // if value is number, show only 4 decimals
+      if (typeof value === 'number') {
+        value = value.toFixed(4);
+      } else if (value instanceof Vector) {
+        value = `${value.x.toFixed(4)}, ${value.y.toFixed(4)}`;
+      } else if (Array.isArray(value)) {
+        value = getArray(value).map((v) => v.toFixed(4)).join(', ');
+      }
+      const div = $(`<div><div>${name}</div><div>${value}</div></div>`);
+      element.append(div);
+    }
   }
 
   //#endregion
@@ -514,17 +540,37 @@ export class SketchRuntime<
       const { width, height } = csProps;
 
       this.props.center = new Vector(width / 2, height / 2);
+      this.props.ratio = width / height; // Ratio of the canvas (width / height)
+      this.props.area = width * height; // Size of the canvas (width * height)
     }
   }
 
+
   firstProps(csProps: CanvasSketchProps) {
     this.csProps = csProps;
-    Object.assign(this.props, {
-      ...csProps, // First canvas-sketch props
-      settings: this.settings, // Settings object - overwriting the canvas-sketch settings
-    });
+    Object.assign(this.props, csProps);
+
+    this.props.settings = this.settings;
+    this.props.watch = this.watchVar.bind(this);
   }
   //#endregion
+
+  //#region Variable watch
+  private _varWatch: Record<string, any> = {};
+
+  private watchVar(...args: any[]) {
+    if (args.length === 2) {
+      // Single variable watch
+      const [name, variable] = args;
+      this._varWatch[name] = variable;
+    } else if (args.length === 1 && typeof args[0] === 'object') {
+      // Multiple variables watch
+      const vars = args[0];
+      for (const [name, variable] of Object.entries(vars)) {
+        this._varWatch[name] = variable;
+      }
+    }
+  }
 
   //#region Attaching 3rd party libraries
   // CONSIDER: Unifying attach function
@@ -685,7 +731,7 @@ export class SketchRuntime<
     const factories: Record<string, TFactory> = {};
 
     if (ctors) {
-      const settings = (this.settings[set.root] ??= {});
+      const settings = ((this.settings[set.root] as any) ??= {});
 
       // Instantiate resource factories
       for (const name in ctors) {
@@ -826,7 +872,7 @@ export class SketchRuntime<
     )) {
       const options = instance.options as ResourceOptions;
 
-      if (options.autoStart) instance.start?.();
+      if (options?.autoStart) instance.start?.();
     }
   }
 

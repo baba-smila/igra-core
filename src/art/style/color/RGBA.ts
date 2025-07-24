@@ -47,6 +47,15 @@ export class RGBA /*extends Primitive*/ {
     return this;
   }
 
+  amplify(x:number) {
+    return new RGBA(
+      Math.min(this.r * x, 255),
+      Math.min(this.g * x, 255),
+      Math.min(this.b * x, 255),
+      this.a,
+    );
+  }
+
   stroke(p: p5) {
     p.stroke(this.r, this.g, this.b, this.a * 255);
 

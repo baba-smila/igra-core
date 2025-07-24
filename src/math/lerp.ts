@@ -52,6 +52,17 @@ export function lerp(
   return from + (to - from) * progress;
 }
 
+export function lerpMem(
+  from: number, to: number,
+  easing?: LerpEasing,
+) {
+  let current = 0;
+  return (progress: number) => {
+    current = lerp(from, to, progress, easing);
+    return current;
+  };
+}
+
 // export function stableLerp(from: number, to: number, easing?: LerpEasing) {
 //   let current = from;
 //   return {

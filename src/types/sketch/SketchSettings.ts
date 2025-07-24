@@ -39,6 +39,7 @@ export interface SketchSettings<
   TResources extends Resources = any,
   TEffects extends Effects = any,
 > {
+  [key: string]: any;
   /**
    * The name of the sketch - used as a unique identifier for the sketch in a project.
    * Must be unique within the project.

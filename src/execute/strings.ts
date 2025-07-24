@@ -1,12 +1,36 @@
 import { PACKAGE } from '@igrajs/core/const.js';
 
-export const ERRORS = {
-  IGRA_NOT_FOUND: `${PACKAGE.name} not found - are you running inside an igra project?
+export const STRINGS = {
+  RELOADED: 'Reloaded.',
+
+  WAITING_FOR_CHANGES: 'waiting for changes...',
+
+  AN_ERROR_OCCURRED: 'an error occurred during execution:',
+
+  ASSETS_NOT_FOUND: 'Assets dir not found.',
+
+  MAIN_SKETCH: 'Main sketch: ',
+
+  SKETCHES: 'Sketches: ',
+
+  CONFIG_CHANGED: 'Config changed, reloading...',
+
+  SKETCH_CHANGED: 'Sketch changed, reloading...',
+
+  ASSETS_CHANGED: 'Assets changed, reloading...',
+
+  RELOADING: 'Reloading...',
+
+  CONFIGURED_MAIN_SKETCH_NOT_FOUND: (mainSketchId: string, firstSketch: string) =>
+    `Configured main sketch '${mainSketchId}' not found, opting to first sketch '${firstSketch}' instead.`,
+
+  CORE_NOT_FOUND: `${PACKAGE.name} not found - are you running inside an igra project?
 If you are, make sure you have ${PACKAGE.name} installed.`,
 
-  NOT_IGRA_PROJECT: `This folder does not seem to be an igra project.
+  NOT_A_PROJECT: `This folder does not seem to be an igra project.
 A package.json file was not found.
 Make sure you are running inside the folder of an igra project.`,
+
   SRC_NOT_FOUND: `Folder 'src' was not found - are you running inside an igra project?`,
 
   NODE_MODULES_NOT_FOUND: `node_modules not found - are you running inside an igra project?`,

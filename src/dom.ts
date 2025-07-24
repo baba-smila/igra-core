@@ -9,7 +9,7 @@ export function promisedDomEvent<
   });
 }
 
-export async function tryThenOnBodyClick<T>(callback: () => Promise<T>) {
+export async function tryThenOnBodyClick<T>(callback: () => any): Promise<T> {
   try {
     return await callback();
   } catch {
@@ -17,10 +17,10 @@ export async function tryThenOnBodyClick<T>(callback: () => Promise<T>) {
   }
 }
 
-export async function onBodyClick<T>(callback: () => T) {
+export async function onBodyClick<T>(callback: () => any) {
   return new Promise<T>((resolve) => {
     $('body').one('click', () => {
-      resolve(callback());
+      tryThenOnBodyClick(() => resolve(callback()));
     });
   });
 }

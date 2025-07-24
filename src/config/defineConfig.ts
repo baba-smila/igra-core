@@ -1,5 +1,5 @@
 import { defineConfig as _defineConfig, ConfigEnv } from 'vite';
-import { Config } from './IgraConfig.js';
+import { Config } from './Config.js';
 
 // export type IgraConfigFnObject = (env: ConfigEnv) => IgraConfig;
 // export type IgraConfigFnPromise = (env: ConfigEnv) => Promise<IgraConfig>;

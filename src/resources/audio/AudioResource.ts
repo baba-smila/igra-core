@@ -8,6 +8,7 @@ import { Resource } from '../types/Resource.js';
 import { AudioResourceInstance } from './AudioResourceInstance.js';
 import { filterObjects } from '@igrajs/core/object.js';
 import { toObject } from '@igrajs/core/array.js';
+import { tryThenOnBodyClick } from '@igrajs/core/dom.js';
 
 export class AudioResource extends Resource<
   AudioResourceInstance,
@@ -65,8 +66,8 @@ export class AudioResource extends Resource<
       type: AudioResource,
       mediaStream: stream,
       audioContext: await this.createAudioContext(options),
-      start: async () => {},
-      dispose: () => {},
+      start: async () => { },
+      dispose: () => { },
     } as AudioResourceInstance;
   }
 
@@ -88,7 +89,7 @@ export class AudioResource extends Resource<
       type: AudioResource,
       audioContext,
       mediaStream: destNode.stream,
-      start: async () => await audio.play(),
+      start: async () => await tryThenOnBodyClick(() => audio.play()),
       restart: async () => {
         audio.pause();
         audio.currentTime = 0;
@@ -116,7 +117,7 @@ export class AudioResource extends Resource<
       type: AudioResource,
       mediaStream,
       audioContext: await this.createAudioContext(options),
-      dispose: () => {},
+      dispose: () => { },
     } satisfies AudioResourceInstance;
   }
 
