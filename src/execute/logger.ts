@@ -1,19 +1,20 @@
 import { createLogger, LogOptions } from 'vite';
 import { overrideConsole } from '@igrajs/core/internal/console.js';
 import { logo as _logo } from '@igrajs/core/internal/logger.js';
+import chalk from 'chalk';
 
 // NODE AND VITE LOGGER
 
 const style = {
-  logo: '\x1b[38;5;154m',
-  reset: '\x1b[0m',
-  warn: '\x1b[38;5;220m',
-  warnOnce: '\x1b[38;5;220m',
-  error: '\x1b[38;5;196m',
-  info: '\x1b[0m',
-  bold: '\x1b[1m',
+  logo: chalk.green,
+  reset: chalk.reset,
+  warn: chalk.yellow,
+  warnOnce: chalk.yellow,
+  error: chalk.red,
+  info: chalk.white,
+  bold: chalk.bold,
 };
-const logo = `${style.logo}${style.bold}${_logo}${style.reset}`;
+const logo = `${style.logo(style.bold(_logo))}${style.reset()}`;
 
 // Actual vite logger
 const actualLogger = createLogger();
@@ -59,7 +60,7 @@ function log(level: string) {
 }
 
 function stylize(msg: string, level: string) {
-  return `${logo}  ${style[level]}${msg.replaceAll('  ', '')}`;
+  return `${logo}  ${style[level](msg.replaceAll('  ', ''))}`;
 }
 
 function replacements(msg: string) {
@@ -69,6 +70,7 @@ function replacements(msg: string) {
 
 function cleanMessage(msg: string) {
   for (const r of remove) msg = msg.replaceAll(r, '');
+
   return msg;
 }
 

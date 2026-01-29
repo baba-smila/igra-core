@@ -37,7 +37,7 @@ export type SketchOptions<
   TPlugins extends PluginCtors = any,
   TResources extends ResourceCtors = any,
   TEffects extends EffectCtors = any,
-> = SketchPaths<TSettings> & {
+> = Pick<SketchPaths<TSettings>, 'bindings' | 'breaking' | 'ignore'> & {
   /**
    * A collection of plugins to be used in the sketch.
    */

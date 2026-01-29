@@ -1,4 +1,4 @@
-import path from 'path';
+import path, { normalize } from 'path';
 import * as fs from 'fs';
 import {
   dirIndexObject,
@@ -26,6 +26,8 @@ import { multipleAssets } from './multipleAssets/index.js';
 import events from 'events';
 import { forever } from '../misc.js';
 import { STRINGS } from './strings.js';
+import { dirname, join, resolve, sep } from 'path';
+import { sep as posixSep } from 'path/posix';
 
 events.defaultMaxListeners = 0;
 
@@ -130,8 +132,10 @@ export class ExecutionContext {
     } as Paths;
 
     // Determine if in igra's dev environment
-    this.isIgraDev = !this.cli?.input?.flags?.noDev &&
-      (this.paths.project.root && (await isIgraDev(import.meta.url)));
+    this.isIgraDev =
+      !this.cli?.input?.flags?.noDev &&
+      this.paths.project.root &&
+      (await isIgraDev(import.meta.url));
 
     // Is debug mode?
     this.debug = this.cli?.input?.flags?.debug;
@@ -242,7 +246,8 @@ export class ExecutionContext {
         const instance = await action(); // Run action
         if (!this._firstLoad) logger.info(STRINGS.RELOADED);
         this._firstLoad = false;
-        if (watch) await this.watchForChanges(); // Wait for changes
+        if (watch)
+          await this.watchForChanges(); // Wait for changes
         else await forever(); // Wait forever (or until ctrl+c or whatever)
         dispose(instance); // Dispose action instance
       } catch (error) {
@@ -393,7 +398,6 @@ export class ExecutionContext {
     // Validate paths
     if (!project.root) throw new Error(STRINGS.NOT_A_PROJECT);
     if (!igra.root) throw new Error(STRINGS.CORE_NOT_FOUND);
-    if (!igra.root) throw new Error(STRINGS.CORE_NOT_FOUND);
     if (!project.src) throw new Error(STRINGS.SRC_NOT_FOUND);
     if (!project.sketches)
       throw new Error(STRINGS.SKETCHES_DIR_NOT_FOUND(this.config.sketchesDir));
@@ -480,7 +484,7 @@ export class ExecutionContext {
         vitePaths,
         this.config.viteOptions.resolve?.alias,
       );
-    } catch { }
+    } catch {}
   }
 
   private async loadTSConfig() {
@@ -604,16 +608,16 @@ export class ExecutionContext {
     const pages: Page[] = [];
     const routes: RewriteRule = [];
 
-    for (const [path, entry] of Object.entries(this.sketches)) {
+    for (let [routePath, entry] of Object.entries(this.sketches)) {
       pages.push({
-        name: path.replaceAll('/', '#'),
-        filename: `${path}/index.html`,
+        name: routePath.replaceAll('/', '#'),
+        filename: `${routePath}/index.html`,
         entry: this.sketchRelativePath(entry),
       });
 
       routes.push({
-        from: new RegExp(`^/${path}$`),
-        to: `/${path}/index.html`,
+        from: new RegExp(`^/${routePath}$`),
+        to: `/${routePath}/index.html`,
       });
     }
 
@@ -684,13 +688,16 @@ export class ExecutionContext {
 
         if (!entry[0]) continue;
 
-        entries[relativePath] = entry[0];
+        entries[this.replacePosixSep(relativePath)] = entry[0];
       }
     }
 
     return entries;
   }
 
+  replacePosixSep(value: string) {
+    return value.replaceAll(sep, posixSep);
+  }
 
   private _printedUrls = false;
   private printUrls(server: ViteDevServer) {
@@ -709,7 +716,9 @@ export class ExecutionContext {
       return;
 
     logger.info(`${STRINGS.MAIN_SKETCH}: ${this.mainSketch}`);
-    logger.info(`${STRINGS.SKETCHES}: ${Object.keys(this.sketches).join(', ')}`);
+    logger.info(
+      `${STRINGS.SKETCHES}: ${Object.keys(this.sketches).join(', ')}`,
+    );
   }
   //#endregion
 

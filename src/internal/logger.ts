@@ -39,7 +39,7 @@ function filter(msg: string) {
 function log(level: string) {
   return (msg: string) => {
     console[level](
-      `%c${logo} %c${msg.replaceAll('  ', '')}`,
+      `%c${logo} %c${msg}`,
       style.logo,
       style[level],
     );

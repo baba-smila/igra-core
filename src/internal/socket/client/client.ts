@@ -4,7 +4,7 @@ import { isServer } from '@igrajs/core/internal/state.js';
 import { io, Manager, ManagerOptions, Socket } from 'socket.io-client';
 import logger from '@igrajs/core/internal/logger.js';
 
-const server = `http://${isServer ? 'localhost' : window.location.hostname}:8080`;
+const server = `http://${isServer ? 'localhost' : window.location.hostname}:1337`;
 
 export type OpenSocketOptions = Partial<ManagerOptions> & {
   events?: {

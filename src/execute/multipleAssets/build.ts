@@ -66,7 +66,7 @@ export function destinationResolver() {
         dstFile.slice(0, list[asset].base.length).toUpperCase() ===
           list[asset].base.toUpperCase()
       ) {
-        dstFile = dstFile.slice(list[asset].startGlob); 
+        dstFile = dstFile.slice(list[asset].startGlob);
         break;
       }
     }
@@ -120,7 +120,7 @@ export async function getFiles(
   writeBundleOptions?: NormalizedOutputOptions,
 ): Promise<TReturnGetFile> {
   files_ = files_ || [];
-  const {
+  let {
     files: __transformFiles,
     data,
     watchPaths,
@@ -131,19 +131,23 @@ export async function getFiles(
     cloneOpts.onlyFiles = false;
     cloneOpts.onlyDirectories = false;
   }
-  const files = await fg.glob(__transformFiles, {
+  __transformFiles = __transformFiles.map((file) => replacePosixSep(file));
+  let files = await fg.glob(__transformFiles, {
     // onlyFiles: false,
     ignore: [],
     onlyFiles: true,
     onlyDirectories: false,
     markDirectories: true,
     dot: true,
+  
     // onlyDirectories: false,
     // markDirectories: false,
     ...cloneOpts,
     followSymbolicLinks: !opts.followSymbolicLinks,
     throwErrorOnBrokenSymbolicLink: opts.followSymbolicLinks,
   });
+
+  // 
 
   // let symlinks: string[] = ;
   const mapper: IFilesMapper = {};
@@ -212,14 +216,13 @@ export async function getFiles(
 }
 
 function countParentDirectory(path: string) {
-  const parent = path.split("../");
+  const parent = path.split('../');
   const countParent = parent.length - 1;
   return {
     countParent,
-    joinPath: Array(countParent).fill("../").join(""),
+    joinPath: Array(countParent).fill('../').join(''),
   };
 }
-
 
 export async function buildMiddleWare(
   writeBundleOptions: NormalizedOutputOptions,
