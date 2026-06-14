@@ -1,10 +1,8 @@
-import { defaults } from '@igrajs/core/defaults.js';
 import { merge } from '@igrajs/core/merge.js';
 import { isServer } from '@igrajs/core/internal/state.js';
-import { io, Manager, ManagerOptions, Socket } from 'socket.io-client';
+import { Manager, ManagerOptions, Socket } from 'socket.io-client';
 import logger from '@igrajs/core/internal/logger.js';
-
-const server = `http://${isServer ? 'localhost' : window.location.hostname}:1337`;
+import { Config } from '@igrajs/core/config/Config.js';
 
 export type OpenSocketOptions = Partial<ManagerOptions> & {
   events?: {
@@ -20,10 +18,7 @@ export type OpenSocketOptions = Partial<ManagerOptions> & {
   };
 };
 
-export function createSocket(
-  namespace: string,
-  options: OpenSocketOptions = {},
-) {
+export function createSocket(address: string, namespace: string, options: OpenSocketOptions = {}) {
   options = merge(
     {
       forceNew: true,
@@ -31,7 +26,7 @@ export function createSocket(
     },
     options,
   );
-  const manager = new Manager(server, options);
+  const manager = new Manager(address, options);
   const socket = manager.socket(`/${namespace}`);
 
   socket.on('connect', () => {
@@ -48,21 +43,14 @@ export function createSocket(
   if (events.onPing) manager.on('ping', events.onPing);
   if (events.onError) manager.on('error', events.onError);
   if (events.onReconnect) manager.on('reconnect', events.onReconnect);
-  if (events.onReconnectAttempt)
-    manager.on('reconnect_attempt', events.onReconnectAttempt);
-  if (events.onReconnectError)
-    manager.on('reconnect_error', events.onReconnectError);
-  if (events.onReconnectFailed)
-    manager.on('reconnect_failed', events.onReconnectFailed);
+  if (events.onReconnectAttempt) manager.on('reconnect_attempt', events.onReconnectAttempt);
+  if (events.onReconnectError) manager.on('reconnect_error', events.onReconnectError);
+  if (events.onReconnectFailed) manager.on('reconnect_failed', events.onReconnectFailed);
 
   return socket;
 }
 
-export async function emit<TData = void>(
-  socket: Socket,
-  event: string,
-  body?: any,
-) {
+export async function emit<TData = void>(socket: Socket, event: string, body?: any) {
   return new Promise<TData>((resolve) => {
     socket.emit(event, body, (data: any) => {
       resolve(data);

@@ -25,11 +25,7 @@ export async function onBodyClick<T>(callback: () => any) {
   });
 }
 
-export function onKeyUp(
-  key: KeyboardKeys,
-  callback: () => void,
-  namespace?: string,
-) {
+export function onKeyUp(key: KeyboardKeys, callback: () => void, namespace?: string) {
   const handler = (e) => {
     if (e.key === key) callback();
   };

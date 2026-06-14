@@ -5,7 +5,7 @@ import { ContextOptions as ToneContextOptions } from 'tone';
 import { EffectCtors } from '@igrajs/core/art/effects/index.js';
 // import { P5, PIXI } from './SketchLibs.js';
 import { SketchPaths } from '@igrajs/core/types/sketch/SketchPaths.js';
-import { P5, PIXI } from './SketchLibs.js';
+import { P5 } from './SketchLibs.js';
 
 /**
  * Represents the configuration options for a sketch in the IGRA framework.
@@ -20,7 +20,7 @@ import { P5, PIXI } from './SketchLibs.js';
  * - **Effects**: Defines the visual post-render effects to be applied on the sketch.
  * - **Bindings**: Configures the bindings for the sketch pane, allowing customization of UI controls.
  * - **Breaking Settings**: Specifies paths to settings that should break the state of the runtime and force a re-run.
- * - **Ignore Settings**: Specifies paths to settings that should be ignored and not be displayed in the pane.
+ * - **Ignore Settings**: Specifies paths to settings thaּt should be ignored and not be displayed in the pane.
  * - **Pane Configuration**: Provides options for organizing and customizing the sketch's settings pane, including visibility, expansion, and sub-panes for better organization.
  * - **Library Integrations**:
  *   - **p5**: Allows integration with the p5.js library for creative coding.

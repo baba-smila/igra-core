@@ -7,8 +7,10 @@ export type Effects = {
   [name: string]: Effect;
 };
 
-export type Effect<TOptions extends EffectOptions = EffectOptions> =
-  ExtensionFactory<EffectInstance<TOptions>, TOptions>;
+export type Effect<TOptions extends EffectOptions = EffectOptions> = ExtensionFactory<
+  EffectInstance<TOptions>,
+  TOptions
+>;
 
 export type EffectCtors = {
   [key: string]: Ctor<Effect>;

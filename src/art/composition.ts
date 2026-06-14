@@ -82,15 +82,13 @@ export function compose(
 
   if (composition.timing == 'before') {
     drawMask();
-    if (composition.operation)
-      d2.globalCompositeOperation = composition.operation;
+    if (composition.operation) d2.globalCompositeOperation = composition.operation;
   }
 
   draw();
 
   if (composition.timing == 'after') {
-    if (composition.operation)
-      d2.globalCompositeOperation = composition.operation;
+    if (composition.operation) d2.globalCompositeOperation = composition.operation;
     drawMask();
   }
 }

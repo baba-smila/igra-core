@@ -1,10 +1,4 @@
-import {
-  EmptyEquation,
-  Equation,
-  EquationResult,
-  Equations,
-  EquationsResults,
-} from './types.js';
+import { EmptyEquation, Equation, EquationResult, Equations, EquationsResults } from './types.js';
 import '@igrajs/core/extensions/Number.js';
 
 // TODO: Equations
@@ -26,19 +20,14 @@ String.prototype.toEquation = function (this: string) {
     if (match.startsWith('Math.')) return match;
     else return `(params.${match} ?? 0)`;
   });
-  const equation = eval(
-    `(params) => { return new _EquationResult(${prepare}) };`,
-  );
+  const equation = eval(`(params) => { return new _EquationResult(${prepare}) };`);
 
   _cache[this] = equation;
 
   return equation;
 };
 
-String.prototype.calculate = function (
-  this: string,
-  params: object,
-): EquationResult {
+String.prototype.calculate = function (this: string, params: object): EquationResult {
   const equation = this.toEquation();
 
   return equation(params);

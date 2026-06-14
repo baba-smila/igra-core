@@ -28,6 +28,7 @@ import { forever } from '../misc.js';
 import { STRINGS } from './strings.js';
 import { dirname, join, resolve, sep } from 'path';
 import { sep as posixSep } from 'path/posix';
+import _ from 'lodash';
 
 events.defaultMaxListeners = 0;
 
@@ -85,6 +86,7 @@ export class ExecutionContext {
     input: CLIInput;
   };
   config: InlineConfig;
+  baseConfig: InlineConfig;
   fullConfig: InlineConfig;
   paths: Paths;
   mainSketch: string;
@@ -117,8 +119,7 @@ export class ExecutionContext {
   private async load() {
     // Basic paths
     let projectRoot =
-      (this.cli.input?.flags?.project &&
-        path.resolve(this.cli.input.flags.project)) ||
+      (this.cli.input?.flags?.project && path.resolve(this.cli.input.flags.project)) ||
       process.cwd();
     const projectPackageJson = findClosest(projectRoot, 'package.json');
 
@@ -219,17 +220,16 @@ export class ExecutionContext {
   //#region Environment variables
   async setEnvVars() {
     const { define } = this.config.viteOptions;
-    if (this.paths.project.assets) {
-      define.ASSETS = await dirIndexObject(
-        this.paths.project.assets,
-        this.paths.project.root,
-        {
-          rootSlash: true,
-        },
-      );
-    }
+
+    define.CONFIG = this.baseConfig;
 
     if (this.config.defaults) define.DEFAULTS = this.config.defaults;
+
+    if (this.paths.project.assets) {
+      define.ASSETS = await dirIndexObject(this.paths.project.assets, this.paths.project.root, {
+        rootSlash: true,
+      });
+    }
   }
   //#endregion
 
@@ -251,7 +251,8 @@ export class ExecutionContext {
         else await forever(); // Wait forever (or until ctrl+c or whatever)
         dispose(instance); // Dispose action instance
       } catch (error) {
-        logger.error(STRINGS.AN_ERROR_OCCURRED, error);
+        logger.error(STRINGS.AN_ERROR_OCCURED);
+        logger.error(`\n${error.message}${!error.cause ? '' : `\n${error.cause}`}`);
         logger.info(STRINGS.WAITING_FOR_CHANGES);
         await this.watchForChanges(); // Wait for changes
         await this.execute(action, watch, dispose); // Retry execution
@@ -293,32 +294,21 @@ export class ExecutionContext {
   private _watch = true;
   private _watcher: FSWatcher;
   private _reloadPending = false;
-  private _watchStamps = {
-    config: Date.now(),
-    sketches: Date.now(),
-    assets: Date.now(),
-  };
-  private _lastWatchChange: 'config' | 'sketches' | 'assets' = null;
+  private _watchStamp = Date.now();
+  private _lastWatchChange: string = null;
 
   private createWatchers() {
     if (this._watcher) return;
 
     this._watcher = fsWatch
-      .watch(
-        [
-          this.paths.project.sketches,
-          this.paths.project.assets,
-          this.paths.project.config,
-        ],
-        {
-          ignoreInitial: true,
+      .watch([this.paths.project.sketches, this.paths.project.assets, this.paths.project.config], {
+        ignoreInitial: true,
 
-          awaitWriteFinish: {
-            stabilityThreshold: 500,
-            pollInterval: 50,
-          },
+        awaitWriteFinish: {
+          stabilityThreshold: 500,
+          pollInterval: 50,
         },
-      )
+      })
       .on('all', (event, path) => {
         if (!this._watch) return;
 
@@ -327,31 +317,18 @@ export class ExecutionContext {
         if (
           path.toString().includes(this.paths.project.sketches) &&
           event.in('add', 'addDir', 'unlink', 'unlinkDir')
-        ) {
-          this.suspendWatch();
-          this._watchStamps.sketches = Date.now();
-        }
+        )
+          this.onWatchChange('sketches');
 
         // Watch config changes
         // If user creates a config - he will need to restart
-        if (
-          this.paths.project.config &&
-          path == this.paths.project.config &&
-          event == 'change'
-        ) {
-          this.suspendWatch();
-          this._watchStamps.config = Date.now();
-        }
+        if (this.paths.project.config && path == this.paths.project.config && event == 'change')
+          this.onWatchChange('config');
 
         // Watch assets changes
         // All types of changes
-        if (
-          this.paths.project.assets &&
-          path.startsWith(this.paths.project.assets)
-        ) {
-          this.suspendWatch();
-          this._watchStamps.assets = Date.now();
-        }
+        if (this.paths.project.assets && path.startsWith(this.paths.project.assets))
+          this.onWatchChange('assets');
       });
 
     onConsoleMessage.subscribe((msg) => {
@@ -359,6 +336,12 @@ export class ExecutionContext {
         this._reloadPending = true;
       }
     });
+  }
+
+  private onWatchChange(whatChanged: string) {
+    this.suspendWatch();
+    this._lastWatchChange = whatChanged;
+    this._watchStamp = Date.now();
   }
 
   private suspendWatch() {
@@ -371,17 +354,9 @@ export class ExecutionContext {
   private watchForChanges() {
     this._lastWatchChange = null;
     return new Promise<void>((resolve) => {
-      const timestamps = { ...this._watchStamps };
+      const lastTimestamp = this._watchStamp;
       const interval = setInterval(() => {
-        let changeOccured = false;
-        for (const [key, value] of Object.entries(this._watchStamps)) {
-          if (value !== timestamps[key]) {
-            this._lastWatchChange = key as any;
-            changeOccured = true;
-          }
-        }
-
-        if (changeOccured || this._reloadPending) {
+        if (this._watchStamp > lastTimestamp || this._reloadPending) {
           clearInterval(interval);
           resolve();
         }
@@ -393,14 +368,13 @@ export class ExecutionContext {
   //#region Validation
   // Throws errors if something is missing
   validate() {
-    const { core: igra, project } = this.paths;
+    const { core, project } = this.paths;
 
     // Validate paths
     if (!project.root) throw new Error(STRINGS.NOT_A_PROJECT);
-    if (!igra.root) throw new Error(STRINGS.CORE_NOT_FOUND);
+    if (!core.root) throw new Error(STRINGS.CORE_NOT_FOUND);
     if (!project.src) throw new Error(STRINGS.SRC_NOT_FOUND);
-    if (!project.sketches)
-      throw new Error(STRINGS.SKETCHES_DIR_NOT_FOUND(this.config.sketchesDir));
+    if (!project.sketches) throw new Error(STRINGS.SKETCHES_DIR_NOT_FOUND(this.config.sketchesDir));
   }
   //#endregion
 
@@ -436,6 +410,9 @@ export class ExecutionContext {
 
     // Merge defaults
     defaults(this.config, InlineConfig);
+
+    // Keep a base copy of the config before modifications
+    this.baseConfig = _.cloneDeep(this.config);
   }
   //#endregion
 
@@ -473,10 +450,7 @@ export class ExecutionContext {
         paths,
         (key, value) =>
           value[0] &&
-          !value[0].endsWith('*') && [
-            key,
-            path.resolve(this.paths.project.src, value[0]),
-          ],
+          !value[0].endsWith('*') && [key, path.resolve(this.paths.project.src, value[0])],
       );
 
       this.config.viteOptions.resolve.alias = merge(
@@ -503,10 +477,7 @@ export class ExecutionContext {
       const tsConfig = json5.parse(fs.readFileSync(tsConfigPath, 'utf-8'));
 
       if (tsConfig.extends) {
-        const extendsPath = path.resolve(
-          path.dirname(tsConfigPath),
-          tsConfig.extends,
-        );
+        const extendsPath = path.resolve(path.dirname(tsConfigPath), tsConfig.extends);
         const extension = await loadWithExtends(extendsPath);
 
         return merge({}, extension, tsConfig);
@@ -674,17 +645,11 @@ export class ExecutionContext {
     for (const item of items) {
       if (item.isDirectory()) {
         const fullPath = path.join(dir, item.name);
-        const relativePath = path.relative(
-          this.paths.project.sketches,
-          fullPath,
-        );
+        const relativePath = path.relative(this.paths.project.sketches, fullPath);
 
         if (recursive) Object.assign(entries, this.scanForSketches(fullPath));
 
-        const entry = findInDir(
-          fullPath,
-          PATTERNS.ENTRY.replace('[name]', item.name),
-        );
+        const entry = findInDir(fullPath, PATTERNS.ENTRY.replace('[name]', item.name));
 
         if (!entry[0]) continue;
 
@@ -716,9 +681,7 @@ export class ExecutionContext {
       return;
 
     logger.info(`${STRINGS.MAIN_SKETCH}: ${this.mainSketch}`);
-    logger.info(
-      `${STRINGS.SKETCHES}: ${Object.keys(this.sketches).join(', ')}`,
-    );
+    logger.info(`${STRINGS.SKETCHES}: ${Object.keys(this.sketches).join(', ')}`);
   }
   //#endregion
 
@@ -755,13 +718,9 @@ export class ExecutionContext {
     const { project } = this.paths;
     // Src
     project.src = ifExists(path.resolve(project.root, 'src'));
-    project.sketches = ifExists(
-      path.join(project.src, this.config.sketchesDir),
-    );
+    project.sketches = ifExists(path.join(project.src, this.config.sketchesDir));
     // Node modules
-    project.modules = this.inline
-      ? null
-      : ifExists(path.resolve(project.root, 'node_modules'));
+    project.modules = this.inline ? null : ifExists(path.resolve(project.root, 'node_modules'));
     project.assets = ifExists(
       path.resolve(project.root, this.config?.assetsDir ?? PATHS.IGRA_ASSETS),
     );
@@ -771,9 +730,7 @@ export class ExecutionContext {
     const { core, project } = this.paths;
 
     const scriptRoot = path.resolve(__dirname.split(/(src|dist)/)[0]);
-    core.root = this.isIgraDev
-      ? scriptRoot
-      : findInDir(project.modules, PACKAGE.name)[0];
+    core.root = this.isIgraDev ? scriptRoot : findInDir(project.modules, PACKAGE.name)[0];
 
     if (core.root) {
       core.cli = this.inline ? null : scriptRoot;
@@ -782,8 +739,7 @@ export class ExecutionContext {
         ifExists(path.resolve(core.root, 'src')) ??
         ifExists(path.resolve(core.root, 'dist/core/src'));
       core.runtime = core.script && `${core.script}/runtime`;
-      core.rcontrol =
-        core.runtime && findInDir(core.runtime, PATTERNS.RCONTROL)[0];
+      core.rcontrol = core.runtime && findInDir(core.runtime, PATTERNS.RCONTROL)[0];
       core.index = ifExists(path.resolve(core.root, 'index.html'));
       core.assets = ifExists(path.resolve(core.root, 'assets'));
     }
@@ -793,20 +749,13 @@ export class ExecutionContext {
     const dev = (this.paths.dev = {} as any);
 
     dev.root = path.dirname(this.paths.core.root);
-    dev.dist = path.join(
-      dev.root,
-      path.basename(this.paths.project.root),
-      'dist',
-    );
+    dev.dist = path.join(dev.root, path.basename(this.paths.project.root), 'dist');
   }
   //#endregion
 }
 
 export async function createExecutionContext();
-export async function createExecutionContext(
-  cliCommand: string,
-  cliInput: CLIInput,
-);
+export async function createExecutionContext(cliCommand: string, cliInput: CLIInput);
 export async function createExecutionContext(config: InlineConfig);
 export async function createExecutionContext(...args: any[]) {
   if (args[0] instanceof ExecutionContext) return args[0];

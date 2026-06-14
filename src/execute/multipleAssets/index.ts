@@ -1,12 +1,7 @@
 import type { PluginOption, ViteDevServer } from 'vite';
 import { ServerMiddleWare } from './server.js';
 import { buildMiddleWare, getFiles } from './build.js';
-import {
-  IAssets,
-  IConfig,
-  IViteResolvedConfig,
-  TReturnGetFile,
-} from './types.js';
+import { IAssets, IConfig, IViteResolvedConfig, TReturnGetFile } from './types.js';
 import type { NormalizedOutputOptions } from 'rollup';
 import { transformCssUrl } from './utils/index.js';
 
@@ -47,10 +42,7 @@ function resolveInternalConfig({
   }
 }
 
-export function multipleAssets(
-  assets: IAssets,
-  opts: IConfig = {},
-): PluginOption {
+export function multipleAssets(assets: IAssets, opts: IConfig = {}): PluginOption {
   let viteConfig: IViteResolvedConfig;
 
   resolveInternalConfig({ opts });

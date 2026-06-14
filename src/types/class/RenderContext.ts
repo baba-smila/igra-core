@@ -1,22 +1,17 @@
 /** @preserve @no-export */
 
-import p5 from 'p5';
+import * as Three from 'three';
+// import * as Pixi from "pixi.js";
+import * as Tone from 'tone';
 import { ImageType } from '@igrajs/core/types/ImageType.js';
 import { RGBA } from '@igrajs/core/art/style/index.js';
-import {
-  Canvas,
-  CanvasContext,
-  GLRenderingContext,
-} from '@igrajs/core/types/Canvas.js';
+import { Canvas, CanvasContext, GLRenderingContext } from '@igrajs/core/types/Canvas.js';
 import { downloadFile } from '@igrajs/core/misc.js';
 import { merge } from '@igrajs/core/merge.js';
-import * as Three from 'three';
-import * as Pixi from 'pixi.js';
-import * as Tone from 'tone';
-import { THREE, PIXI, TONE } from '@igrajs/core/runtime/types/SketchLibs.js';
+import { P5, THREE, TONE } from '@igrajs/core/runtime/types/SketchLibs.js';
 
 export type RenderContextOptions = {
-  p5?: p5;
+  p5?: P5;
 };
 
 export type CreateRenderContextOptions = RenderContextOptions & {
@@ -24,9 +19,7 @@ export type CreateRenderContextOptions = RenderContextOptions & {
   gl?: boolean;
 };
 
-export class RenderContext<TCanvas extends Canvas = Canvas>
-  implements RenderContext<TCanvas>
-{
+export class RenderContext<TCanvas extends Canvas = Canvas> implements RenderContext<TCanvas> {
   constructor(
     public canvas: TCanvas,
     public ctx: CanvasContext,
@@ -45,8 +38,8 @@ export class RenderContext<TCanvas extends Canvas = Canvas>
 
   d2?: CanvasRenderingContext2D;
   gl?: GLRenderingContext;
-  p5?: p5;
-  pixi?: Pixi.Renderer;
+  p5?: P5;
+  // pixi?: Pixi.Renderer;
   three?: Three.WebGLRenderer;
   tone?: Tone.Context;
 
@@ -105,29 +98,29 @@ export class RenderContext<TCanvas extends Canvas = Canvas>
     return renderer;
   }
 
-  async attachPixi?(lib: PIXI, renderContext?: RenderContext) {
-    this.pixi?.destroy({
-      removeView: false,
-    });
-    renderContext ??= this;
-    lib ??= Pixi;
+  // async attachPixi?(lib: PIXI, renderContext?: RenderContext) {
+  //   this.pixi?.destroy({
+  //     removeView: false,
+  //   });
+  //   renderContext ??= this;
+  //   lib ??= Pixi;
 
-    lib.Ticker.system.stop();
-    lib.Ticker.shared.stop();
-    lib.Ticker.system.autoStart = lib.Ticker.shared.autoStart = false;
+  //   lib.Ticker.system.stop();
+  //   lib.Ticker.shared.stop();
+  //   lib.Ticker.system.autoStart = lib.Ticker.shared.autoStart = false;
 
-    if (!this.gl) throw new Error('Render context must be WebGL');
+  //   if (!this.gl) throw new Error("Render context must be WebGL");
 
-    const renderer = await lib.autoDetectRenderer({
-      canvas: this.canvas,
-      width: this.width,
-      height: this.height,
-    });
+  //   const renderer = await lib.autoDetectRenderer({
+  //     canvas: this.canvas,
+  //     width: this.width,
+  //     height: this.height,
+  //   });
 
-    this.pixi = renderer;
+  //   this.pixi = renderer;
 
-    return renderer;
-  }
+  //   return renderer;
+  // }
 
   async attachTone?(lib: TONE, renderContext?: RenderContext) {
     await this.tone?.close();
@@ -153,11 +146,7 @@ export class RenderContext<TCanvas extends Canvas = Canvas>
     return this.canvas.height;
   }
 
-  static createOffscreen?(
-    width: number,
-    height: number,
-    options?: CreateRenderContextOptions,
-  ) {
+  static createOffscreen?(width: number, height: number, options?: CreateRenderContextOptions) {
     options = merge(
       {
         willReadFrequently: true,
@@ -171,11 +160,7 @@ export class RenderContext<TCanvas extends Canvas = Canvas>
       stencil: true,
     });
 
-    let pGraphics = options?.p5?.createGraphics(
-      width,
-      height,
-      context.canvas as any,
-    );
+    const pGraphics = options?.p5?.createGraphics(width, height, context.canvas as any);
 
     return new RenderContext<OffscreenCanvas>(canvas, context as any, {
       p5: pGraphics,

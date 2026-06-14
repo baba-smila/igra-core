@@ -25,11 +25,7 @@ export const Shapes: Shape[] = [
   'decagon',
 ];
 
-export function drawShape(
-  context: RenderContext,
-  shape: Shape,
-  radius: number,
-) {
+export function drawShape(context: RenderContext, shape: Shape, radius: number) {
   switch (shape) {
     case 'circle':
       drawCircle(context, radius);
@@ -67,11 +63,7 @@ function drawCircle({ d2 }: RenderContext, radius: number) {
   d2.fill();
 }
 
-export function drawPolygon(
-  { d2 }: RenderContext,
-  sides: number,
-  radius: number,
-) {
+export function drawPolygon({ d2 }: RenderContext, sides: number, radius: number) {
   if (sides < 3) return; // A polygon must have at least 3 sides
 
   const angle = (2 * Math.PI) / sides; // The angle between each vertex

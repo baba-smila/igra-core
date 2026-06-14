@@ -10,10 +10,7 @@ if (typeof MediaStream !== 'undefined') {
     return this.getTracks().filter((track) => track.kind === type);
   };
 
-  MediaStream.prototype.addStreamTracks = function (
-    stream: MediaStream,
-    type?: 'audio' | 'video',
-  ) {
+  MediaStream.prototype.addStreamTracks = function (stream: MediaStream, type?: 'audio' | 'video') {
     const tracks = type ? stream.filterTracks('audio') : stream.getTracks();
 
     tracks.forEach((track) => this.addTrack(track));

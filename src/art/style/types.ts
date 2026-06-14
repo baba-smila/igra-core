@@ -52,13 +52,7 @@ export type TextStyle<TGroups extends string = any> = StyleBase<TGroups> & {
   size?: number;
   weight?: 'bold' | 'normal' | 'italic' | 'bolditalic';
   halign?: 'left' | 'center' | 'right' | 'start' | 'end';
-  valign?:
-    | 'top'
-    | 'hanging'
-    | 'bottom'
-    | 'middle'
-    | 'alphabetic'
-    | 'ideographic';
+  valign?: 'top' | 'hanging' | 'bottom' | 'middle' | 'alphabetic' | 'ideographic';
   stroke?: StrokeStyle<TGroups>;
 };
 

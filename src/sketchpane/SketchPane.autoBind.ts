@@ -5,10 +5,10 @@ import '@igrajs/core/extensions/index.js';
 import {
   CANVAS_ROOTS,
   RUNTIME_ROOTS,
+  SYSTEM_ROOTS,
   SketchSettings,
   SketchSettingsChange,
   SketchSettingsChangeCallback,
-  SYSTEM_ROOTS,
 } from '@igrajs/core/types/sketch/index.js';
 import jQuery from 'jquery';
 import { PaneBindingMap } from './SketchPane.types.js';
@@ -57,11 +57,7 @@ export function autoBind<TSettings extends SketchSettings>(
   return createObjectBindings(firstObject, filtered, pane, true, parentPath);
 
   function filterPath(path: string) {
-    if (
-      include &&
-      !include.some((p) => p.startsWith(path) || path.startsWith(p))
-    )
-      return false;
+    if (include && !include.some((p) => p.startsWith(path) || path.startsWith(p))) return false;
     if (paths.isPathIgnored(path)) return false;
     if (exclude?.includes(path)) return false;
 
@@ -85,9 +81,7 @@ export function autoBind<TSettings extends SketchSettings>(
   ): PaneBindingMap {
     let bindingMap: { [path: string]: BindingApi } = {};
 
-    const filtered = Object.entries(obj).filter(
-      ([key]) => filter[key] !== undefined,
-    );
+    const filtered = Object.entries(obj).filter(([key]) => filter[key] !== undefined);
 
     // Add primitive bindings
     const primitiveEntries = filtered.filter(([, value]) => isPrimitive(value));
@@ -95,19 +89,11 @@ export function autoBind<TSettings extends SketchSettings>(
     for (const [key, value] of primitiveEntries) {
       const path = `${parentPath}${key}`;
 
-      bindingMap[parentPath + key] = createPrimitiveBinding(
-        obj,
-        key,
-        value,
-        path,
-        parent,
-      );
+      bindingMap[parentPath + key] = createPrimitiveBinding(obj, key, value, path, parent);
     }
 
     // TABS
-    const objectEntries = filtered.filter(
-      ([, value]) => !isPrimitive(value),
-    ) as [string, object][];
+    const objectEntries = filtered.filter(([, value]) => !isPrimitive(value)) as [string, object][];
 
     // If root - use tabs if there are multiple root objects
     if (root && objectEntries.length > 1) {
@@ -124,13 +110,7 @@ export function autoBind<TSettings extends SketchSettings>(
         if (!isNaN(numKey)) title = `[${numKey}]`;
 
         const folder = parent.addFolder({ title, expanded: false });
-        const added = createObjectBindings(
-          obj,
-          filter[key],
-          folder,
-          false,
-          path + '.',
-        );
+        const added = createObjectBindings(obj, filter[key], folder, false, path + '.');
 
         // Remove folder if no bindings were added
         if (!added) parent.remove(folder);
@@ -162,9 +142,7 @@ export function autoBind<TSettings extends SketchSettings>(
       }
 
       // Filter empty objects
-      filteredEntries = filteredEntries.filter(
-        ([_, obj]) => Object.keys(obj).length > 0,
-      );
+      filteredEntries = filteredEntries.filter(([_, obj]) => Object.keys(obj).length > 0);
 
       if (filteredEntries.length == 0) return;
 
@@ -174,13 +152,7 @@ export function autoBind<TSettings extends SketchSettings>(
         const path = `${parentPath}${key}`;
 
         const tab = tabs.pages.find((page) => page.title == key);
-        const added = createObjectBindings(
-          obj,
-          filter[key],
-          tab,
-          false,
-          path + '.',
-        );
+        const added = createObjectBindings(obj, filter[key], tab, false, path + '.');
 
         // Remove tab if no bindings were added
         if (!added) tabs.pages.splice(tabs.pages.indexOf(tab), 1);
@@ -247,15 +219,8 @@ export function autoBind<TSettings extends SketchSettings>(
     return binding;
   }
 
-  function initTextarea(
-    binding: BindingApi,
-    obj: any,
-    key: string,
-    path: string,
-  ) {
-    (
-      binding.controller.valueController.value as MonitorBindingValue<any>
-    ).ticker.disabled = true;
+  function initTextarea(binding: BindingApi, obj: any, key: string, path: string) {
+    (binding.controller.valueController.value as MonitorBindingValue<any>).ticker.disabled = true;
     const textarea = jQuery(binding.element).find('textarea');
 
     textarea.removeAttr('readonly').on('change', (ev) => {
@@ -271,7 +236,6 @@ export function autoBind<TSettings extends SketchSettings>(
 }
 function isPrimitive(value: any): boolean {
   return (
-    typeof value != 'function' &&
-    (typeof value !== 'object' || value == null || value?.__primitive)
+    typeof value != 'function' && (typeof value !== 'object' || value == null || value?.__primitive)
   );
 }

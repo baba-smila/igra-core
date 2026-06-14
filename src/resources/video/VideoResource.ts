@@ -1,18 +1,12 @@
 import { getDevice, getDevices } from '../../device.js';
 import { Resource } from '../types/Resource.js';
-import {
-  VideoResourceOptions,
-  VideoResourceOptionsPaths,
-} from './VideoResource.types.js';
+import { VideoResourceOptions, VideoResourceOptionsPaths } from './VideoResource.types.js';
 import '@igrajs/core/global.js';
 import { filterObjects } from '@igrajs/core/object.js';
 import { VideoResourceInstance } from './VideoResourceInstance.js';
 import { toObject } from '@igrajs/core/array.js';
 
-export class VideoResource extends Resource<
-  VideoResourceInstance,
-  VideoResourceOptions
-> {
+export class VideoResource extends Resource<VideoResourceInstance, VideoResourceOptions> {
   name = 'video';
   type = VideoResource;
 
@@ -25,9 +19,7 @@ export class VideoResource extends Resource<
     const devices = await getDevices('video');
     const dev = await getDevice('video', device);
 
-    this.options.device = devices.findIndex(
-      (device) => device.deviceId === dev.deviceId,
-    );
+    this.options.device = devices.findIndex((device) => device.deviceId === dev.deviceId);
 
     this.paths.bindings.device.options = toObject(
       devices,

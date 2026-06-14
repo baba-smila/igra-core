@@ -96,35 +96,34 @@ export const SketchDimensionsSettings: SketchDimensionsSettings = {
   styleCanvas: true,
 };
 
-export const SketchDimensionsSettingsBindings: SketchPaneBindings<SketchDimensionsSettings> =
-  {
-    width: {
-      step: 1,
-      min: 0,
-      max: 2000,
-    },
-    height: {
-      step: 1,
-      min: 0,
-      max: 2000,
-    },
-    orientation: {
-      options: toObject(['landscape', 'portrait']),
-    },
-    units: {
-      options: toObject(['px', 'in', 'cm', 'mm', 'pt', 'pc']),
-    },
-    pixelsPerInch: {
-      step: 1,
-      min: 0,
-      max: 300,
-    },
-    pixelRatio: {
-      step: 1,
-      min: 0,
-      max: 5,
-    },
-  };
+export const SketchDimensionsSettingsBindings: SketchPaneBindings<SketchDimensionsSettings> = {
+  width: {
+    step: 1,
+    min: 0,
+    max: 2000,
+  },
+  height: {
+    step: 1,
+    min: 0,
+    max: 2000,
+  },
+  orientation: {
+    options: toObject(['landscape', 'portrait']),
+  },
+  units: {
+    options: toObject(['px', 'in', 'cm', 'mm', 'pt', 'pc']),
+  },
+  pixelsPerInch: {
+    step: 1,
+    min: 0,
+    max: 300,
+  },
+  pixelRatio: {
+    step: 1,
+    min: 0,
+    max: 5,
+  },
+};
 
 export type SketchAnimationSettings = {
   /**
@@ -173,24 +172,23 @@ export const SketchAnimationSettings: SketchAnimationSettings = {
   timeScale: 1,
 };
 
-export const SketchAnimationSettingsBindings: SketchPaneBindings<SketchAnimationSettings> =
-  {
-    fps: {
-      step: 1,
-      min: 0,
-      max: 100,
-    },
-    duration: {
-      step: 1,
-      min: 0,
-      max: 10000,
-    },
-    totalFrames: {
-      step: 1,
-      min: 0,
-      max: 100000,
-    },
-  };
+export const SketchAnimationSettingsBindings: SketchPaneBindings<SketchAnimationSettings> = {
+  fps: {
+    step: 1,
+    min: 0,
+    max: 100,
+  },
+  duration: {
+    step: 1,
+    min: 0,
+    max: 10000,
+  },
+  totalFrames: {
+    step: 1,
+    min: 0,
+    max: 100000,
+  },
+};
 
 export type SketchExportSettings = {
   /**
@@ -252,40 +250,39 @@ export const SketchExportSettings: SketchExportSettings = {
   },
 };
 
-export const SketchExportSettingsBindings: SketchPaneBindings<SketchExportSettings> =
-  {
-    image: {
-      quality: {
-        step: 1,
-        min: 0,
-        max: 100,
-      },
-      type: {
-        options: toObject(ImageType),
-      },
+export const SketchExportSettingsBindings: SketchPaneBindings<SketchExportSettings> = {
+  image: {
+    quality: {
+      step: 1,
+      min: 0,
+      max: 100,
     },
-    video: {
-      fps: {
-        step: 1,
-        min: 0,
-        max: 100,
-      },
-      type: {
-        options: toObject(VideoType),
-      },
-      codec: {
-        options: toObject(VideoCodec),
-      },
-      audioKBitsPerSecond: {
-        options: toObject([32, 64, 128, 256, 512, 1024, 2048, 4096, 8192]),
-      },
-      videoMBitsPerSecond: {
-        step: 1,
-        min: 1,
-        max: 20,
-      },
-      sampleRate: {
-        options: toObject([8000, 11025, 22050, 44100, 48000, 96000]),
-      },
+    type: {
+      options: toObject(ImageType),
     },
-  };
+  },
+  video: {
+    fps: {
+      step: 1,
+      min: 0,
+      max: 100,
+    },
+    type: {
+      options: toObject(VideoType),
+    },
+    codec: {
+      options: toObject(VideoCodec),
+    },
+    audioKBitsPerSecond: {
+      options: toObject([32, 64, 128, 256, 512, 1024, 2048, 4096, 8192]),
+    },
+    videoMBitsPerSecond: {
+      step: 1,
+      min: 1,
+      max: 20,
+    },
+    sampleRate: {
+      options: toObject([8000, 11025, 22050, 44100, 48000, 96000]),
+    },
+  },
+};

@@ -29,24 +29,10 @@ export function clearFilter(context: RenderContext) {
   context.d2.globalAlpha = 1;
 }
 
-export function applyFilter(
-  context: RenderContext,
-  options: Filter,
-  render?: () => void,
-) {
+export function applyFilter(context: RenderContext, options: Filter, render?: () => void) {
   if (!options) return;
   let filter = '';
-  const {
-    grayscale,
-    blur,
-    brightness,
-    contrast,
-    invert,
-    opacity,
-    saturate,
-    sepia,
-    hue,
-  } = options;
+  const { grayscale, blur, brightness, contrast, invert, opacity, saturate, sepia, hue } = options;
 
   if (blur) filter += `blur(${blur}px) `;
   if (brightness) filter += `brightness(${brightness}%) `;

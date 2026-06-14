@@ -121,9 +121,5 @@ export function applyTextStyle<TGroups extends string>(
 export function clearStyle(context: RenderContext) {
   // context.p.noFill();
   // context.p.clearStroke();
-  context.d2.fillStyle =
-    context.d2.strokeStyle =
-    context.d2.lineWidth =
-    context.d2.font =
-      null;
+  context.d2.fillStyle = context.d2.strokeStyle = context.d2.lineWidth = context.d2.font = null;
 }

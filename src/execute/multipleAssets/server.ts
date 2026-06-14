@@ -1,20 +1,11 @@
 import fs from 'fs';
-import {
-  ICacheConfig,
-  IParameterViteServe,
-  TReturnGetFile,
-  TValueMapper,
-} from './types.js';
+import { ICacheConfig, IParameterViteServe, TReturnGetFile, TValueMapper } from './types.js';
 import mime from 'mime-types';
 import http from 'node:http';
 import type { IncomingMessage } from 'http';
 import { getFiles } from './build.js';
 import { resolve } from 'path';
-import {
-  readSymlink,
-  removeViteBase,
-  replaceStartCharacter,
-} from './utils/index.js';
+import { readSymlink, removeViteBase, replaceStartCharacter } from './utils/index.js';
 
 const mimeTypes = {
   '.html': 'text/html',
@@ -72,9 +63,7 @@ function handleWriteToServe(
   }
 }
 
-export async function ServerMiddleWare(
-  payload: IParameterViteServe & { data?: TReturnGetFile },
-) {
+export async function ServerMiddleWare(payload: IParameterViteServe & { data?: TReturnGetFile }) {
   const { server, assets, options, data } = payload;
   const { mimeTypes: types = {}, ssr, cacheOptions = {} } = options || {};
   if (!assets || !assets.length) return;
@@ -92,10 +81,9 @@ export async function ServerMiddleWare(
       // NOTE: handle "%2Fetc/wwwroot" for absolute "/etc/wwwroot"
       // NOTE: handle "%2E%2E/%2E%2E/some/file.txt" for relative backward "../../some/file.txt"
 
-      const pathname = new URL(
-        req.originalUrl ?? '',
-        `http://${req.headers.host}`,
-      ).pathname.slice(1);
+      const pathname = new URL(req.originalUrl ?? '', `http://${req.headers.host}`).pathname.slice(
+        1,
+      );
       const file =
         fileObject![removeViteBase(pathname, base)] ??
         fileObject![removeViteBase(decodeURIComponent(pathname), base)];
@@ -147,10 +135,7 @@ interface IPropsBeforeWriteToServe {
   req: IncomingMessage;
 }
 
-function handleBeforeWriteToServe(
-  data: IPropsBeforeWriteToServe,
-  handleNext: () => void,
-) {
+function handleBeforeWriteToServe(data: IPropsBeforeWriteToServe, handleNext: () => void) {
   const { path, file, mergeMimeTypes, cacheOptions, ssr, req, res } = data;
   if (file) {
     const extension = path.substring(path.lastIndexOf('.'));

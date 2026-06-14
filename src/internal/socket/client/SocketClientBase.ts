@@ -3,15 +3,14 @@ import { Socket } from 'socket.io-client';
 import { emit, createSocket } from './client.js';
 import { Disposable } from '@igrajs/core/types/index.js';
 
-export abstract class SocketClientBase<TEvents extends object>
-  implements Disposable
-{
-  constructor(namespace: string) {
-    this.namespace = namespace;
-    this.socket = createSocket(this.namespace);
+export abstract class SocketClientBase<TEvents extends object> implements Disposable {
+  constructor(
+    public server: string,
+    public namespace: string,
+  ) {
+    this.socket = createSocket(server, namespace);
   }
 
-  namespace: string;
   socket: Socket;
 
   async dispose() {

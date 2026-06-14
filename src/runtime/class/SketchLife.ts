@@ -1,7 +1,4 @@
-import {
-  PluginCtors,
-  PluginsFromCtors,
-} from '@igrajs/core/internal/types/plugins/Plugin.js';
+import { PluginCtors, PluginsFromCtors } from '@igrajs/core/internal/types/plugins/Plugin.js';
 import {
   Resource,
   ResourceCtors,
@@ -13,11 +10,7 @@ import {
   SketchLifeFunction,
   SketchLifeCallbacks,
 } from '../types/SketchLifeCallbacks.js';
-import {
-  documentReady,
-  HtmlDocumentEvent,
-  KeyboardKeys,
-} from '@igrajs/core/dom.js';
+import { documentReady, HtmlDocumentEvent, KeyboardKeys } from '@igrajs/core/dom.js';
 import { CanvasSketchProps, SketchInitProps } from '../types/SketchProps.js';
 import { Path, PathType } from '@igrajs/core/types/utils.js';
 import { SketchContext } from './SketchContext.js';
@@ -102,20 +95,17 @@ export class SketchLife<
     // Initialize the life class
     // This is a pseudo run of canvas-sketch
     // In order to get the life object while providing the user with the necessary props
-    const manager = await canvasSketch(
-      async (firstProps: CanvasSketchProps) => {
-        runtime.firstProps(firstProps);
+    const manager = await canvasSketch(async (firstProps: CanvasSketchProps) => {
+      runtime.firstProps(firstProps);
 
-        const rContext = runtime.createOffscreenRenderContext();
-        const props = this.prepareHeadlessProps(runtime, rContext);
-        const result = await this._func(props);
+      const rContext = runtime.createOffscreenRenderContext();
+      const props = this.prepareHeadlessProps(runtime, rContext);
+      const result = await this._func(props);
 
-        this.applyFuncResult(result);
+      this.applyFuncResult(result);
 
-        return () => {};
-      },
-      runtime.prepareCanvasSketchSettings(),
-    );
+      return () => {};
+    }, runtime.prepareCanvasSketchSettings());
 
     this.callbacks.clean?.();
 
@@ -145,14 +135,11 @@ export class SketchLife<
       // Call for an update after a change has been made to the settings object directly
       update: (path?: Path<TSettings>) => runtime.onUpdateTriggered.next(path),
       // Set the value of a path in the settings object - saves you from using two functions if using setting directly
-      set: <TPath extends Path<TSettings>>(
-        path: TPath,
-        value: PathType<TSettings, TPath>,
-      ) => {},
+      set: <TPath extends Path<TSettings>>(_path: TPath, _value: PathType<TSettings, TPath>) => {},
       // Attach 3rd party libraries to the runtime
       attach: {
         three: (library?: any) => runtime.attachThree(library),
-        pixi: (library?: any) => runtime.attachPixi(library),
+        // pixi: (library?: any) => runtime.attachPixi(library),
         tone: (library?: any) => runtime.attachTone(library),
       },
       // Create dynamic resources
@@ -160,17 +147,10 @@ export class SketchLife<
         type: Ctor<TResource>,
         options: InferResourceOptions<TResource>,
       ) => runtime.createDynamicResource(type, options),
-    } as SketchInitProps<
-      TSettings,
-      PluginsFromCtors<TPlugins>,
-      ResourcesFromCtors<TResources>
-    >;
+    } as SketchInitProps<TSettings, PluginsFromCtors<TPlugins>, ResourcesFromCtors<TResources>>;
   }
 
-  private prepareHeadlessProps(
-    runtime: SketchRuntime,
-    rContext: RenderContext,
-  ) {
+  private prepareHeadlessProps(runtime: SketchRuntime, rContext: RenderContext) {
     return {
       ...runtime.props,
       first: true,
@@ -180,18 +160,14 @@ export class SketchLife<
       update: () => {},
       attach: {
         three: (library?: any) => runtime.attachThree(library, rContext),
-        pixi: (library?: any) => runtime.attachPixi(library, rContext),
+        // pixi: (library?: any) => runtime.attachPixi(library, rContext),
         tone: (library?: any) => runtime.attachTone(library, rContext),
       },
       create: async () => {},
       settings: this.settings,
       context: rContext,
       ...rContext,
-    } as SketchInitProps<
-      TSettings,
-      PluginsFromCtors<TPlugins>,
-      ResourcesFromCtors<TResources>
-    >;
+    } as SketchInitProps<TSettings, PluginsFromCtors<TPlugins>, ResourcesFromCtors<TResources>>;
   }
   //#endregion
 }

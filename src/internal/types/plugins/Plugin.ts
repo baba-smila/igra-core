@@ -25,8 +25,9 @@ export type PluginsFromCtors<TPluginCtors extends PluginCtors> = {
   [key in keyof TPluginCtors]: InstanceType<TPluginCtors[key]>;
 };
 
-export interface PluginAPI<TOptions extends PluginOptions = any>
-  extends ExtensionInstance<TOptions> {}
+export interface PluginAPI<
+  TOptions extends PluginOptions = any,
+> extends ExtensionInstance<TOptions> {}
 export type PluginAPIs<TPlugins extends Plugins> = {
   [key in keyof TPlugins]?: InferPluginAPI<TPlugins[key]>;
 };

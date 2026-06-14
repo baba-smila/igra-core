@@ -15,10 +15,7 @@ export function registerPrimitiveType(ctor: PropsCtor<Primitive>) {
   _primitiveTypes[ctor.name] = ctor;
 }
 
-export function constructPrimitiveType<T extends object>(
-  data: Primitive,
-  props: Partial<T>,
-): T {
+export function constructPrimitiveType<T extends object>(data: Primitive, props: Partial<T>): T {
   const ctor = _primitiveTypes[data.__primitive];
 
   if (!ctor) throw new Error(`Primitive type '${data.__primitive}' not found`);

@@ -31,20 +31,11 @@ declare global {
   }
 }
 
-Number.prototype.lerp = function (
-  this: number,
-  to: number,
-  percent: number,
-  easing?: LerpEasing,
-) {
+Number.prototype.lerp = function (this: number, to: number, percent: number, easing?: LerpEasing) {
   return lerp(this, to, percent, easing);
 };
 
-Number.prototype.clamp = function (
-  this: number,
-  min: number,
-  max: number,
-): number {
+Number.prototype.clamp = function (this: number, min: number, max: number): number {
   return clamp(this, min, max);
 };
 
@@ -59,10 +50,7 @@ Number.prototype.map = function map(
   return mapRange(this, fromStart, fromEnd, toStart, toEnd, clamp);
 };
 
-Number.prototype.decimalRound = function (
-  this: number,
-  places: number,
-): number {
+Number.prototype.decimalRound = function (this: number, places: number): number {
   const base = Math.pow(10, places);
   return Math.round(this * base + Number.EPSILON) / base;
 };
@@ -75,10 +63,7 @@ Number.prototype.percentageOf = function (this: number, value: number): number {
   return (this / value) * 100;
 };
 
-Number.prototype.fromPercentage = function (
-  this: number,
-  value: number,
-): number {
+Number.prototype.fromPercentage = function (this: number, value: number): number {
   return (this / 100) * value;
 };
 
@@ -107,10 +92,7 @@ Number.prototype.maxValue = function (this: number): number {
   else return 1000;
 };
 
-Number.prototype.incByStep = function (
-  this: number,
-  jump: boolean = false,
-): number {
+Number.prototype.incByStep = function (this: number, jump: boolean = false): number {
   const abs = Math.abs(this);
   let step = abs.stepValue();
 
@@ -119,10 +101,7 @@ Number.prototype.incByStep = function (
   return this + step;
 };
 
-Number.prototype.decByStep = function (
-  this: number,
-  jump: boolean = false,
-): number {
+Number.prototype.decByStep = function (this: number, jump: boolean = false): number {
   const abs = Math.abs(this);
   let step = abs.stepValue();
 
@@ -161,7 +140,7 @@ Number.prototype.stringify = function (this: number): string {
   return deca[Math.floor(this / 10) - 2] + 'y-' + special[this % 10];
 };
 
-var special: { [key: number]: string } = {
+let special: { [key: number]: string } = {
   0: 'zeroth',
   1: 'first',
   2: 'second',
@@ -184,16 +163,7 @@ var special: { [key: number]: string } = {
   19: 'nineteenth',
   40: 'fortieth',
 };
-var deca = [
-  'twent',
-  'thirt',
-  'fort',
-  'fift',
-  'sixt',
-  'sevent',
-  'eight',
-  'ninet',
-];
+let deca = ['twent', 'thirt', 'fort', 'fift', 'sixt', 'sevent', 'eight', 'ninet'];
 
 function stringifyNumber(n) {}
 

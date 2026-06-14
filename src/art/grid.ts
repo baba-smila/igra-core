@@ -60,16 +60,14 @@ export class Grid {
     props.height = this.options.height || this.d2.canvas.height;
 
     // If cellWidth is defined, calculate cols
-    if (this.options.cellWidth)
-      props.cols = Math.floor(props.width / this.options.cellWidth);
+    if (this.options.cellWidth) props.cols = Math.floor(props.width / this.options.cellWidth);
     // If cols is defined, use it
     else props.cols = this.options.cols || props.width;
     // Finally, calculate cellWidth precisely
     props.cellWidth = props.width / props.cols;
 
     // If cellHeight is defined, calculate rows
-    if (this.options.cellHeight)
-      props.rows = Math.floor(props.height / this.options.cellHeight);
+    if (this.options.cellHeight) props.rows = Math.floor(props.height / this.options.cellHeight);
     // If rows is defined, use it
     else props.rows = this.options.rows || props.height;
     // Finally, calculate cellHeight precisely

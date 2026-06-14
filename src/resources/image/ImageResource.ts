@@ -1,16 +1,10 @@
 import { Resource } from '../types/Resource.js';
-import {
-  ImageResourceOptions,
-  ImageResourceOptionsPaths,
-} from './ImageResource.types.js';
+import { ImageResourceOptions, ImageResourceOptionsPaths } from './ImageResource.types.js';
 import '@igrajs/core/global.js';
 import { filterObjects } from '@igrajs/core/object.js';
 import { ImageResourceInstance } from './ImageResourceInstance.js';
 
-export class ImageResource extends Resource<
-  ImageResourceInstance,
-  ImageResourceOptions
-> {
+export class ImageResource extends Resource<ImageResourceInstance, ImageResourceOptions> {
   name = 'image';
   type = ImageResource;
   defaults = ImageResourceOptions;

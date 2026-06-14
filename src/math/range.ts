@@ -9,8 +9,7 @@ export function mapRange(
   toEnd: number,
   clamp = true,
 ): number {
-  const newValue =
-    ((value - fromStart) / (fromEnd - fromStart)) * (toEnd - toStart) + toStart;
+  const newValue = ((value - fromStart) / (fromEnd - fromStart)) * (toEnd - toStart) + toStart;
 
   return clamp ? _clamp(newValue, toStart, toEnd) : newValue;
 }

@@ -13,10 +13,7 @@ function fillMissing<T extends object>(objects: T[]) {
   return objects.map((obj) => obj || {});
 }
 
-export function mergeToOriginWithArrays<T extends object>(
-  origin: T,
-  ...objects: T[]
-): T {
+export function mergeToOriginWithArrays<T extends object>(origin: T, ...objects: T[]): T {
   return _mergeWithArrays(true, origin, ...objects);
 }
 
@@ -24,10 +21,7 @@ export function mergeWithArrays<T extends object>(...objects: T[]): T {
   return _mergeWithArrays(false, ...objects);
 }
 
-export function _mergeWithArrays<T extends object>(
-  toOrigin: boolean,
-  ...objects: T[]
-): T {
+export function _mergeWithArrays<T extends object>(toOrigin: boolean, ...objects: T[]): T {
   const target = toOrigin ? objects[0] : ({} as T);
   const sources = fillMissing(toOrigin ? objects.slice(1) : objects);
 

@@ -3,8 +3,9 @@ import { Effect, Effects } from './Effect.js';
 import { EffectOptions } from './EffectOptions.js';
 import { RenderContext } from '@igrajs/core/types/class/RenderContext.js';
 
-export interface EffectInstance<TOptions extends EffectOptions = any>
-  extends ExtensionInstance<TOptions> {
+export interface EffectInstance<
+  TOptions extends EffectOptions = any,
+> extends ExtensionInstance<TOptions> {
   apply(source: RenderContext, target: RenderContext): void;
 }
 

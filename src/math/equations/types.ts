@@ -4,10 +4,7 @@ import { Vector } from '@igrajs/core/math/Vector.js';
 export type EquationString = string; // A simple string that represents an equation (eg. 'a + b')
 export type Equation = (params: object, thisArg?: any) => EquationResult;
 export type Equations<T extends object = any> = ReplaceStrings<T, Equation>;
-export type EquationsResults<T extends object = any> = ReplaceStrings<
-  T,
-  EquationResult
->;
+export type EquationsResults<T extends object = any> = ReplaceStrings<T, EquationResult>;
 export const EmptyEquation: Equation = () => null;
 
 // Add transform result

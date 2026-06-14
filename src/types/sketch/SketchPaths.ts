@@ -33,8 +33,7 @@ export class SketchPaths<T extends object = any> {
       }
     }
 
-    if (this.ignore)
-      this.ignore = this.ignore.map<string>((path) => `${root}.${path}`);
+    if (this.ignore) this.ignore = this.ignore.map<string>((path) => `${root}.${path}`);
 
     if (this.breaking) {
       this.breaking = getArray(this.breaking).map<string>((path: string) => {
@@ -53,17 +52,12 @@ export class SketchPaths<T extends object = any> {
 
       source = _.cloneDeep(source);
 
-      if (source.bindings)
-        this.bindings = merge(this.bindings ?? {}, source.bindings);
+      if (source.bindings) this.bindings = merge(this.bindings ?? {}, source.bindings);
 
-      if (source.ignore)
-        this.ignore = [...(this.ignore ?? []), ...source.ignore];
+      if (source.ignore) this.ignore = [...(this.ignore ?? []), ...source.ignore];
 
       if (source.breaking)
-        this.breaking = [
-          ...getArray(this.breaking ?? []),
-          ...getArray(source.breaking),
-        ];
+        this.breaking = [...getArray(this.breaking ?? []), ...getArray(source.breaking)];
     }
 
     this.prepare();

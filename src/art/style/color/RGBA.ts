@@ -3,12 +3,13 @@ import { ColorNames } from './colorNames.js';
 import { ColorParam } from './types.js';
 import { hexToRgba, hslaToRgba, rgbaToHex, rgbaToHsla } from './utils.js';
 import '@igrajs/core/extensions/index.js';
+import { RenderContext } from '@igrajs/core/types/class/RenderContext.js';
 
 export type Color = ColorNames | Lowercase<ColorNames> | `#${string}` | string;
 
 export class RGBA /*extends Primitive*/ {
   // constructor(props: Partial<RGBA>);
-  // constructor(r: number, g: number, b: number, a?: number);
+  // constructor(r: number, g: number, b: number, a?: number);Fּ
   // constructor(...args: any[]) {
   //   super();
 
@@ -41,13 +42,13 @@ export class RGBA /*extends Primitive*/ {
   a: number;
 
   //#region P5 methods
-  fill(p: p5) {
-    p.fill(this.r, this.g, this.b, this.a * 255);
+  fill(context: RenderContext) {
+    context.d2.fillStyle = this.string;
 
     return this;
   }
 
-  amplify(x:number) {
+  amplify(x: number) {
     return new RGBA(
       Math.min(this.r * x, 255),
       Math.min(this.g * x, 255),
@@ -56,8 +57,8 @@ export class RGBA /*extends Primitive*/ {
     );
   }
 
-  stroke(p: p5) {
-    p.stroke(this.r, this.g, this.b, this.a * 255);
+  stroke(context: RenderContext) {
+    context.d2.strokeStyle = this.string;
 
     return this;
   }
@@ -182,12 +183,9 @@ export class RGBA /*extends Primitive*/ {
 
     if (RGBA._cache[color]) return RGBA._cache[color];
 
-    if (color.startsWith('rgba'))
-      return (RGBA._cache[color] = RGBA.fromRGBAString(color));
-    else if (color.startsWith('rgb'))
-      return (RGBA._cache[color] = RGBA.fromRGBString(color));
-    else if (color.startsWith('#'))
-      return (RGBA._cache[color] = RGBA.fromHex(color));
+    if (color.startsWith('rgba')) return (RGBA._cache[color] = RGBA.fromRGBAString(color));
+    else if (color.startsWith('rgb')) return (RGBA._cache[color] = RGBA.fromRGBString(color));
+    else if (color.startsWith('#')) return (RGBA._cache[color] = RGBA.fromHex(color));
     else return (RGBA._cache[color] = ColorRGBAs[color.toLowerCase()]);
   }
 
@@ -212,9 +210,7 @@ export class RGBA /*extends Primitive*/ {
   }
 
   static fromRGBAString(rgba: string): RGBA {
-    const match = rgba.match(
-      /rgba?\((\d+),\s*(\d+),\s*(\d+),\s*(\d+(\.\d+)?)\)/,
-    );
+    const match = rgba.match(/rgba?\((\d+),\s*(\d+),\s*(\d+),\s*(\d+(\.\d+)?)\)/);
     if (!match) throw new Error('Invalid RGBA string');
 
     const [, r, g, b, a] = match.map(Number);

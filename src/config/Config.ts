@@ -1,11 +1,7 @@
 import { d } from '@igrajs/core/defaults.js';
 import { SketchOptions } from '@igrajs/core/runtime/types/SketchOptions.js';
 import { SketchSettings } from '@igrajs/core/types/index.js';
-import type {
-  InlineConfig as ViteInlineConfig,
-  SassPreprocessorOptions,
-  UserConfig,
-} from 'vite';
+import type { InlineConfig as ViteInlineConfig, SassPreprocessorOptions, UserConfig } from 'vite';
 export type { ConfigEnv, UserConfig } from 'vite';
 
 export type Config = {
@@ -63,10 +59,7 @@ export const Config: Config = {
         'Cross-Origin-Embedder-Policy': 'require-corp',
       },
       cors: {
-        exposedHeaders: [
-          'Cross-Origin-Embedder-Policy',
-          'Cross-Origin-Opener-Policy',
-        ],
+        exposedHeaders: ['Cross-Origin-Embedder-Policy', 'Cross-Origin-Opener-Policy'],
       },
     },
     preview: {

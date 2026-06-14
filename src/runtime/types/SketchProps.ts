@@ -3,11 +3,8 @@ import {
   CanvasSketchSettings,
 } from 'canvas-sketch-types/canvas-sketch/lib/core/SketchManager.js';
 
-import { ProjectionMappingDisplay } from '@igrajs/core/projection/types.js';
-import {
-  PluginAPIs,
-  Plugins,
-} from '@igrajs/core/internal/types/plugins/index.js';
+// import { ProjectionMappingDisplay } from "@igrajs/core/projection/types.js";
+import { PluginAPIs, Plugins } from '@igrajs/core/internal/types/plugins/index.js';
 import { SketchSettings } from '@igrajs/core/types/sketch/SketchSettings.js';
 
 import {
@@ -25,10 +22,13 @@ import { Ctor } from '@igrajs/core/types/Ctor.js';
 import { SketchContext } from '../class/SketchContext.js';
 import { RenderContext } from '@igrajs/core/types/class/RenderContext.js';
 import * as Three from 'three';
-import * as Pixi from 'pixi.js';
+// import * as Pixi from "pixi.js";
 import * as Tone from 'tone';
+import { P5 } from './SketchLibs.js';
 
-export type CanvasSketchProps = _CanvasSketchProps<CanvasSketchSettings>;
+export type CanvasSketchProps = Omit<_CanvasSketchProps<CanvasSketchSettings>, 'p5'> & {
+  p5?: P5;
+};
 
 export type SketchProps<
   TSettings extends SketchSettings<TPlugins, TResources> = any,
@@ -48,21 +48,21 @@ export type SketchProps<
     // Resources
     resources: ResourceInstances<TResources>;
     // Projection mapping related
-    multiMapping?: (...displays: ProjectionMappingDisplay[]) => void;
+    // multiMapping?: (...displays: ProjectionMappingDisplay[]) => void;
     // Tone
     tone: Tone.Context;
     // Misc
     center: Vector; // Center of the canvas
     ratio: number; // Ratio of the canvas (width / height)
     area: number; // Size of the canvas (width * height)
-    // Var watch
+    // let watch
     watch: WatchVarDelegate;
   };
 
 type WatchVarDelegate = {
   (name: string, variable: any): void;
   (vars: Record<string, any>): void;
-}
+};
 
 export type SketchInitProps<
   TSettings extends SketchSettings<TPlugins, TResources> = any,
@@ -79,7 +79,7 @@ export type SketchInitProps<
   update: (path?: Path<TSettings>) => void;
   attach: {
     three: (library?: any) => Promise<Three.WebGLRenderer>;
-    pixi: (library?: any) => Promise<Pixi.Renderer>;
+    // pixi: (library?: any) => Promise<Pixi.Renderer>;
     tone: (library?: any) => Promise<Tone.Context>;
   };
   create: <TResource extends Resource>(

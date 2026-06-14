@@ -20,10 +20,7 @@ export function createScriptWorker<TMessage = any>(
 
 export function createRenderWorker(
   canvas: OffscreenCanvas,
-  render: (
-    context: OffscreenCanvasRenderingContext2D,
-    canvas: OffscreenCanvas,
-  ) => void,
+  render: (context: OffscreenCanvasRenderingContext2D, canvas: OffscreenCanvas) => void,
 ) {
   const script = `
   (event) => {

@@ -9,7 +9,6 @@ export class UI {
   //#region Message bars
   update() {
     // const { projection } = this.context.runtime;
-
     // // Projection mapping message bars
     // if (projection.options.enable && !projection.anySurfaces)
     //   this.showMessageBar(
@@ -18,7 +17,6 @@ export class UI {
     //     'warning',
     //   );
     // else this.hideMessageBar('no-surfaces');
-
     // Context menu
     // if (runtime.contextMenu) runtime.contextMenu.off(); // Remove old one
     // if (runtime.projection.options.enable)
@@ -26,20 +24,14 @@ export class UI {
     //#endregion
   }
 
-  showMessageBar(
-    id: string,
-    message: string,
-    type: 'success' | 'info' | 'warning' | 'error',
-  ) {
+  showMessageBar(id: string, message: string, type: 'success' | 'info' | 'warning' | 'error') {
     const exisiting = document.getElementById(id);
     if (exisiting) {
       exisiting.style.display = 'block';
       return;
     }
 
-    const messageBar = document
-      .getElementById('message-bar')
-      .cloneNode(true) as HTMLElement;
+    const messageBar = document.getElementById('message-bar').cloneNode(true) as HTMLElement;
     const container = messageBar.querySelector('.container');
 
     container.innerHTML = message;

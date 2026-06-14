@@ -63,8 +63,7 @@ export function destinationResolver() {
 
       if (
         list[asset].isMatch(dstFile) &&
-        dstFile.slice(0, list[asset].base.length).toUpperCase() ===
-          list[asset].base.toUpperCase()
+        dstFile.slice(0, list[asset].base.length).toUpperCase() === list[asset].base.toUpperCase()
       ) {
         dstFile = dstFile.slice(list[asset].startGlob);
         break;
@@ -120,11 +119,7 @@ export async function getFiles(
   writeBundleOptions?: NormalizedOutputOptions,
 ): Promise<TReturnGetFile> {
   files_ = files_ || [];
-  let {
-    files: __transformFiles,
-    data,
-    watchPaths,
-  } = transformFiles(files_, opts);
+  let { files: __transformFiles, data, watchPaths } = transformFiles(files_, opts);
   const cloneOpts = { ...opts };
   if (opts.followSymbolicLinks) {
     cloneOpts.markDirectories = false;
@@ -139,7 +134,7 @@ export async function getFiles(
     onlyDirectories: false,
     markDirectories: true,
     dot: true,
-  
+
     // onlyDirectories: false,
     // markDirectories: false,
     ...cloneOpts,
@@ -147,7 +142,7 @@ export async function getFiles(
     throwErrorOnBrokenSymbolicLink: opts.followSymbolicLinks,
   });
 
-  // 
+  //
 
   // let symlinks: string[] = ;
   const mapper: IFilesMapper = {};
@@ -188,21 +183,14 @@ export async function getFiles(
     _dstFile = replacePosixSep(_dstFile as string); // STUB: force using posix
 
     // STUB: this intentionally left for future extentional purpose
-    const indexMatch = data.findIndex((item) =>
-      mm.isMatch(filepath, item.input),
-    );
+    const indexMatch = data.findIndex((item) => mm.isMatch(filepath, item.input));
     const dataMatch = data[indexMatch];
     const { output = '', flatten = false } = dataMatch || {};
     // const output = data[indexMatch]?.output
     // const flatten =
     const replaceOutput = output.replace(/^\/+/, '');
     name = output
-      ? replacePosixSep(
-          join(
-            replaceOutput,
-            flatten ? basename(filepath) : (_dstFile as string),
-          ),
-        )
+      ? replacePosixSep(join(replaceOutput, flatten ? basename(filepath) : (_dstFile as string)))
       : (_dstFile as string);
     const { countParent, joinPath } = countParentDirectory(filepath);
     mapper[name] = {
@@ -230,21 +218,14 @@ export async function buildMiddleWare(
   opts: IConfig = {},
   viteConfig: IViteResolvedConfig,
 ) {
-  const { mapper } = await getFiles(
-    assets,
-    opts,
-    viteConfig,
-    writeBundleOptions,
-  );
+  const { mapper } = await getFiles(assets, opts, viteConfig, writeBundleOptions);
   for (const [_dstFile, filepath] of Object.entries(mapper!)) {
     const { output, path, root } = filepath!;
     // STUB: `dstFile` must be absolute.
     const dstFile = isAbsolute(_dstFile)
       ? _dstFile
       : replacePosixSep(join(opts.__dst!, output || _dstFile));
-    const pathDst = output
-      ? replacePosixSep(join(dstFile, basename(path)))
-      : dstFile;
+    const pathDst = output ? replacePosixSep(join(dstFile, basename(path))) : dstFile;
     const dirnamePathDst = dirname(pathDst);
 
     // STUB: using chain promise to handle further condition and more convenience
@@ -255,25 +236,15 @@ export async function buildMiddleWare(
         return !check ? fs.promises.copyFile(path!, pathDst) : null;
       })
       .catch(async (reason) => {
-        if (
-          reason.code === ErrorCode.EISDIR ||
-          reason.code === ErrorCode.ERR_FS_EISDIR
-        )
+        if (reason.code === ErrorCode.EISDIR || reason.code === ErrorCode.ERR_FS_EISDIR)
           return await fs.promises.mkdir(dstFile);
-        else if (
-          reason.code === ErrorCode.ENOENT &&
-          reason.path &&
-          reason.dest
-        ) {
+        else if (reason.code === ErrorCode.ENOENT && reason.path && reason.dest) {
           readSymlink(path, async (err, linkString) => {
             if (err) {
               // console.error('Error reading symlink:', err);
               // todo handle error here
             } else {
-              await copyWithResolvedSymlinks(
-                resolve(root!, linkString),
-                pathDst,
-              );
+              await copyWithResolvedSymlinks(resolve(root!, linkString), pathDst);
             }
           });
         } else throw reason;

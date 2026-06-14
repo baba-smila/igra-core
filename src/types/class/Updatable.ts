@@ -7,7 +7,8 @@ import logger from '@igrajs/core/internal/logger.js';
 
 export type UpdatableOptions = {
   enable?: boolean;
-  useServer?: boolean;
+  server?: string;
+  namespace?: string;
 };
 
 export const UpdatableOptions: UpdatableOptions = {
@@ -16,9 +17,8 @@ export const UpdatableOptions: UpdatableOptions = {
 };
 
 export abstract class Updatable<TData = any> implements Disposable {
-  constructor(options: UpdatableOptions, namespace: string = null) {
+  constructor(options: UpdatableOptions) {
     this.options = options;
-    this.namespace = namespace;
   }
 
   async dispose() {
@@ -29,7 +29,6 @@ export abstract class Updatable<TData = any> implements Disposable {
   readonly onDataUpdated: Subject<TData> = new Subject();
   data: TData;
   options: UpdatableOptions;
-  namespace: string;
   socket: Socket;
 
   protected internalUpdate?(): Promise<void>;
@@ -37,10 +36,9 @@ export abstract class Updatable<TData = any> implements Disposable {
   protected abstract setData(data: TData): Promise<void>;
 
   async init() {
-    if (this.options.useServer && !isServer) {
-      if (!this.namespace)
-        throw new Error('Namespace is required for server-client mode');
-      if (!this.options.useServer) throw new Error('Server is required');
+    if (this.options.server && !isServer) {
+      if (!this.options.namespace) throw new Error('Namespace is required for server-client mode');
+      if (!this.options.server) throw new Error('Server is required');
 
       this.connectSocket();
     }
@@ -50,15 +48,16 @@ export abstract class Updatable<TData = any> implements Disposable {
 
   connectSocket() {
     if (isServer) return;
+    const { namespace, server } = this.options;
 
-    const socket = createSocket(this.namespace);
+    const socket = createSocket(server, namespace);
 
     socket.on('connect', () => {
       socket.emit('init', this.options);
     });
 
     socket.on('update', async (data: TData) => {
-      logger.log(`Socket update: ${this.namespace}`);
+      logger.log(`Socket update: ${namespace}`);
       console.dir(data);
       this.setData(data);
     });

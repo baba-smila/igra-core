@@ -7,11 +7,7 @@ export function defaults<T extends object>(target: T, ...sources: T[]): T {
   return mergeToOriginWithArrays(target, ...sources, _.cloneDeep(target));
 }
 
-export function d<
-  Type extends object,
-  TDefault extends object,
-  TValues extends Type,
->(
+export function d<Type extends object, TDefault extends object, TValues extends Type>(
   typeDefault: TDefault,
   values?: Partial<TValues>,
   exclude?: (keyof TDefault)[],

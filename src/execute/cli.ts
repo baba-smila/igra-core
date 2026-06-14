@@ -32,5 +32,4 @@ const CLICommands = {
   raw: (cliInput?: CLIInput) => runServer('raw', cliInput),
 };
 
-
 export default CLICommands;

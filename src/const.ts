@@ -1,5 +1,5 @@
 //@ts-nocheck
-import packageJson from '../package.json' assert { type: 'json' };
+import packageJson from '../package.json' with { type: 'json' };
 
 export const PACKAGE = packageJson;
 export const IGRA_ASSETS = '_igra';

@@ -16,10 +16,9 @@ export const ImageResourceOptions: ImageResourceOptions = {
   url: '',
 };
 
-export const ImageResourceOptionsPaths: SketchPaths<ImageResourceOptions> =
-  {
-    breaking: '*',
-    bindings: {
-      url: {},
-    },
-  };
+export const ImageResourceOptionsPaths: SketchPaths<ImageResourceOptions> = {
+  breaking: '*',
+  bindings: {
+    url: {},
+  },
+};

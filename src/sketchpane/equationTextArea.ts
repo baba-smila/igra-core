@@ -32,19 +32,14 @@ export function equationTextArea(
       if (beforeMatch || afterMatch) {
         // Combine the numbers before and after the cursor into one number
         const number = parseFloat(
-          (beforeMatch ? beforeMatch[1] : '') +
-            (afterMatch ? afterMatch[1] : ''),
+          (beforeMatch ? beforeMatch[1] : '') + (afterMatch ? afterMatch[1] : ''),
         );
         // Create a new number by increasing or decreasing the old number - the amount depends on the ctrl and shift keys
-        const newNumber =
-          ev.key == 'ArrowUp' ? number.incByStep() : number.decByStep();
+        const newNumber = ev.key == 'ArrowUp' ? number.incByStep() : number.decByStep();
 
         // Combine the strings before and after the cursor with the new number
         const newValue =
-          before.slice(
-            0,
-            before.length - (beforeMatch ? beforeMatch[1].length : 0),
-          ) +
+          before.slice(0, before.length - (beforeMatch ? beforeMatch[1].length : 0)) +
           newNumber +
           after.slice(afterMatch ? afterMatch[1].length : 0);
 

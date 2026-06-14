@@ -71,8 +71,7 @@ export type FDst = (params: {
   // NOTE: user can return false and define its own compilation
 }) => string | false | void;
 
-export interface IConfigExtend
-  extends Partial<Pick<Options, 'ignore' | 'dot'>> {
+export interface IConfigExtend extends Partial<Pick<Options, 'ignore' | 'dot'>> {
   dst?: string | FDst;
 }
 
@@ -81,15 +80,12 @@ export interface ICacheConfig {
 }
 
 export interface IConfig
-  extends IConfigExtend,
+  extends
+    IConfigExtend,
     Partial<
       Pick<
         Options,
-        | 'onlyFiles'
-        | 'onlyDirectories'
-        | 'cwd'
-        | 'markDirectories'
-        | 'followSymbolicLinks'
+        'onlyFiles' | 'onlyDirectories' | 'cwd' | 'markDirectories' | 'followSymbolicLinks'
       >
     > {
   __dst?: string; // NOTE: internal destination from parsing rollup write bundlers nor vite config.

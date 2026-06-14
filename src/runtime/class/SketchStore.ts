@@ -1,6 +1,6 @@
 import { Sketch } from '@igrajs/core/types/sketch/Sketch.js';
 import { SketchSettings } from '@igrajs/core/types/sketch/SketchSettings.js';
-import generateName from 'project-name-generator';
+import { uniqueNamesGenerator, adjectives, colors, animals } from 'unique-names-generator';
 import _, { capitalize } from 'lodash';
 
 const KEYS = {
@@ -13,7 +13,15 @@ const KEYS = {
 export class SketchStore<TSettings extends SketchSettings> {
   constructor(private _settings: TSettings) {
     if (!_settings.name) {
-      _settings.name = this.name ?? capitalize(generateName().spaced);
+      _settings.name =
+        this.name ??
+        capitalize(
+          uniqueNamesGenerator({
+            dictionaries: [['adjective', 'color', 'animal']],
+            separator: ' ',
+            style: 'capital',
+          }),
+        );
       this.name = _settings.name;
     }
   }
@@ -78,10 +86,7 @@ export class SketchStore<TSettings extends SketchSettings> {
   }
 
   private set<T>(key: string, value: T, global = false): void {
-    sessionStorage.setItem(
-      global ? key : this.prepareKey(key),
-      JSON.stringify(value),
-    );
+    sessionStorage.setItem(global ? key : this.prepareKey(key), JSON.stringify(value));
   }
 
   private get<T>(key: string, global = false): T {

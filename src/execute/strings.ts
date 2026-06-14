@@ -7,7 +7,7 @@ export const STRINGS = {
 
   WAITING_FOR_CHANGES: 'Waiting for changes...',
 
-  AN_ERROR_OCCURRED: 'An error occurred during execution:',
+  AN_ERROR_OCCURED: 'An error occured during execution:',
 
   ASSETS_NOT_FOUND: 'Assets dir not found.',
 

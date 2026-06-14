@@ -41,21 +41,13 @@
  * @param easing - An optional easing function name to modify the interpolation curve.
  * @returns The interpolated value between `start` and `end`.
  */
-export function lerp(
-  from: number,
-  to: number,
-  progress: number,
-  easing?: LerpEasing,
-): number {
+export function lerp(from: number, to: number, progress: number, easing?: LerpEasing): number {
   if (easing && lerpEasings[easing]) progress = lerpEasings[easing](progress);
 
   return from + (to - from) * progress;
 }
 
-export function lerpMem(
-  from: number, to: number,
-  easing?: LerpEasing,
-) {
+export function lerpMem(from: number, to: number, easing?: LerpEasing) {
   let current = 0;
   return (progress: number) => {
     current = lerp(from, to, progress, easing);

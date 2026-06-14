@@ -1,9 +1,6 @@
 import logger from './internal/logger.js';
 
-export async function getDevice(
-  type: 'video' | 'audio',
-  idOrNameOrIndex: string | number,
-) {
+export async function getDevice(type: 'video' | 'audio', idOrNameOrIndex: string | number) {
   const devices = await getDevices(type);
   if (!devices.length) throw new Error(`No ${type} devices found.`); // No devices found
 
@@ -13,10 +10,7 @@ export async function getDevice(
   else index = 0;
 
   let device: MediaDeviceInfo;
-  if (idOrName)
-    device = devices.find(
-      (d) => d.deviceId === idOrName || d.label.includes(idOrName),
-    );
+  if (idOrName) device = devices.find((d) => d.deviceId === idOrName || d.label.includes(idOrName));
   else device = devices[index];
 
   if (!device) {

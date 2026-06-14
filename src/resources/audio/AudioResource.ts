@@ -1,19 +1,13 @@
 import { wait } from '@igrajs/core/misc.js';
 import { getDevice, getDevices } from '../../device.js';
-import {
-  AudioResourceOptions,
-  AudioResourceOptionsPaths,
-} from './AudioResource.types.js';
+import { AudioResourceOptions, AudioResourceOptionsPaths } from './AudioResource.types.js';
 import { Resource } from '../types/Resource.js';
 import { AudioResourceInstance } from './AudioResourceInstance.js';
 import { filterObjects } from '@igrajs/core/object.js';
 import { toObject } from '@igrajs/core/array.js';
 import { tryThenOnBodyClick } from '@igrajs/core/dom.js';
 
-export class AudioResource extends Resource<
-  AudioResourceInstance,
-  AudioResourceOptions
-> {
+export class AudioResource extends Resource<AudioResourceInstance, AudioResourceOptions> {
   name = 'audio';
   type = AudioResource;
   defaults = AudioResourceOptions;
@@ -24,9 +18,7 @@ export class AudioResource extends Resource<
     const devices = await getDevices('audio');
     const dev = await getDevice('audio', device);
 
-    this.options.device = devices.findIndex(
-      (device) => device.deviceId === dev.deviceId,
-    );
+    this.options.device = devices.findIndex((device) => device.deviceId === dev.deviceId);
 
     this.paths.bindings.device.options = toObject(
       devices,
@@ -66,8 +58,8 @@ export class AudioResource extends Resource<
       type: AudioResource,
       mediaStream: stream,
       audioContext: await this.createAudioContext(options),
-      start: async () => { },
-      dispose: () => { },
+      start: async () => {},
+      dispose: () => {},
     } as AudioResourceInstance;
   }
 
@@ -117,7 +109,7 @@ export class AudioResource extends Resource<
       type: AudioResource,
       mediaStream,
       audioContext: await this.createAudioContext(options),
-      dispose: () => { },
+      dispose: () => {},
     } satisfies AudioResourceInstance;
   }
 

@@ -1,20 +1,11 @@
 import { SketchSettings } from '@igrajs/core/types/sketch/index.js';
-import {
-  PluginCtors,
-  PluginsFromCtors,
-} from '../internal/types/plugins/index.js';
+import { PluginCtors, PluginsFromCtors } from '../internal/types/plugins/index.js';
 import { defaults } from '@igrajs/core/defaults.js';
-import {
-  ResourceCtors,
-  ResourcesFromCtors,
-} from '@igrajs/core/resources/types/Resource.js';
+import { ResourceCtors, ResourcesFromCtors } from '@igrajs/core/resources/types/Resource.js';
 import { SketchContext } from './class/SketchContext.js';
 import { SketchLifeFunction } from './types/SketchLifeCallbacks.js';
 import { SketchOptions } from './types/SketchOptions.js';
-import {
-  EffectCtors,
-  EffectsFromCtors,
-} from '@igrajs/core/art/effects/types/Effect.js';
+import { EffectCtors, EffectsFromCtors } from '@igrajs/core/art/effects/types/Effect.js';
 import { SketchLife } from './class/SketchLife.js';
 import { RGBA } from '@igrajs/core/art/style/index.js';
 // import { enableWebGLCanvas } from '@igrajs/core/gl2d';
@@ -75,8 +66,7 @@ export async function sketch<
   // Apply defaults
   options = options ?? {};
   defaults(options, SketchOptions);
-  if (typeof DEFAULTS.options != 'undefined')
-    defaults(options, DEFAULTS.options);
+  if (typeof DEFAULTS.options != 'undefined') defaults(options, DEFAULTS.options);
 
   defaults(settings, SketchSettings);
   if (typeof DEFAULTS != 'undefined') defaults(settings, DEFAULTS as any);

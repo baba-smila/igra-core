@@ -62,15 +62,8 @@ export class WaveEffect implements Effect<WaveEffectOptions> {
   async createInstance({ width, height, props }: SketchContext) {
     return {
       apply: (source: RenderContext, target: RenderContext) => {
-        const {
-          amplitude,
-          frequency,
-          direction,
-          animate,
-          ampIncrease,
-          freqIncrease,
-          renderBG,
-        } = this.options;
+        const { amplitude, frequency, direction, animate, ampIncrease, freqIncrease, renderBG } =
+          this.options;
         let offscreen = RenderContext.createOffscreen(width, height, {
           willReadFrequently: true,
         });
@@ -86,17 +79,7 @@ export class WaveEffect implements Effect<WaveEffectOptions> {
             amp += ampIncrease || 0;
             freq += freqIncrease || 0;
             const offset = Math.floor(amp * Math.sin(freq * y * 0.01));
-            offscreen.d2.drawImage(
-              source.canvas,
-              0,
-              y,
-              width,
-              1,
-              offset,
-              y,
-              width,
-              1,
-            );
+            offscreen.d2.drawImage(source.canvas, 0, y, width, 1, offset, y, width, 1);
           }
         }
 
@@ -115,17 +98,7 @@ export class WaveEffect implements Effect<WaveEffectOptions> {
             amp += ampIncrease || 0;
             freq += freqIncrease || 0;
             const offset = Math.floor(amp * Math.sin(freq * x * 0.01));
-            offscreen.d2.drawImage(
-              source.canvas,
-              x,
-              0,
-              1,
-              height,
-              x,
-              offset,
-              1,
-              height,
-            );
+            offscreen.d2.drawImage(source.canvas, x, 0, 1, height, x, offset, 1, height);
           }
         }
 

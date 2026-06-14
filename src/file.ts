@@ -1,6 +1,6 @@
 import fs from 'fs/promises';
 import { existsSync, readdirSync } from 'fs';
-import glob from 'glob';
+import fg from 'fast-glob';
 import path from 'path';
 import { normalize } from 'path';
 import { matchInArray } from '@igrajs/core/regex.js';
@@ -84,15 +84,11 @@ export function searchFilesSync(pattern: string, ...paths: string[]) {
   return files.filter(matchInArray(pattern, 'exact'));
 }
 
-export function findClosest(
-  startPath: string,
-  globPattern: string,
-  maxDepth = 3,
-) {
+export function findClosest(startPath: string, globPattern: string, maxDepth = 3) {
   let currentPath = startPath;
 
   while (currentPath !== path.parse(currentPath).root && maxDepth-- > 0) {
-    const find = glob.sync(globPattern, { cwd: currentPath });
+    const find = fg.sync(globPattern, { cwd: currentPath });
 
     if (find.length) return find.map((file) => path.join(currentPath, file));
 
@@ -103,15 +99,11 @@ export function findClosest(
 }
 
 export function findInDir(dir: string, globPattern: string) {
-  return glob
-    .sync(globPattern, { cwd: dir })
-    .map((file) => path.join(dir, file));
+  return fg.sync(globPattern, { cwd: dir }).map((file) => path.join(dir, file));
 }
 
 export function fileUrlIfWindows(path: string) {
-  return isWindows && !path.startsWith('file:')
-    ? `file://${normalize(path)}`
-    : normalize(path);
+  return isWindows && !path.startsWith('file:') ? `file://${normalize(path)}` : normalize(path);
 }
 
 export function preparePath(path: string) {
@@ -123,9 +115,7 @@ export function ifExists(path: string) {
 }
 
 export function metaDirFile(metaUrl: string) {
-  const __filename = isWindows
-    ? metaUrl.replace('file:///', '')
-    : metaUrl.replace('file://', '');
+  const __filename = isWindows ? metaUrl.replace('file:///', '') : metaUrl.replace('file://', '');
   const __dirname = path.dirname(__filename);
 
   return {

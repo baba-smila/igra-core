@@ -20,10 +20,7 @@ String.prototype.singularize = function (this: string) {
     s: '',
   };
 
-  return this.replace(
-    new RegExp(`(${Object.keys(endings).join('|')})$`),
-    (r) => endings[r],
-  );
+  return this.replace(new RegExp(`(${Object.keys(endings).join('|')})$`), (r) => endings[r]);
 };
 
 export {};

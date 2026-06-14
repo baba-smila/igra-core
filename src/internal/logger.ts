@@ -11,11 +11,7 @@ const style = {
   error: 'color: #d9534f',
 };
 export const logo = `IGRA (v${PACKAGE.version})`;
-const filters = [
-  'gl_context',
-  '[canvas-sketch] Could not recognize the setting',
-  'Tone.js v'
-];
+const filters = ['gl_context', '[canvas-sketch] Could not recognize the setting', 'Tone.js v'];
 
 // Override console functions - filter out messages if not error
 overrideConsole((console, level, msg, ...optionalParams) => {
@@ -38,11 +34,7 @@ function filter(msg: string) {
 
 function log(level: string) {
   return (msg: string) => {
-    console[level](
-      `%c${logo} %c${msg}`,
-      style.logo,
-      style[level],
-    );
+    console[level](`%c${logo} %c${msg}`, style.logo, style[level]);
   };
 }
 

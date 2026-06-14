@@ -65,10 +65,7 @@ export class Angle {
   }
 
   offset2(distance: number) {
-    return new Vector(
-      distance * Math.cos(this._rad),
-      distance * Math.sin(this._rad),
-    );
+    return new Vector(distance * Math.cos(this._rad), distance * Math.sin(this._rad));
   }
 
   static betweenVectors(origin: Vector, point: Vector): Angle {

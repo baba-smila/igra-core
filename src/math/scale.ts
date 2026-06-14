@@ -1,12 +1,6 @@
 import { Dimensions } from '../types/Dimensions.js';
 
-export type Scale =
-  | 'fit'
-  | 'cover'
-  | 'stretch'
-  | 'fit-width'
-  | 'fit-height'
-  | number;
+export type Scale = 'fit' | 'cover' | 'stretch' | 'fit-width' | 'fit-height' | number;
 
 function fit(content: Dimensions, container: Dimensions): Dimensions {
   const contentRatio = content.width / content.height;
@@ -62,11 +56,7 @@ function fitHeight(content: Dimensions, container: Dimensions): Dimensions {
   };
 }
 
-export function scale(
-  content: Dimensions,
-  container: Dimensions,
-  mode: Scale = 'fit',
-): Dimensions {
+export function scale(content: Dimensions, container: Dimensions, mode: Scale = 'fit'): Dimensions {
   if (typeof mode === 'number') {
     const scale = mode;
     return {

@@ -14,10 +14,7 @@ export function transformCssUrl(props: IProps) {
   if (/\.(css|scss|sass|less|styl|stylus)$/.test(id)) {
     return {
       code: code.replace(/url\(["']?([^"')]+)["']?\)/g, (match, url) => {
-        if (
-          !mm.isMatch(url, `${viteBase}**`) &&
-          mapper.mapper![replaceStartCharacter(url, '/')]
-        ) {
+        if (!mm.isMatch(url, `${viteBase}**`) && mapper.mapper![replaceStartCharacter(url, '/')]) {
           return match.replace(url, replacePosixSep(join(viteBase, url)));
         }
         return match;

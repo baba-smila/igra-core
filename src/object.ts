@@ -14,10 +14,7 @@ export function diffObjects(a, b) {
   function changes(a, b) {
     return _.transform(a, function (result, value, key) {
       if (!_.isEqual(value, b[key])) {
-        result[key] =
-          _.isObject(value) && _.isObject(b[key])
-            ? changes(value, b[key])
-            : value;
+        result[key] = _.isObject(value) && _.isObject(b[key]) ? changes(value, b[key]) : value;
       }
     });
   }
@@ -36,11 +33,7 @@ export function sortObjectABC(obj: object) {
       else return +a - +b;
     })
     .forEach((key) => {
-      if (
-        obj[key] &&
-        typeof obj[key] === 'object' &&
-        !Array.isArray(obj[key])
-      ) {
+      if (obj[key] && typeof obj[key] === 'object' && !Array.isArray(obj[key])) {
         sorted[key] = sortObjectABC(obj[key]);
       } else {
         sorted[key] = obj[key];
@@ -50,11 +43,7 @@ export function sortObjectABC(obj: object) {
   return sorted;
 }
 
-export function mapObject<
-  T extends object,
-  TKey extends string | number,
-  TValue extends any,
->(
+export function mapObject<T extends object, TKey extends string | number, TValue extends any>(
   obj: T,
   fn: (key: string | number, value: any) => [TKey, TValue],
 ): Record<TKey, TValue> {

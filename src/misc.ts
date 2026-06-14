@@ -8,10 +8,7 @@ export function isNullOrUndefined(val: any) {
   return val === null || val === undefined;
 }
 
-export async function findValidUrlExtension(
-  basePath: string,
-  ...extensions: string[]
-) {
+export async function findValidUrlExtension(basePath: string, ...extensions: string[]) {
   for (const ext of extensions) {
     const filePath = `${basePath}.${ext}`;
     try {
@@ -74,13 +71,8 @@ export async function promisedTimeout<T>(
 //   link.remove();
 // }
 
-export function downloadFile(
-  filename: string,
-  content: string | Blob,
-  type: string,
-): void {
-  const blob =
-    content instanceof Blob ? content : new Blob([content], { type });
+export function downloadFile(filename: string, content: string | Blob, type: string): void {
+  const blob = content instanceof Blob ? content : new Blob([content], { type });
   const link = document.createElement('a');
 
   link.download = filename;

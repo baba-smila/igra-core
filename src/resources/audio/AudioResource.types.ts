@@ -5,11 +5,7 @@ import '@igrajs/core/extensions/index.js';
 import { toObject } from '@igrajs/core/array.js';
 
 export type AudioResourceSource = 'microphone' | 'system' | 'file';
-export const AudioResourceSource: AudioResourceSource[] = [
-  'microphone',
-  'system',
-  'file',
-];
+export const AudioResourceSource: AudioResourceSource[] = ['microphone', 'system', 'file'];
 
 export type AudioResourceOptions = ResourceOptions & {
   source?: AudioResourceSource;

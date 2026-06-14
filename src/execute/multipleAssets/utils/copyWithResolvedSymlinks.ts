@@ -1,11 +1,8 @@
-import fs from "fs";
-import { dirname, join, resolve, sep } from "path";
-import { sep as posixSep } from "path/posix";
+import fs from 'fs';
+import { dirname, join, resolve, sep } from 'path';
+import { sep as posixSep } from 'path/posix';
 
-export async function copyWithResolvedSymlinks(
-  source: string,
-  destination: string
-) {
+export async function copyWithResolvedSymlinks(source: string, destination: string) {
   try {
     const stat = await fs.promises.lstat(source);
 
@@ -21,7 +18,7 @@ export async function copyWithResolvedSymlinks(
       for (const item of items) {
         await copyWithResolvedSymlinks(
           replacePosixSep(join(source, item)),
-          replacePosixSep(join(destination, item))
+          replacePosixSep(join(destination, item)),
         );
       }
     } else {
@@ -51,7 +48,7 @@ export const findSymlinks = (entries: string[]) => {
 
 export function readSymlink(
   path: string,
-  cb?: (err: NodeJS.ErrnoException | null, linkString: string) => void
+  cb?: (err: NodeJS.ErrnoException | null, linkString: string) => void,
 ) {
   fs.readlink(path, (err, linkString) => cb?.(err, linkString));
 }

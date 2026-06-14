@@ -123,11 +123,7 @@ export class Vector /* extends Primitive*/ {
     return [this.x, this.y];
   }
 
-  static random(
-    width: number,
-    height: number,
-    existingPoint: Vector[] = [],
-  ): Vector {
+  static random(width: number, height: number, existingPoint: Vector[] = []): Vector {
     let x: number, y: number;
     let isUnique: boolean = false;
 

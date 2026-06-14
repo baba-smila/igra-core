@@ -3,12 +3,7 @@ import { Subject } from 'rxjs';
 // Function to override the console methods
 // and return a subject to listen to console messages
 export function overrideConsole(
-  callback: (
-    console: Console,
-    level: string,
-    msg: string,
-    ...optionalParams: any[]
-  ) => void,
+  callback: (console: Console, level: string, msg: string, ...optionalParams: any[]) => void,
 ) {
   // Subscribable subject to listen to console messages
   const subject = new Subject<string>();

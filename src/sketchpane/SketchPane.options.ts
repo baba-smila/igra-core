@@ -12,23 +12,21 @@ export const SketchPaneOptionsBase: SketchPaneOptionsBase = {
   expanded: false,
 };
 
-export type SketchPaneOptions<TSettings extends SketchSettings = any> =
-  SketchPaneOptionsBase &
-    Omit<SketchPaths<TSettings>, 'breaking'> & {
-      hidden?: boolean;
-      subPanes?: { [id: string]: SketchSubPaneOptions<TSettings> };
-      socketTimeout?: number;
-    };
+export type SketchPaneOptions<TSettings extends SketchSettings = any> = SketchPaneOptionsBase &
+  Omit<SketchPaths<TSettings>, 'breaking'> & {
+    hidden?: boolean;
+    subPanes?: { [id: string]: SketchSubPaneOptions<TSettings> };
+    socketTimeout?: number;
+  };
 
 export const SketchPaneOptions: SketchPaneOptions = {
   ...SketchPaneOptionsBase,
   socketTimeout: 3000,
 };
 
-export type SketchSubPaneOptions<TSettings extends SketchSettings = any> =
-  SketchPaneOptionsBase & {
-    include?: AnyPath<TSettings>[]; // Include these paths - means excluding them from main pane
-  };
+export type SketchSubPaneOptions<TSettings extends SketchSettings = any> = SketchPaneOptionsBase & {
+  include?: AnyPath<TSettings>[]; // Include these paths - means excluding them from main pane
+};
 
 export const SketchSubPaneOptions: SketchSubPaneOptions = {
   ...SketchPaneOptionsBase,

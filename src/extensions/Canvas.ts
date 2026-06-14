@@ -35,11 +35,7 @@ if (typeof HTMLCanvasElement !== 'undefined') {
 export function manipulate<T extends { width: number; height: number }>() {
   return function (
     this: T,
-    action: (
-      self: T,
-      d2: CanvasRenderingContext2D,
-      canvas: OffscreenCanvas,
-    ) => void,
+    action: (self: T, d2: CanvasRenderingContext2D, canvas: OffscreenCanvas) => void,
   ) {
     const width = this.width;
     const height = this.height;

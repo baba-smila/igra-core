@@ -58,9 +58,7 @@ export function gradualObj<T extends object>(
   return result;
 }
 
-export function getGradualObjValues<T extends object>(
-  obj: GradualObj<T>,
-): Partial<T> {
+export function getGradualObjValues<T extends object>(obj: GradualObj<T>): Partial<T> {
   let result: Partial<T> = {};
 
   for (let key in obj) {
@@ -117,11 +115,7 @@ export function gradual(firstValue: number, options?: GradualOptions): Gradual {
   return func;
 }
 
-function animateObject(
-  obj: object,
-  change: object,
-  options: GradualOptions,
-): void {
+function animateObject(obj: object, change: object, options: GradualOptions): void {
   const { easing, duration, onStep, onEnd } = options;
 
   $(obj).stop(true, true);

@@ -1,14 +1,8 @@
 import { EffectCtors } from '@igrajs/core/art/effects/types/Effect.js';
 import { SketchInitProps, SketchProps } from './SketchProps.js';
 
-import {
-  PluginCtors,
-  PluginsFromCtors,
-} from '@igrajs/core/internal/types/plugins/Plugin.js';
-import {
-  ResourceCtors,
-  ResourcesFromCtors,
-} from '@igrajs/core/resources/types/Resource.js';
+import { PluginCtors, PluginsFromCtors } from '@igrajs/core/internal/types/plugins/Plugin.js';
+import { ResourceCtors, ResourcesFromCtors } from '@igrajs/core/resources/types/Resource.js';
 import { SketchSettings } from '@igrajs/core/types/sketch/SketchSettings.js';
 
 export type SketchLifeFunction<
@@ -41,11 +35,7 @@ export type SketchInit<
   TResources extends ResourceCtors = any,
   TReturn = any,
 > = (
-  props: SketchInitProps<
-    TSettings,
-    PluginsFromCtors<TPlugins>,
-    ResourcesFromCtors<TResources>
-  >,
+  props: SketchInitProps<TSettings, PluginsFromCtors<TPlugins>, ResourcesFromCtors<TResources>>,
 ) => TReturn | Promise<TReturn>;
 
 export type SketchRender<
@@ -54,11 +44,7 @@ export type SketchRender<
   TResources extends ResourceCtors = any,
   TAsync = false,
 > = (
-  props?: SketchProps<
-    TSettings,
-    PluginsFromCtors<TPlugins>,
-    ResourcesFromCtors<TResources>
-  >,
+  props?: SketchProps<TSettings, PluginsFromCtors<TPlugins>, ResourcesFromCtors<TResources>>,
 ) => TAsync extends true ? Promise<void> : void | Promise<void>;
 
 export type SketchLifeCallback<
@@ -66,9 +52,5 @@ export type SketchLifeCallback<
   TPlugins extends PluginCtors = any,
   TResources extends ResourceCtors = any,
 > = (
-  props?: SketchProps<
-    TSettings,
-    PluginsFromCtors<TPlugins>,
-    ResourcesFromCtors<TResources>
-  >,
+  props?: SketchProps<TSettings, PluginsFromCtors<TPlugins>, ResourcesFromCtors<TResources>>,
 ) => void;

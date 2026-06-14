@@ -6,9 +6,10 @@ import '@igrajs/core/extensions/index.js';
 import { RenderContext } from '@igrajs/core/types/class/RenderContext.js';
 import { EventEmitter } from 'eventemitter3';
 
-export class VideoResourceInstance
-  implements ResourceInstance<VideoResource, VideoResourceOptions>
-{
+export class VideoResourceInstance implements ResourceInstance<
+  VideoResource,
+  VideoResourceOptions
+> {
   constructor(src: string, options: VideoResourceOptions);
   constructor(mediaStream: MediaStream, options: VideoResourceOptions);
   constructor(
@@ -51,10 +52,7 @@ export class VideoResourceInstance
   }
 
   onFrame(
-    callback: (data: {
-      now: DOMHighResTimeStamp;
-      metadata: VideoFrameCallbackMetadata;
-    }) => void,
+    callback: (data: { now: DOMHighResTimeStamp; metadata: VideoFrameCallbackMetadata }) => void,
   ) {
     this._eventEmitter.on('frame', callback);
   }
@@ -91,8 +89,7 @@ export class VideoResourceInstance
       this.height = this.mediaStream.getVideoTracks()[0].getSettings().height;
 
       this.createVideoElement(this.width, this.height);
-      if (this.options.captureFrame)
-        this.createCanvasElement(this.width, this.height);
+      if (this.options.captureFrame) this.createCanvasElement(this.width, this.height);
     } else {
       // If it's a file, we need to create the video element and wait for the metadata to be loaded
       // The fps will be calculated using the requestVideoFrameCallback
@@ -111,8 +108,7 @@ export class VideoResourceInstance
       this.duration = this.element.duration / (this.options.playbackRate ?? 1);
 
       // Now that we have the dimensions, we can create the canvas element
-      if (this.options.captureFrame)
-        this.createCanvasElement(this.width, this.height);
+      if (this.options.captureFrame) this.createCanvasElement(this.width, this.height);
     }
 
     // Start capturing the video frames
@@ -145,10 +141,7 @@ export class VideoResourceInstance
 
   private _fpsStart = performance.now();
   private _fpsCount = 0;
-  private onVideoFrame = async (
-    now: DOMHighResTimeStamp,
-    metadata: VideoFrameCallbackMetadata,
-  ) => {
+  private onVideoFrame = async (now: DOMHighResTimeStamp, metadata: VideoFrameCallbackMetadata) => {
     if (metadata.mediaTime == 0) this._eventEmitter.emit('start');
 
     // FPS Calculation for file videos
@@ -167,8 +160,7 @@ export class VideoResourceInstance
     if (this.options.captureFrame) await this.renderCurrentFrame();
 
     // Trigger the onFrame event
-    if (this.options.triggerOnFrame)
-      this._eventEmitter.emit('frame', { now, metadata });
+    if (this.options.triggerOnFrame) this._eventEmitter.emit('frame', { now, metadata });
 
     // Call the next video frame callback until we have the fps or if we are capturing frames
     if (!this.fps || this.options.captureFrame || this.options.triggerOnFrame)

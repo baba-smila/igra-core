@@ -4,8 +4,7 @@ import { isWindows } from '@igrajs/core/internal/state.js';
 export function addFileNodeModules(scriptPath: string, maxDepth = 5) {
   const node_modules = findClosest(scriptPath, 'node_modules', maxDepth);
 
-  if (!node_modules.length)
-    throw new Error(`node_modules not found for ${scriptPath}`);
+  if (!node_modules.length) throw new Error(`node_modules not found for ${scriptPath}`);
 
   addDirToNodePath(node_modules[0]);
 }
@@ -14,8 +13,7 @@ export async function addDirToNodePath(moduleDir: string) {
   const separator = isWindows ? ';' : ':';
 
   process.env.NODE_PATH =
-    moduleDir +
-    (process.env.NODE_PATH ? separator + process.env.NODE_PATH : '');
+    moduleDir + (process.env.NODE_PATH ? separator + process.env.NODE_PATH : '');
 
   const { Module } = await importDefless('module');
 

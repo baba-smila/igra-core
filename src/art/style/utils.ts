@@ -44,8 +44,7 @@ export function getStyleOpacity<TGroups extends string>(
   if (index && style.indexedOpacity?.enable)
     opacity = opacityByIndex(style, index, style.opacity ?? baseOpacity);
   // Opacity from style opacity property
-  if (typeof opacity != 'number' && typeof style.opacity == 'number')
-    opacity = style.opacity;
+  if (typeof opacity != 'number' && typeof style.opacity == 'number') opacity = style.opacity;
   // Default to base opacity - style color's opacity
   if (typeof opacity != 'number') opacity = baseOpacity;
 
@@ -55,10 +54,7 @@ export function getStyleOpacity<TGroups extends string>(
   return opacity;
 }
 
-export function colorByIndex(
-  index: Index,
-  { colors, indexedColor }: StyleBase,
-): RGBA {
+export function colorByIndex(index: Index, { colors, indexedColor }: StyleBase): RGBA {
   indexedColor = { ...(indexedColor || {}), enable: true };
   let position = getPosition(index, indexedColor);
 
@@ -67,11 +63,7 @@ export function colorByIndex(
     : null;
 }
 
-export function opacityByIndex(
-  { indexedOpacity }: StyleBase,
-  index: Index,
-  max: number,
-): number {
+export function opacityByIndex({ indexedOpacity }: StyleBase, index: Index, max: number): number {
   let position = getPosition(index, indexedOpacity);
   let length = getLength(index, indexedOpacity);
 

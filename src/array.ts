@@ -53,8 +53,7 @@ export function zipArrays<T>(array1: T[], array2: T[], clear = true): T[] {
 }
 
 export function alternateArrays<T>(array1: T[], array2: T[]): T[] {
-  if (array1.length !== array2.length)
-    throw new Error('Arrays must be of equal length');
+  if (array1.length !== array2.length) throw new Error('Arrays must be of equal length');
 
   return array1.map((_, i) => (i % 2 == 0 ? array1 : array2)[i]);
 }

@@ -12,10 +12,7 @@ export class Gradient {
       Object.entries(points)
         .map(
           ([key, value]) =>
-            [parseFloat(key).decimalRound(3), RGBA.resolve(value)] as [
-              number,
-              RGBA,
-            ],
+            [parseFloat(key).decimalRound(3), RGBA.resolve(value)] as [number, RGBA],
         )
         .sort(([a], [b]) => a - b),
     );
@@ -79,12 +76,7 @@ export class Gradient {
     return new Gradient(this.d2, mapped);
   }
 
-  canvasGradient(options: {
-    x?: number;
-    y?: number;
-    width?: number;
-    height?: number;
-  }) {
+  canvasGradient(options: { x?: number; y?: number; width?: number; height?: number }) {
     const { x = 0, y = 0, width = 0, height = 0 } = options;
 
     if (!width && !height) throw new Error('Width or height must be defined');

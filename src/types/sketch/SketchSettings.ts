@@ -141,9 +141,7 @@ export function sketchSettingsToCsSettings(settings: SketchSettings) {
   fps = fps || undefined;
 
   // Either duration or totalFrames should be provided - or neither
-  const totalFrames = !!duration
-    ? undefined
-    : animation.totalFrames || undefined;
+  const totalFrames = !!duration ? undefined : animation.totalFrames || undefined;
 
   // Playback rate is set to throttle if fps is provided
   // Otherwise, it is the maximum possible by providing undefined for both fps and playbackRate
@@ -151,9 +149,7 @@ export function sketchSettingsToCsSettings(settings: SketchSettings) {
   if (fps) playbackRate = 'throttle';
 
   const widthHeight =
-    width || height
-      ? [width || window.innerWidth, height || window.innerHeight]
-      : undefined;
+    width || height ? [width || window.innerWidth, height || window.innerHeight] : undefined;
 
   // First construct the canvas-sketch settings object
   return {

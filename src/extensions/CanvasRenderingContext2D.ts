@@ -8,11 +8,9 @@ export interface CanvasRenderingContext2DExtensions {
 }
 
 declare global {
-  interface CanvasRenderingContext2D
-    extends CanvasRenderingContext2DExtensions {}
+  interface CanvasRenderingContext2D extends CanvasRenderingContext2DExtensions {}
 
-  interface OffscreenCanvasRenderingContext2D
-    extends CanvasRenderingContext2DExtensions {}
+  interface OffscreenCanvasRenderingContext2D extends CanvasRenderingContext2DExtensions {}
 }
 
 if (typeof CanvasRenderingContext2D !== 'undefined') {

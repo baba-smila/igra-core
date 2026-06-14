@@ -11,18 +11,9 @@ export function transparentWhite(opacity = defaultOpacity) {
   return new RGBA(255, 255, 255, opacity);
 }
 
-export type PaletteHarmony =
-  | 'complement'
-  | 'split'
-  | 'triad'
-  | 'tetrad'
-  | 'analogous';
+export type PaletteHarmony = 'complement' | 'split' | 'triad' | 'tetrad' | 'analogous';
 
-export function palette(
-  base: RGBA,
-  size: number = null,
-  harmony: PaletteHarmony = 'tetrad',
-) {
+export function palette(base: RGBA, size: number = null, harmony: PaletteHarmony = 'tetrad') {
   let palette: RGBA[];
 
   switch (harmony) {
@@ -51,22 +42,14 @@ export function palette(
 }
 
 export function beautifulRandomPalette(amount = 5, opacity = defaultOpacity) {
-  return palette(
-    RGBA.resolve(beatifulRandomColor()).setOpacity(opacity),
-    amount,
-  );
+  return palette(RGBA.resolve(beatifulRandomColor()).setOpacity(opacity), amount);
 }
 
 export function randomPalette(amount = 5, opacity = defaultOpacity) {
   return palette(randomColor(opacity), amount);
 }
 
-export function harmonize(
-  color: ColorParam,
-  start: number,
-  end: number,
-  interval: number,
-) {
+export function harmonize(color: ColorParam, start: number, end: number, interval: number) {
   const firstColor = RGBA.resolve(color);
   const colors: RGBA[] = [firstColor];
   const [h, s, l, a] = firstColor.hsla;

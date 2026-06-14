@@ -17,12 +17,7 @@ import * as EssentialsPlugin from '@tweakpane/plugin-essentials';
 import { FpsGraphBladeApi } from '@tweakpane/plugin-essentials';
 import { InputBindingApi, ListInputBindingApi } from '@tweakpane/core';
 import _ from 'lodash';
-import {
-  PaneBindingMap,
-  PaneList,
-  PaneActions,
-  emptyPaneListState,
-} from './SketchPane.types.js';
+import { PaneBindingMap, PaneList, PaneActions, emptyPaneListState } from './SketchPane.types.js';
 import { SketchGatewayEvents } from '@igrajs/core/internal/socket/contracts/Sketch.contract.js';
 import { defaults } from '@igrajs/core/defaults.js';
 import { debounce } from 'ts-debounce';
@@ -31,6 +26,7 @@ import {
   SketchPaneButtons,
   SketchPaneOptionsBase,
 } from './SketchPane.options.js';
+import { Config } from '../config/Config.js';
 
 // LOW: Separate Tweakpane UI logic from SketchPane logic - create abstraction
 // PROJECT: SketchPane and UI with react
@@ -39,16 +35,14 @@ export class SketchPane<TSettings extends SketchSettings = any>
   implements Disposable
 {
   constructor(
+    server: string,
     options?: SketchPaneOptions<TSettings>,
     sketch?: Partial<Sketch<TSettings>>,
     public settings?: TSettings,
   ) {
-    super('sketch');
+    super(server, 'sketch');
 
-    this.options = defaults(
-      options,
-      SketchPaneOptions,
-    ) as SketchPaneOptions<TSettings>;
+    this.options = defaults(options, SketchPaneOptions) as SketchPaneOptions<TSettings>;
 
     this.sketch.current = sketch as any;
 
@@ -83,8 +77,7 @@ export class SketchPane<TSettings extends SketchSettings = any>
     emptyLabel: 'no sketches running',
     selectLabel: 'select a sketch',
     itemLabel: (item) =>
-      `${item.nickname} (${item.settings.name})` ||
-      `${item.settings.name} (${item.id})`,
+      `${item.nickname} (${item.settings.name})` || `${item.settings.name} (${item.id})`,
   };
   preset: PaneList<SketchPreset<TSettings>> = {
     all: {},
@@ -300,13 +293,9 @@ export class SketchPane<TSettings extends SketchSettings = any>
     else this.refresh();
   }
 
-  private sendUpdateDebounced = debounce(
-    (change) => this.sendUpdate(change),
-    50,
-    {
-      maxWait: 150,
-    },
-  );
+  private sendUpdateDebounced = debounce((change) => this.sendUpdate(change), 50, {
+    maxWait: 150,
+  });
 
   async sendUpdate(change?: SketchSettingsChange<TSettings>) {
     const update: SketchSettingsUpdate<TSettings> = {
@@ -334,8 +323,7 @@ export class SketchPane<TSettings extends SketchSettings = any>
   }
 
   async deletePreset() {
-    if (this.preset.current)
-      await this.emit('deletePreset', this.preset.current);
+    if (this.preset.current) await this.emit('deletePreset', this.preset.current);
   }
 
   async savePreset(name: string) {
@@ -347,10 +335,7 @@ export class SketchPane<TSettings extends SketchSettings = any>
   }
 
   private _changesSuspended = false;
-  private _resumeChanges = _.debounce(
-    () => (this._changesSuspended = false),
-    1000,
-  );
+  private _resumeChanges = _.debounce(() => (this._changesSuspended = false), 1000);
   private suspendChanges() {
     this._changesSuspended = true;
     this._resumeChanges();
@@ -382,11 +367,9 @@ export class SketchPane<TSettings extends SketchSettings = any>
     this.createMainPane();
 
     this.options.subPanes &&
-      Object.entries(this.options.subPanes).forEach(
-        ([name, options], index) => {
-          this.panes.push(this.createPane(options, index + 1, name)); // Main is 0
-        },
-      );
+      Object.entries(this.options.subPanes).forEach(([name, options], index) => {
+        this.panes.push(this.createPane(options, index + 1, name)); // Main is 0
+      });
   }
 
   reinit() {
@@ -407,11 +390,7 @@ export class SketchPane<TSettings extends SketchSettings = any>
     this.panes = [this.main];
   }
 
-  private createPane(
-    options?: SketchPaneOptionsBase,
-    index: number = 0,
-    subName?: string,
-  ) {
+  private createPane(options?: SketchPaneOptionsBase, index: number = 0, subName?: string) {
     const isMain = index == 0;
     const pane = isMain ? this.main : new Pane();
     pane.hidden = !this._show;
@@ -489,9 +468,7 @@ export class SketchPane<TSettings extends SketchSettings = any>
       }),
     }) as EssentialsPlugin.ButtonGridApi;
 
-    const flatButtons = Object.fromEntries(
-      buttons.map((row) => Object.entries(row)).flat(),
-    );
+    const flatButtons = Object.fromEntries(buttons.map((row) => Object.entries(row)).flat());
 
     paneButtons.on('click', (ev) => {
       const title = ev.cell.title;
@@ -558,13 +535,9 @@ export class SketchPane<TSettings extends SketchSettings = any>
   }
 
   private createPresetControls() {
-    this.presetBindings.title = this.main.addBinding(
-      this.preset.state,
-      'inputValue',
-      {
-        label: 'preset name',
-      },
-    ) as InputBindingApi;
+    this.presetBindings.title = this.main.addBinding(this.preset.state, 'inputValue', {
+      label: 'preset name',
+    }) as InputBindingApi;
 
     this.presetBindings.list = this.main
       .addBinding(this.preset.state, 'currentValue', {
@@ -603,9 +576,7 @@ export class SketchPane<TSettings extends SketchSettings = any>
       this.setPresets(presets);
     });
 
-    this.setPresets(
-      await this.emit('presets', this.sketch.current.settings.name),
-    );
+    this.setPresets(await this.emit('presets', this.sketch.current.settings.name));
 
     this._presetsInitialized = true;
   }

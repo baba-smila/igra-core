@@ -2,10 +2,7 @@ import { Ctor } from './Ctor.js';
 
 export type NumbersOnly<T extends object> = Only<T, number>;
 
-export type PrimitivesOnly<T extends object> = Only<
-  T,
-  number | string | boolean | bigint
->;
+export type PrimitivesOnly<T extends object> = Only<T, number | string | boolean | bigint>;
 
 export type Only<T extends object, TValue extends any> = Exclude<
   Extract<T, TValue | object>,
@@ -36,9 +33,7 @@ export type ReplaceStrings<T extends object, TWith> = {
 };
 
 export type ReplaceValues<T extends object, TWith> = {
-  [key in keyof T]: T[key] extends object
-    ? ReplaceValues<T[key], TWith>
-    : TWith;
+  [key in keyof T]: T[key] extends object ? ReplaceValues<T[key], TWith> : TWith;
 };
 
 export type ReplaceValuesWithArrays<T extends object = any, TValue = any> = {
@@ -99,19 +94,14 @@ export type Path<T, D extends number = 2> = [D] extends [never]
   ? never
   : T extends object
     ? {
-        [K in keyof T]-?: K extends string | number
-          ? `${K}` | Join<K, Path<T[K], Prev[D]>>
-          : never;
+        [K in keyof T]-?: K extends string | number ? `${K}` | Join<K, Path<T[K], Prev[D]>> : never;
       }[keyof T]
     : '';
 
 // LOW: Create a path type that allows for patterns
 export type AnyPath<T, D extends number = 2> = Path<T, D> | string;
 
-export type PathType<
-  T,
-  P extends Path<T>,
-> = P extends `${infer K}.${infer Rest}`
+export type PathType<T, P extends Path<T>> = P extends `${infer K}.${infer Rest}`
   ? T[(K extends `${infer R extends number}` ? R : K) & keyof T] extends infer S
     ? S extends never // make S distributive to work with union object
       ? never
