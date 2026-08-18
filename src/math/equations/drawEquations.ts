@@ -1,7 +1,7 @@
 import { RenderContext } from '@igrajs/core/types/class/RenderContext.js';
 import { EquationsResults, EquationString } from './types.js';
 import { RGBA } from '@igrajs/core/art/style/color/index.js';
-import { Angle } from '../Angle.js';
+import { Angle } from '../class/Angle.js';
 
 export type DrawEquations = {
   translate?: EquationString;
@@ -56,7 +56,7 @@ export function drawByEquations(
   }
 
   if (eq.opacity && options.color)
-    d2.fillStyle = options.color.setOpacity(eq.opacity.single).string;
+    d2.fillStyle = options.color.withOpacity(eq.opacity.single).string;
 
   // Rotation
   if (eq.rotate) d2.rotate(eq.rotate?.single * (Math.PI / 180));

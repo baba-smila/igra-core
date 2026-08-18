@@ -1,6 +1,5 @@
 import $ from 'jquery';
-import { SketchPane } from '@igrajs/core/sketchpane/index.js';
-import '../../assets/scss/rcontrol.scss';
+import { SketchPane } from '@igrajs/core/runtime/sketchpane/index.js';
 import { documentReady } from '@igrajs/core/dom.js';
 
 await documentReady();

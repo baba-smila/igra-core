@@ -58,6 +58,8 @@ function handleWriteToServe(
     res.write(fs.readFileSync(path));
     res.end();
   } catch (e) {
+    console.error('[multipleAssets] Failed to serve:', path, e);
+    res.statusCode = 404;
     res.write('');
     res.end();
   }

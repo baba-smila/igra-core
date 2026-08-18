@@ -1,5 +1,5 @@
 import { ImageType } from '../ImageType.js';
-import { SketchPaneBindings } from '@igrajs/core/sketchpane/SketchPane.options.js';
+import { SketchPaneBindings } from '@igrajs/core/runtime/sketchpane/SketchPane.options.js';
 import { VideoCodec, VideoType } from '../VideoType.js';
 import { Effects, InferEffectOptions } from '@igrajs/core/art/effects/index.js';
 import { Plugins } from '@igrajs/core/internal/types/plugins/Plugin.js';
@@ -91,7 +91,7 @@ export const SketchDimensionsSettings: SketchDimensionsSettings = {
   bleed: 0,
   pixelRatio: window.devicePixelRatio,
   scaleContext: true,
-  scaleToView: false,
+  scaleToView: true,
   scaleToFit: true,
   styleCanvas: true,
 };
@@ -127,10 +127,6 @@ export const SketchDimensionsSettingsBindings: SketchPaneBindings<SketchDimensio
 
 export type SketchAnimationSettings = {
   /**
-   * Whether the sketch should animate.
-   */
-  animate?: boolean;
-  /**
    * The frames per second for the animation.
    */
   fps?: number;
@@ -164,7 +160,6 @@ export type SketchAnimationSettings = {
 };
 
 export const SketchAnimationSettings: SketchAnimationSettings = {
-  animate: true,
   fps: 0,
   loop: true,
   duration: 0,

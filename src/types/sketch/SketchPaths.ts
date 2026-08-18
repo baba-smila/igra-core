@@ -1,7 +1,7 @@
 import {
   SketchPaneBindings,
   SketchPaneObjectBindings,
-} from '@igrajs/core/sketchpane/SketchPane.options.js';
+} from '@igrajs/core/runtime/sketchpane/SketchPane.options.js';
 import { AnyPath } from '../utils.js';
 import { merge } from '@igrajs/core/merge.js';
 import { getArray, isNullOrUndefined } from '@igrajs/core/misc.js';

@@ -40,6 +40,7 @@ export interface SketchSettings<
   TEffects extends Effects = any,
 > {
   [key: string]: any;
+
   /**
    * The name of the sketch - used as a unique identifier for the sketch in a project.
    * Must be unique within the project.
@@ -53,6 +54,11 @@ export interface SketchSettings<
    * If false, the sketch will be rendered using a 2D canvas.
    */
   gl?: boolean;
+
+  /**
+   * Whether the sketch should animate.
+   */
+  animate?: boolean;
 
   /**
    * The background color or style of the sketch.
@@ -96,6 +102,7 @@ export interface SketchSettings<
 export const SketchSettings: SketchSettings = {
   name: null,
   gl: false,
+  animate: false,
   // projection: d(ProjectionOptions),
   animation: d(SketchAnimationSettings),
   dimensions: d(SketchDimensionsSettings),
@@ -103,7 +110,7 @@ export const SketchSettings: SketchSettings = {
 };
 
 export const SketchSettingsPaths: SketchPaths = {
-  breaking: ['animation', 'dimensions', 'render'],
+  breaking: ['animation.*', 'dimensions.*', 'render.*'],
   bindings: {
     name: {
       disabled: true,
@@ -123,7 +130,7 @@ export function sketchSettingsToCsSettings(settings: SketchSettings) {
   settings = _.cloneDeep(settings);
 
   // Deconstruct
-  const { dimensions, animation, gl } = settings;
+  const { gl, animate, dimensions, animation } = settings;
   let { fps, duration } = animation;
   let { width, height } = dimensions;
 
@@ -155,6 +162,7 @@ export function sketchSettingsToCsSettings(settings: SketchSettings) {
   return {
     ...dimensions,
     ...animation,
+    animate,
     dimensions: widthHeight,
     units: widthHeight && dimensions.units,
     fps,

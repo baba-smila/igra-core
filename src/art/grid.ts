@@ -1,6 +1,5 @@
-import { d, defaults } from '@igrajs/core/defaults.js';
+import { d } from '@igrajs/core/defaults.js';
 import { defaultTrue } from '@igrajs/core/misc.js';
-import { RenderContext } from '@igrajs/core/types/class/RenderContext.js';
 
 export type GridProps = {
   width: number;

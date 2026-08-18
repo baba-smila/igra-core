@@ -42,7 +42,7 @@ export function palette(base: RGBA, size: number = null, harmony: PaletteHarmony
 }
 
 export function beautifulRandomPalette(amount = 5, opacity = defaultOpacity) {
-  return palette(RGBA.resolve(beatifulRandomColor()).setOpacity(opacity), amount);
+  return palette(RGBA.resolve(beatifulRandomColor()).withOpacity(opacity), amount);
 }
 
 export function randomPalette(amount = 5, opacity = defaultOpacity) {
@@ -84,7 +84,7 @@ export function colorMapRange(
 export function randomColor(opacity = defaultOpacity) {
   const random = uniqolor.random();
 
-  return RGBA.resolve(random.color as any).setOpacity(opacity);
+  return RGBA.resolve(random.color as any).withOpacity(opacity);
 }
 
 export function randomColors(amount: number, opacity = defaultOpacity) {

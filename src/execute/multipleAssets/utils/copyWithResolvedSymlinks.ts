@@ -50,5 +50,11 @@ export function readSymlink(
   path: string,
   cb?: (err: NodeJS.ErrnoException | null, linkString: string) => void,
 ) {
-  fs.readlink(path, (err, linkString) => cb?.(err, linkString));
+  fs.readlink(path, (err, linkString) => {
+    if (!err && linkString) {
+      // Strip Windows NT namespace prefixes (\??\ and \\?\) returned for junctions
+      linkString = linkString.replace(/^\\\?\?\\/, '').replace(/^\\\\\?\\/, '');
+    }
+    cb?.(err, linkString);
+  });
 }

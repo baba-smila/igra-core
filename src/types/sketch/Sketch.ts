@@ -1,5 +1,5 @@
 import { SketchSettings } from './SketchSettings.js';
-import { SketchPaneOptions } from '@igrajs/core/sketchpane/SketchPane.options.js';
+import { SketchPaneOptions } from '@igrajs/core/runtime/sketchpane/SketchPane.options.js';
 
 export type Sketches<TSettings extends SketchSettings = SketchSettings> = {
   [key: string]: Sketch<TSettings>;

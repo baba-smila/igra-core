@@ -1,4 +1,4 @@
-import { SketchPane } from '@igrajs/core/sketchpane/SketchPane.js';
+import { SketchPane } from '@igrajs/core/runtime/sketchpane/SketchPane.js';
 import { SketchOptions } from '../types/SketchOptions.js';
 import { SketchContext } from './SketchContext.js';
 import {
@@ -42,6 +42,7 @@ import {
 import {
   SketchSettings,
   SketchSettingsChange,
+  SketchSettingsPaths,
   sketchSettingsToCsSettings,
   SYSTEM_ROOTS,
 } from '@igrajs/core/types/index.js';
@@ -54,9 +55,9 @@ import { Effect, EffectInstance, EffectOptions } from '@igrajs/core/art/effects/
 import hotkeys from 'hotkeys-js';
 import RecordRTC from 'recordrtc';
 import { AudioResource, AudioResourceInstance } from '@igrajs/core/resources/index.js';
-import { Vector } from '@igrajs/core/math/Vector.js';
+import { Vector } from '@igrajs/core/math/index.js';
 import { RGBA } from '@igrajs/core/art/style/index.js';
-import { SketchPaneOptions } from '@igrajs/core/sketchpane/index.js';
+import { SketchPaneOptions } from '@igrajs/core/runtime/sketchpane/index.js';
 import { debounce } from 'ts-debounce';
 import { SketchPaths } from '@igrajs/core/types/sketch/SketchPaths.js';
 import * as Three from 'three';
@@ -132,6 +133,9 @@ export class SketchRuntime<
     // CONSIDER: Keeping the stored settings in the localStorage instead of sessionStorage
     this.loadStoredSettings();
 
+    // Mount UI
+    this.context.ui.mount();
+
     // Initialize the sketch pane
     await this.createPane();
 
@@ -152,6 +156,7 @@ export class SketchRuntime<
   private initPaths() {
     this.paths = new SketchPaths<TSettings>();
 
+    this.paths.merge(SketchSettingsPaths);
     this.paths.merge(...this.prepareAllExtensionsPaths());
     if (DEFAULTS?.options) this.paths.merge(DEFAULTS?.options);
     if (this.options) this.paths.merge(this.options);
@@ -190,7 +195,7 @@ export class SketchRuntime<
     // Meaning, he has changed the settings object in code and wants a reinitialization
     this.onUpdateTriggered.subscribe((path) => {
       this.store.settings = this.settings;
-      this.restart(new SketchSettingsChange(path));
+      this._start(new SketchSettingsChange(path));
     });
 
     // Subscribe to the pane's sketch change
@@ -208,7 +213,7 @@ export class SketchRuntime<
       // If animation is disabled, we should rerender the sketch
       // Reinitialize the system if the state broke
       if (this.didChangeBreakState(change)) this._debouncedRestart(change);
-      else if (!this.settings.animation.animate) this.csProps.render();
+      else if (!this.settings.animate) this.csProps.render();
     });
 
     // Subscribe to the pane's settings reset callback
@@ -222,7 +227,7 @@ export class SketchRuntime<
     // Meaning the user has clicked the restart button in the pane
     this.pane.onRestartTriggered.subscribe(() => {
       // A change that affects everything will necessarily force a restart
-      this.restart(new SketchSettingsChange());
+      this._start(new SketchSettingsChange());
     });
 
     // Subscribe to the projection system changes
@@ -336,15 +341,18 @@ export class SketchRuntime<
   }
   //#endregion
 
-  //#region Run the system
+  //#region Start and restart the runtime
   private _debouncedRestart = debounce(
     (change?: SketchSettingsChange<TSettings>) => this.restart(change),
-    500,
+    100,
   );
   start() {
-    return this.restart();
+    return this._start();
   }
-  async restart(change?: SketchSettingsChange<TSettings>) {
+  restart(change?: SketchSettingsChange<TSettings>) {
+    this._start(change);
+  }
+  private async _start(change?: SketchSettingsChange<TSettings>) {
     // If the mapping settings have changed, refresh the mapping
     // if (change.affected('mapping')) this.projection?.refresh();
 
@@ -443,37 +451,12 @@ export class SketchRuntime<
     }, this.prepareCanvasSketchSettings());
 
     // Initialize or reinitialize the runtime
-    this.context.ui.update();
+    // this.context.ui.update();
 
     // Connect the pane to the backend
     // Done at the end - no need to wait for the connection in order to run the sketch
     this.pane.connect();
   }
-
-  private renderVarWatch() {
-    const element = $('#var-watch');
-
-    if (Object.entries(this._varWatch).length === 0) element.hide();
-    else element.show();
-
-    element.empty();
-    for (const [name, variable] of Object.entries(this._varWatch)) {
-      let value = variable;
-      // if value is number, show only 4 decimals
-      if (typeof value === 'number') {
-        value = value.toFixed(4);
-      } else if (value instanceof Vector) {
-        value = `${value.x.toFixed(4)}, ${value.y.toFixed(4)}`;
-      } else if (Array.isArray(value)) {
-        value = getArray(value)
-          .map((v) => v.toFixed(4))
-          .join(', ');
-      }
-      const div = $(`<div><div>${name}</div><div>${value}</div></div>`);
-      element.append(div);
-    }
-  }
-
   //#endregion
 
   //#region Validate store
@@ -544,6 +527,31 @@ export class SketchRuntime<
       }
     }
   }
+
+  private renderVarWatch() {
+    const element = $('#var-watch');
+
+    if (Object.entries(this._varWatch).length === 0) element.hide();
+    else element.show();
+
+    element.empty();
+    for (const [name, variable] of Object.entries(this._varWatch)) {
+      let value = variable;
+      // if value is number, show only 4 decimals
+      if (typeof value === 'number') {
+        value = value.toFixed(4);
+      } else if (value instanceof Vector) {
+        value = `${value.x.toFixed(4)}, ${value.y.toFixed(4)}`;
+      } else if (Array.isArray(value)) {
+        value = getArray(value)
+          .map((v) => v.toFixed(4))
+          .join(', ');
+      }
+      const div = $(`<div><div>${name}</div><div>${value}</div></div>`);
+      element.append(div);
+    }
+  }
+  //#endregion
 
   //#region Attaching 3rd party libraries
   // CONSIDER: Unifying attach function

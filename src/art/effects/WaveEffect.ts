@@ -1,4 +1,4 @@
-import { SketchPaneBindings } from '@igrajs/core/sketchpane/SketchPane.options.js';
+import { SketchPaneBindings } from '@igrajs/core/runtime/sketchpane/SketchPane.options.js';
 import { Effect } from './types/Effect.js';
 import { EffectInstance } from './types/EffectInstance.js';
 import { EffectOptions } from './types/EffectOptions.js';

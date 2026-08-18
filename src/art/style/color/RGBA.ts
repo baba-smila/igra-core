@@ -70,11 +70,11 @@ export class RGBA /*extends Primitive*/ {
 
   //#region Setter methods, for chaining
   // Same as `setAlpha`, for readability
-  setOpacity(opacity: number) {
-    return this.setAlpha(opacity);
+  withOpacity(opacity: number) {
+    return this.withAlpha(opacity);
   }
 
-  setAlpha(alpha: number) {
+  withAlpha(alpha: number) {
     if (!alpha) return this;
 
     return new RGBA(this.r, this.g, this.b, alpha);
@@ -149,7 +149,7 @@ export class RGBA /*extends Primitive*/ {
   //#endregion
 
   //#region Color operations
-  lighten(amount: number): RGBA {
+  lighter(amount: number): RGBA {
     return new RGBA(
       Math.min(this.r + amount),
       Math.min(this.g + amount),
@@ -158,17 +158,13 @@ export class RGBA /*extends Primitive*/ {
     );
   }
 
-  darken(amount: number): RGBA {
+  darker(amount: number): RGBA {
     return new RGBA(
       Math.max(this.r - amount, 0),
       Math.max(this.g - amount, 0),
       Math.max(this.b - amount, 0),
       this.a,
     );
-  }
-
-  complement(): RGBA {
-    return new RGBA(255 - this.r, 255 - this.g, 255 - this.b, this.a);
   }
   //#endregion
 

@@ -47,7 +47,8 @@ export function destinationResolver() {
 
   const resolve: FDst = ({ assets, dstFile, opts: { ignore, ...opts } }) => {
     const { files } = transformFiles(assets, opts);
-    for (const asset of files) {
+    for (const rawAsset of files) {
+      const asset = replacePosixSep(rawAsset);
       if (!(asset in list)) {
         const scan = mm.scan(asset);
         list[asset] = {
@@ -107,7 +108,7 @@ function transformFiles(data: IAssets, opts?: IConfig) {
 }
 
 function handleWatchPath(path: string) {
-  return fg.sync(path.replace('**', ''), {
+  return fg.sync(replacePosixSep(path).replace('**', ''), {
     onlyFiles: false,
     followSymbolicLinks: true,
   })[0];
@@ -127,6 +128,7 @@ export async function getFiles(
     cloneOpts.onlyDirectories = false;
   }
   __transformFiles = __transformFiles.map((file) => replacePosixSep(file));
+  if (cloneOpts.cwd) cloneOpts.cwd = replacePosixSep(cloneOpts.cwd);
   let files = await fg.glob(__transformFiles, {
     // onlyFiles: false,
     ignore: [],
@@ -193,11 +195,12 @@ export async function getFiles(
       ? replacePosixSep(join(replaceOutput, flatten ? basename(filepath) : (_dstFile as string)))
       : (_dstFile as string);
     const { countParent, joinPath } = countParentDirectory(filepath);
+    const resolvedPath = replacePosixSep(resolve(opts.cwd!, filepath));
     mapper[name] = {
-      path: resolve(opts.cwd!, filepath),
+      path: resolvedPath,
       output: dirname(name),
-      isSymLink: opts.followSymbolicLinks ? checkSymLink(filepath) : false,
-      root: countParent ? resolve(opts.cwd!, joinPath) : '',
+      isSymLink: opts.followSymbolicLinks ? checkSymLink(resolvedPath) : false,
+      root: countParent ? replacePosixSep(resolve(opts.cwd!, joinPath)) : '',
     }; // STUB: filepath MUST Absolute
   }
   return { mapper, watchPaths };

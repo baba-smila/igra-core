@@ -8,4 +8,4 @@ type HSLAStr = `hsla(${number}, ${number}, ${number}, ${number})`;
 type HEXStr = `#${string}`;
 
 export type ColorString = ColorNames | RGBStr | RGBAStr | HSLStr | HSLAStr | HEXStr;
-export type ColorParam = ColorString | RGBA;
+export type ColorParam = string | ColorString | RGBA;

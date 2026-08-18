@@ -30,7 +30,7 @@ export async function dirIndexObject(
     });
     const index: any = {};
 
-    for (const name of entries) {
+    for (let name of entries) {
       const entryPath = path.join(dir, name);
 
       if ((await fs.stat(entryPath)).isDirectory())
@@ -39,6 +39,15 @@ export async function dirIndexObject(
         index[name] = relativeTo
           ? (rootSlash ? '/' : '') + path.relative(relativeTo, entryPath)
           : entryPath;
+    }
+
+    // Replace all backslashes with forward slashes for cross-platform compatibility
+    if (isWindows) {
+      for (const key in index) {
+        if (typeof index[key] === 'string') {
+          index[key] = index[key].replace(/\\/g, '/');
+        }
+      }
     }
 
     return index;

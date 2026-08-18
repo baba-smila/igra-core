@@ -1,8 +1,6 @@
 import { merge } from '@igrajs/core/merge.js';
-import { isServer } from '@igrajs/core/internal/state.js';
 import { Manager, ManagerOptions, Socket } from 'socket.io-client';
 import logger from '@igrajs/core/internal/logger.js';
-import { Config } from '@igrajs/core/config/Config.js';
 
 export type OpenSocketOptions = Partial<ManagerOptions> & {
   events?: {

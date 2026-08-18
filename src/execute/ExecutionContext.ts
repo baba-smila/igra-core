@@ -1,4 +1,4 @@
-import path, { normalize } from 'path';
+import path from 'path';
 import * as fs from 'fs';
 import {
   dirIndexObject,
@@ -14,19 +14,21 @@ import { logger, onConsoleMessage } from './logger.js';
 import { IGRA_ASSETS, PACKAGE } from '@igrajs/core/const.js';
 import { createMpaPlugin, Page, RewriteRule } from 'vite-plugin-virtual-mpa';
 import { defaults } from '@igrajs/core/defaults.js';
-import { CLICommand, CLIInput } from './cli.js';
+import { CLICommand, CLIInput } from './cli/types.js';
 import { merge } from '@igrajs/core/merge.js';
 import json5 from 'json5';
 import { mapObject } from '@igrajs/core/object.js';
 import { isIgraDev } from '@igrajs/core/execute/dev.js';
 import { LogLevel, PluginOption, ViteDevServer } from 'vite';
 import * as vite from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 import fsWatch, { FSWatcher } from 'chokidar';
 import { multipleAssets } from './multipleAssets/index.js';
 import events from 'events';
 import { forever } from '../misc.js';
 import { STRINGS } from './strings.js';
-import { dirname, join, resolve, sep } from 'path';
+import { sep } from 'path';
 import { sep as posixSep } from 'path/posix';
 import _ from 'lodash';
 
@@ -173,6 +175,9 @@ export class ExecutionContext {
     // Initialize multiple asset dirs - igra's and project's
     await this.initAssetDirs();
 
+    // Init react
+    this.initReact();
+
     // Define sketch pages and routes
     this.initSketches();
 
@@ -184,6 +189,9 @@ export class ExecutionContext {
 
     // Resolve TS paths
     await this.resolveTSPaths();
+
+    // Alias react packages to core's node_modules (must run after resolveTSPaths)
+    this.initReactPaths();
 
     // Echo debug information if debug flag is set
     if (this.debug) {
@@ -201,6 +209,42 @@ export class ExecutionContext {
     await this.setEnvVars();
 
     return this;
+  }
+  initReact() {
+    this.config.viteOptions.plugins.push(tailwindcss(), react());
+  }
+
+  private initReactPaths() {
+    const { core } = this.paths;
+    if (!core.modules) return;
+
+    const r = (pkg: string) => path.resolve(core.modules, pkg);
+
+    // Explicit aliases for every known react entry point (more-specific first
+    // to avoid the bare `react` key swallowing sub-path imports via prefix match).
+    const reactAliases: Record<string, string> = {
+      'react/jsx-dev-runtime': r('react/jsx-dev-runtime.js'),
+      'react/jsx-runtime': r('react/jsx-runtime.js'),
+      'react-dom/client': r('react-dom/client.js'),
+      'react-dom/server': r('react-dom/server.js'),
+      'react-dom': r('react-dom/index.js'),
+      'react': r('react/index.js'),
+    };
+
+    // Spread existing aliases after so project aliases always win.
+    const existing = (this.config.viteOptions.resolve?.alias as Record<string, string>) ?? {};
+    this.config.viteOptions.resolve.alias = { ...reactAliases, ...existing };
+
+    // Allow Vite's dev server to serve files from core's root (covers src/ and node_modules/)
+    // and the project root. Setting fs.allow explicitly overrides Vite's auto-detection, so
+    // we must include all necessary roots here.
+    const { server } = this.config.viteOptions;
+    server.fs ??= {};
+    server.fs.allow ??= [];
+    (server.fs.allow as string[]).push(
+      core.root,                        // covers core/src, core/node_modules, etc.
+      this.paths.project.root,          // covers the sketch project
+    );
   }
 
   initCorsCorp() {
@@ -229,6 +273,9 @@ export class ExecutionContext {
       define.ASSETS = await dirIndexObject(this.paths.project.assets, this.paths.project.root, {
         rootSlash: true,
       });
+
+      // Replace all slashes to foreward slashes for cross-platform compatibility
+      // define.ASSETS = JSON.parse(JSON.stringify(define.ASSETS).replaceAll('\\', '/'));
     }
   }
   //#endregion
@@ -250,7 +297,7 @@ export class ExecutionContext {
           await this.watchForChanges(); // Wait for changes
         else await forever(); // Wait forever (or until ctrl+c or whatever)
         dispose(instance); // Dispose action instance
-      } catch (error) {
+      } catch (error: any) {
         logger.error(STRINGS.AN_ERROR_OCCURED);
         logger.error(`\n${error.message}${!error.cause ? '' : `\n${error.cause}`}`);
         logger.info(STRINGS.WAITING_FOR_CHANGES);
@@ -496,7 +543,7 @@ export class ExecutionContext {
 
     const assetDirs: IObjectAssets[] = [
       {
-        input: `${this.paths.core.assets}/**`,
+        input: forwardSlashes(`${this.paths.core.assets}/**`),
         output: `/${IGRA_ASSETS}`,
         watch: true,
         flatten: false,
@@ -505,7 +552,7 @@ export class ExecutionContext {
 
     if (this.paths.project.assets) {
       assetDirs.push({
-        input: `${this.paths.project.assets}/**`,
+        input: forwardSlashes(`${this.paths.project.assets}/**`),
         output: `/${this.config.assetsDir}`,
         watch: true,
         flatten: false,
@@ -514,10 +561,7 @@ export class ExecutionContext {
 
     // Disable vite's publicDir - using multipleAssets plugin instead
     viteOptions.publicDir = false;
-    viteOptions.plugins.push(
-      // react(), // TODO: Add react/three-fiber support
-      multipleAssets(assetDirs),
-    );
+    viteOptions.plugins.push(multipleAssets(assetDirs));
   }
   //#endregion
 
@@ -762,7 +806,7 @@ export async function createExecutionContext(...args: any[]) {
 
   const context = new ExecutionContext();
 
-  context.init.call(context, ...args);
+  (context.init as Function).call(context, ...args);
 
   return context;
 }

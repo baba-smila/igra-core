@@ -89,7 +89,7 @@ Number.prototype.stepValue = function (this: number): number {
 Number.prototype.maxValue = function (this: number): number {
   // check if this is float
   if (this.isFloat()) return 10;
-  else return 1000;
+  else return 10000;
 };
 
 Number.prototype.incByStep = function (this: number, jump: boolean = false): number {

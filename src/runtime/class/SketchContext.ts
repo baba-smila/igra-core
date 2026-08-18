@@ -6,7 +6,7 @@ import { Sketch } from '@igrajs/core/types/index.js';
 import { SketchOptions } from '@igrajs/core/runtime/types/SketchOptions.js';
 import { SketchLife } from './SketchLife.js';
 import { SketchRuntime } from './SketchRuntime.js';
-import { UI } from './UI.js';
+import { UI } from '../ui/UI.js';
 import { SketchLifeFunction } from '../types/SketchLifeCallbacks.js';
 
 export class SketchContext<

@@ -17,7 +17,7 @@ import {
 import { Path } from '@igrajs/core/types/utils.js';
 import { HtmlDocumentEvent, KeyboardKeys } from '@igrajs/core/dom.js';
 // import { AttachLibFunction } from './SketchLibs.js';
-import { Vector } from '@igrajs/core/math/Vector.js';
+import { Vector } from '@igrajs/core/math/index.js';
 import { Ctor } from '@igrajs/core/types/Ctor.js';
 import { SketchContext } from '../class/SketchContext.js';
 import { RenderContext } from '@igrajs/core/types/class/RenderContext.js';

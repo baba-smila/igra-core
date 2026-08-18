@@ -1,7 +1,7 @@
 import { DimensionsString } from '@igrajs/core/types/index.js';
 import { ResourceOptions } from '../types/ResourceOptions.js';
 import { d } from '@igrajs/core/defaults.js';
-import { SketchPaneBindings } from '@igrajs/core/sketchpane/SketchPane.options.js';
+import { SketchPaneBindings } from '@igrajs/core/runtime/sketchpane/SketchPane.options.js';
 import { SketchPaths } from '@igrajs/core/types/sketch/SketchPaths.js';
 import { toObject } from '@igrajs/core/array.js';
 
