@@ -1,7 +1,7 @@
-import { ColorParam, RGBA } from '../index.js';
+import { ColorParam, Color } from '../index.js';
 import '@igrajs/core/extensions/index.js';
 
-export type GradientPoints = Record<number, RGBA>;
+export type GradientPoints = Record<number, Color>;
 
 export class Gradient {
   constructor(
@@ -12,7 +12,7 @@ export class Gradient {
       Object.entries(points)
         .map(
           ([key, value]) =>
-            [parseFloat(key).decimalRound(3), RGBA.resolve(value)] as [number, RGBA],
+            [parseFloat(key).decimalRound(3), Color.resolve(value)] as [number, Color],
         )
         .sort(([a], [b]) => a - b),
     );
@@ -48,7 +48,7 @@ export class Gradient {
 
     gradients.unshift(this);
 
-    let gradEntries: [string, ColorParam][] = [];
+    let gradEntries: [number, ColorParam][] = [];
 
     // Add this gradient
     // Add the other gradients
@@ -56,10 +56,13 @@ export class Gradient {
       const gradient = gradients[i];
       gradEntries.push.apply(
         gradEntries,
-        Object.entries(gradient.points).map(([offset, color]) => [
-          parseFloat(offset).map(0, 1, i * perGrad, i * perGrad + perGrad), //(1 / total) * (i + 1) + parseFloat(offset) / total,
-          color,
-        ]),
+        Object.entries(gradient.points).map(
+          ([offset, color]) =>
+            [
+              parseFloat(offset).map(0, 1, i * perGrad, i * perGrad + perGrad), //(1 / total) * (i + 1) + parseFloat(offset) / total,
+              color,
+            ] as [number, ColorParam],
+        ),
       );
     }
 

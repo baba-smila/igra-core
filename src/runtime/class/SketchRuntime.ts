@@ -56,7 +56,7 @@ import hotkeys from 'hotkeys-js';
 import RecordRTC from 'recordrtc';
 import { AudioResource, AudioResourceInstance } from '@igrajs/core/resources/index.js';
 import { Vector } from '@igrajs/core/math/index.js';
-import { RGBA } from '@igrajs/core/art/style/index.js';
+import { Color } from '@igrajs/core/art/style/index.js';
 import { SketchPaneOptions } from '@igrajs/core/runtime/sketchpane/index.js';
 import { debounce } from 'ts-debounce';
 import { SketchPaths } from '@igrajs/core/types/sketch/SketchPaths.js';
@@ -221,6 +221,8 @@ export class SketchRuntime<
     this.pane.onResetTrigerred.subscribe(() => {
       // Reset the settings to the original settings
       mergeToOrigin(this.settings, this.store.originalSettings);
+      // Restart the sketch after resetting the settings
+      this._start(new SketchSettingsChange());
     });
 
     // Subscribe to the pane's settings restart callback
@@ -424,7 +426,7 @@ export class SketchRuntime<
           this.updateProps(csProps, false);
 
           if (this.settings.background)
-            this.renderContext.main.setBackground(RGBA.resolve(this.settings.background));
+            this.renderContext.main.setBackground(Color.resolve(this.settings.background));
 
           this.pane?.fpsBegin();
           this._varWatch = {}; // Reset the variable watch object

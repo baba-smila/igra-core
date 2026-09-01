@@ -1,20 +1,21 @@
 import uniqolor from 'uniqolor';
-import math from 'canvas-sketch-util/math.js';
-import { RGBA } from './RGBA.js';
+import { Color } from './class/Color.js';
 import { ColorParam, ColorString } from './types.js';
+
+export * from './class/Color.js';
 
 const defaultOpacity = 0.2;
 
-export const transparent = new RGBA(0, 0, 0, 0);
+export const transparent = new Color(0, 0, 0, 0);
 
 export function transparentWhite(opacity = defaultOpacity) {
-  return new RGBA(255, 255, 255, opacity);
+  return new Color(255, 255, 255, opacity);
 }
 
 export type PaletteHarmony = 'complement' | 'split' | 'triad' | 'tetrad' | 'analogous';
 
-export function palette(base: RGBA, size: number = null, harmony: PaletteHarmony = 'tetrad') {
-  let palette: RGBA[];
+export function palette(base: Color, size: number = null, harmony: PaletteHarmony = 'tetrad') {
+  let palette: Color[];
 
   switch (harmony) {
     case 'complement':
@@ -42,7 +43,7 @@ export function palette(base: RGBA, size: number = null, harmony: PaletteHarmony
 }
 
 export function beautifulRandomPalette(amount = 5, opacity = defaultOpacity) {
-  return palette(RGBA.resolve(beatifulRandomColor()).withOpacity(opacity), amount);
+  return palette(Color.resolve(beatifulRandomColor()).withOpacity(opacity), amount);
 }
 
 export function randomPalette(amount = 5, opacity = defaultOpacity) {
@@ -50,14 +51,14 @@ export function randomPalette(amount = 5, opacity = defaultOpacity) {
 }
 
 export function harmonize(color: ColorParam, start: number, end: number, interval: number) {
-  const firstColor = RGBA.resolve(color);
-  const colors: RGBA[] = [firstColor];
+  const firstColor = Color.resolve(color);
+  const colors: Color[] = [firstColor];
   const [h, s, l, a] = firstColor.hsla;
 
   for (let i = start; i <= end; i += interval) {
     const newH = (h + i) % 360;
 
-    colors.push(RGBA.fromHSLA(newH, s, l, a));
+    colors.push(Color.fromHSLA(newH, s, l, a));
   }
 
   return colors;
@@ -70,10 +71,10 @@ export function colorMapRange(
   startColor: ColorParam,
   endColor: ColorParam,
 ) {
-  const startColorRGBA = RGBA.resolve(startColor);
-  const endColorRGBA = RGBA.resolve(endColor);
+  const startColorRGBA = Color.resolve(startColor);
+  const endColorRGBA = Color.resolve(endColor);
 
-  return new RGBA(
+  return new Color(
     value.map(start, end, startColorRGBA.r, endColorRGBA.r),
     value.map(start, end, startColorRGBA.g, endColorRGBA.g),
     value.map(start, end, startColorRGBA.b, endColorRGBA.b),
@@ -84,7 +85,7 @@ export function colorMapRange(
 export function randomColor(opacity = defaultOpacity) {
   const random = uniqolor.random();
 
-  return RGBA.resolve(random.color as any).withOpacity(opacity);
+  return Color.resolve(random.color as any).withOpacity(opacity);
 }
 
 export function randomColors(amount: number, opacity = defaultOpacity) {

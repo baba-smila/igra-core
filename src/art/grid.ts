@@ -70,7 +70,7 @@ export class Grid {
     // If rows is defined, use it
     else props.rows = this.options.rows || props.height;
     // Finally, calculate cellHeight precisely
-    props.cellHeight = props.height / props.rows;
+    props.cellHeight = Math.floor(props.height / props.rows);
 
     // Calculate cells
     props.cells = props.cols * props.rows;
@@ -79,7 +79,7 @@ export class Grid {
   }
 
   draw(drawCell: (props: GridProps & GridCellProps) => void) {
-    this.calculations();
+    // this.calculations();
 
     const { cellWidth, cellHeight, cells, cols } = this.props;
 

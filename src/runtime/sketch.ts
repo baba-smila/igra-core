@@ -7,7 +7,7 @@ import { SketchLifeFunction } from './types/SketchLifeCallbacks.js';
 import { SketchOptions } from './types/SketchOptions.js';
 import { EffectCtors, EffectsFromCtors } from '@igrajs/core/art/effects/types/Effect.js';
 import { SketchLife } from './class/SketchLife.js';
-import { RGBA } from '@igrajs/core/art/style/index.js';
+import { Color } from '@igrajs/core/art/style/index.js';
 // import { enableWebGLCanvas } from '@igrajs/core/gl2d';
 
 // TODO: Composition layering - create a layering system for sketches - with an option to import and export igra runtimes as layers
@@ -72,7 +72,7 @@ export async function sketch<
   if (typeof DEFAULTS != 'undefined') defaults(settings, DEFAULTS as any);
 
   if (settings.background) {
-    const rgba = RGBA.resolve(settings.background);
+    const rgba = Color.resolve(settings.background);
     // if (rgba) $('body').css('background', rgba.string);
   }
 

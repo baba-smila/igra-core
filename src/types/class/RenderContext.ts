@@ -4,7 +4,7 @@ import * as Three from 'three';
 // import * as Pixi from "pixi.js";
 import * as Tone from 'tone';
 import { ImageType } from '@igrajs/core/types/ImageType.js';
-import { RGBA } from '@igrajs/core/art/style/index.js';
+import { Color } from '@igrajs/core/art/style/index.js';
 import { Canvas, CanvasContext, GLRenderingContext } from '@igrajs/core/types/Canvas.js';
 import { downloadFile } from '@igrajs/core/misc.js';
 import { merge } from '@igrajs/core/merge.js';
@@ -70,7 +70,7 @@ export class RenderContext<TCanvas extends Canvas = Canvas> implements RenderCon
     downloadFile(filename, blob, type);
   }
 
-  setBackground?(rgba: RGBA) {
+  setBackground?(rgba: Color) {
     if (this.d2) {
       this.d2.fillStyle = rgba.string;
       this.d2.fillRect(0, 0, this.canvas.width, this.canvas.height);

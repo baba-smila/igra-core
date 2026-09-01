@@ -61,10 +61,6 @@ export type SketchDimensionsSettings = {
    */
   pixelRatio?: number;
   /**
-   * Whether to scale the rendering context.
-   */
-  scaleContext?: boolean;
-  /**
    * Whether to scale the sketch to fit the view.
    */
   scaleToView?: boolean;
@@ -76,6 +72,10 @@ export type SketchDimensionsSettings = {
    * Whether to apply a css style to the canvas element.
    */
   styleCanvas?: boolean;
+  /**
+   * Whether to scale the rendering context.
+   */
+  scaleContext?: boolean;
   /**
    * The bleed area around the sketch.
    */
@@ -90,10 +90,10 @@ export const SketchDimensionsSettings: SketchDimensionsSettings = {
   pixelsPerInch: 72,
   bleed: 0,
   pixelRatio: window.devicePixelRatio,
-  scaleContext: true,
   scaleToView: true,
   scaleToFit: true,
   styleCanvas: true,
+  scaleContext: false,
 };
 
 export const SketchDimensionsSettingsBindings: SketchPaneBindings<SketchDimensionsSettings> = {

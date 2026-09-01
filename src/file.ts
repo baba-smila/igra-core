@@ -24,7 +24,6 @@ export async function dirIndexObject(
   const { rootSlash } = options;
 
   async function scan(dir: string, relativeTo: string, depth = 0) {
-    const dirName = path.basename(dir);
     const entries = await fs.readdir(dir, {
       recursive: true,
     });
@@ -32,6 +31,7 @@ export async function dirIndexObject(
 
     for (let name of entries) {
       const entryPath = path.join(dir, name);
+      const nameNoExt = name.replace(path.extname(name), '');
 
       if ((await fs.stat(entryPath)).isDirectory())
         index[name] = await scan(entryPath, relativeTo, depth + 1);
@@ -39,6 +39,11 @@ export async function dirIndexObject(
         index[name] = relativeTo
           ? (rootSlash ? '/' : '') + path.relative(relativeTo, entryPath)
           : entryPath;
+
+      // Allow access to files by their name without extension
+      // If two files with the same name without extension exist, the last one will survive
+      // Add an underscore prefix if the name without extension is a number
+      index[(!isNaN(Number(nameNoExt)) ? '_' : '') + nameNoExt] = index[name];
     }
 
     // Replace all backslashes with forward slashes for cross-platform compatibility

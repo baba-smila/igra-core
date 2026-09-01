@@ -1,6 +1,6 @@
 import { Style, TextStyle, StrokeStyle } from './types.js';
 import { getStyleColor } from './utils.js';
-import { RGBA } from '../style/color/index.js';
+import { Color } from '../style/color/index.js';
 import { RenderContext } from '@igrajs/core/types/class/RenderContext.js';
 import { Index } from '@igrajs/core/types/index.js';
 
@@ -9,7 +9,7 @@ export function applyStyle<TGroups extends string>(
   context: RenderContext,
   style: Style<TGroups>,
   index?: Index<TGroups>,
-): { color: RGBA; strokeColor: RGBA } {
+): { color: Color; strokeColor: Color } {
   const { d2 } = context;
 
   if (!style?.enable) {
@@ -49,7 +49,7 @@ export function applyStrokeStyle<TGroups extends string>(
   context: RenderContext,
   style: StrokeStyle<TGroups>,
   index?: Index<TGroups>,
-): RGBA {
+): Color {
   const { d2 } = context;
 
   if (!style?.enable) {
@@ -90,7 +90,7 @@ export function applyTextStyle<TGroups extends string>(
   context: RenderContext,
   style: TextStyle<TGroups>,
   index?: Index<TGroups>,
-): { color: RGBA; strokeColor: RGBA } {
+): { color: Color; strokeColor: Color } {
   const { d2 } = context;
 
   if (!style?.enable) {

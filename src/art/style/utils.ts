@@ -1,4 +1,4 @@
-import { RGBA } from '../style/color/index.js';
+import { Color } from '../style/color/index.js';
 import { StyleBase, IndexedStyle } from './types.js';
 import { defaultTrue } from '@igrajs/core/misc.js';
 import { Index } from '@igrajs/core/types/index.js';
@@ -9,14 +9,14 @@ export function getStyleColor<TGroups extends string>(
   defaultToGray = false,
   applyCalculatedOpacity = true,
 ) {
-  let color: RGBA;
+  let color: Color;
   // By index
   if (index && style.colors && defaultTrue(style.indexedColor?.enable))
-    color = colorByIndex(index, style) ?? RGBA.resolve(style.color);
+    color = colorByIndex(index, style) ?? Color.resolve(style.color);
   // From style color property
-  if (!color) color = RGBA.resolve(style?.color);
+  if (!color) color = Color.resolve(style?.color);
   // Default to gray if wanted
-  if (!color && defaultToGray) color = RGBA.resolve('gray');
+  if (!color && defaultToGray) color = Color.resolve('gray');
   // No color - return null
   if (!color) return null;
 
@@ -54,12 +54,12 @@ export function getStyleOpacity<TGroups extends string>(
   return opacity;
 }
 
-export function colorByIndex(index: Index, { colors, indexedColor }: StyleBase): RGBA {
+export function colorByIndex(index: Index, { colors, indexedColor }: StyleBase): Color {
   indexedColor = { ...(indexedColor || {}), enable: true };
   let position = getPosition(index, indexedColor);
 
   return colors?.length
-    ? RGBA.resolve(colors[(position + colors.length - 1) % colors.length])
+    ? Color.resolve(colors[(position + colors.length - 1) % colors.length])
     : null;
 }
 

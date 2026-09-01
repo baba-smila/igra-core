@@ -13,8 +13,9 @@ export type AudioResourceOptions = ResourceOptions & {
   device?: number | string;
 
   // File related
-  url?: string;
+  url?: string | string[] | object;
   loop?: boolean;
+  shuffle?: boolean;
 
   // Common
   volume?: number;
@@ -33,6 +34,7 @@ export const AudioResourceOptions: AudioResourceOptions = {
   device: 0,
   url: '',
   loop: true,
+  shuffle: true,
   volume: 100,
   mute: false,
   autoGainControl: true,

@@ -14,7 +14,7 @@ import jQuery from 'jquery';
 import { PaneBindingMap } from './SketchPane.types.js';
 import { filterObject } from '@igrajs/core/object.js';
 import '@igrajs/core/extensions/index.js';
-import { RGBA } from '@igrajs/core/art/style/index.js';
+import { Color } from '@igrajs/core/art/style/index.js';
 import { equationTextArea } from '@igrajs/core/runtime/sketchpane/equationTextArea.js';
 import { SketchPaneOptions } from './SketchPane.options.js';
 import { SketchPaths } from '@igrajs/core/types/sketch/SketchPaths.js';
@@ -170,7 +170,7 @@ export function autoBind<TSettings extends SketchSettings>(
     parent: ContainerApi,
   ) {
     let bindingParams = paths.getPathBindingParams(path);
-    const color = RGBA.resolve(value);
+    const color = Color.resolve(value);
     const isColor = !!color || bindingParams?.view == 'color';
     const textarea = bindingParams?.textarea;
 

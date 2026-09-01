@@ -1,6 +1,6 @@
 import { RenderContext } from '@igrajs/core/types/class/RenderContext.js';
 import { EquationsResults, EquationString } from './types.js';
-import { RGBA } from '@igrajs/core/art/style/color/index.js';
+import { Color } from '@igrajs/core/art/style/color/index.js';
 import { Angle } from '../class/Angle.js';
 
 export type DrawEquations = {
@@ -28,7 +28,7 @@ export function drawByEquations(
   { d2 }: RenderContext,
   eq: EquationsResults<DrawEquations>,
   options?: {
-    color?: RGBA;
+    color?: Color;
     offsetAngle?: Angle;
   },
 ) {

@@ -1,6 +1,6 @@
 import _ from 'lodash';
 import '@igrajs/core/extensions/index.js';
-import { shuffle } from './array.js';
+import { distinct, shuffle } from './array.js';
 
 /**
  * This code is licensed under the terms of the MIT license
@@ -159,4 +159,18 @@ export function filterObjects<T extends object>(obj: T): T {
   return Object.fromEntries(
     Object.entries(obj).filter(([_, value]) => typeof value !== 'object'),
   ) as T;
+}
+
+// Recursively pulls every string out of a string, string[], or nested object of the above
+export function extractStrings(value: unknown): string[] {
+  const results: string[] = [];
+
+  const walk = (v: unknown) => {
+    if (typeof v === 'string') results.push(v);
+    else if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === 'object') Object.values(v).forEach(walk);
+  };
+
+  walk(value);
+  return distinct(results);
 }

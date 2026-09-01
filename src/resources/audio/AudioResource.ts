@@ -3,8 +3,8 @@ import { getDevice, getDevices } from '../../device.js';
 import { AudioResourceOptions, AudioResourceOptionsPaths } from './AudioResource.types.js';
 import { Resource } from '../types/Resource.js';
 import { AudioResourceInstance } from './AudioResourceInstance.js';
-import { filterObjects } from '@igrajs/core/object.js';
-import { toObject } from '@igrajs/core/array.js';
+import { filterObjects, extractStrings } from '@igrajs/core/object.js';
+import { toObject, shuffle } from '@igrajs/core/array.js';
 import { tryThenOnBodyClick } from '@igrajs/core/dom.js';
 
 export class AudioResource extends Resource<AudioResourceInstance, AudioResourceOptions> {
@@ -66,16 +66,45 @@ export class AudioResource extends Resource<AudioResourceInstance, AudioResource
   async createFileInstance(options: AudioResourceOptions) {
     const audioContext = await this.createAudioContext(options);
 
-    const audio = new Audio(options.url);
+    const urls = extractStrings(options.url);
+
+    // Shuffle bag: draws every track once in random order before reshuffling for the next round
+    let shuffleQueue: number[] = [];
+    const nextShuffleIndex = () => {
+      if (shuffleQueue.length === 0) shuffleQueue = shuffle(urls.map((_, i) => i));
+      return shuffleQueue.pop()!;
+    };
+
+    let trackIndex = options.shuffle ? nextShuffleIndex() : 0;
+
+    const audio = new Audio(urls[trackIndex]);
     const destNode = audioContext.createMediaStreamDestination();
     const source = audioContext.createMediaElementSource(audio);
 
     source.connect(destNode);
     source.connect(audioContext.destination);
 
-    audio.loop = options.loop;
+    // A single track loops itself; a playlist loops around instead once every track has played
+    audio.loop = options.loop && urls.length === 1;
     audio.volume = options.volume / 100;
     audio.muted = options.mute;
+
+    const playNext = async () => {
+      if (options.shuffle) {
+        trackIndex = nextShuffleIndex();
+      } else {
+        trackIndex++;
+        if (trackIndex >= urls.length) {
+          if (!options.loop) return;
+          trackIndex = 0;
+        }
+      }
+
+      audio.src = urls[trackIndex];
+      await audio.play();
+    };
+
+    if (urls.length > 1) audio.addEventListener('ended', playNext);
 
     return {
       type: AudioResource,
@@ -83,6 +112,9 @@ export class AudioResource extends Resource<AudioResourceInstance, AudioResource
       mediaStream: destNode.stream,
       start: async () => await tryThenOnBodyClick(() => audio.play()),
       restart: async () => {
+        shuffleQueue = [];
+        trackIndex = options.shuffle ? nextShuffleIndex() : 0;
+        audio.src = urls[trackIndex];
         audio.pause();
         audio.currentTime = 0;
         await audio.play();
@@ -93,6 +125,7 @@ export class AudioResource extends Resource<AudioResourceInstance, AudioResource
       },
       pause: () => audio.pause(),
       dispose: () => {
+        audio.removeEventListener('ended', playNext);
         audio.src = '';
         audio.pause();
         audio.remove();

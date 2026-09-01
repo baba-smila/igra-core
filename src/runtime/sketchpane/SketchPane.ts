@@ -103,6 +103,8 @@ export class SketchPane<TSettings extends SketchSettings = any>
 
   //#region Initialization
   async connect() {
+    return;
+
     if (this.connected) return;
 
     this.id = _.random(10000000, 99999999);
