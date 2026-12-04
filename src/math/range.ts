@@ -11,5 +11,8 @@ export function mapRange(
 ): number {
   const newValue = ((value - fromStart) / (fromEnd - fromStart)) * (toEnd - toStart) + toStart;
 
-  return clamp ? _clamp(newValue, toStart, toEnd) : newValue;
+  // Support descending output ranges (toStart > toEnd) by ordering the bounds
+  return clamp
+    ? _clamp(newValue, Math.min(toStart, toEnd), Math.max(toStart, toEnd))
+    : newValue;
 }
