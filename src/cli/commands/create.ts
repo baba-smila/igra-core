@@ -24,11 +24,19 @@ import '../commonOptions.js';
 
 type CreateFlags = NonNullable<CLIInput['flags']>;
 
-export function createCreateCommand(cli: CAC) {
+export function createCreateCommand(
+  cli: CAC,
+  { initializer = false }: { initializer?: boolean } = {},
+) {
   cli
-    .command('create [target] [name]', 'Create a project or a sketch')
+    .command(
+      initializer ? '[name]' : 'create [target] [name]',
+      initializer ? 'Create an IGRA project' : 'Create a project or a sketch',
+    )
     .usage(
-      'create [project-name] [--template <id>] | create sketch [sketch-name] [--template <id>]',
+      initializer
+        ? '[project-name] [--language ts|js] [--template <id>]'
+        : 'create [project-name] [--template <id>] | create sketch [sketch-name] [--template <id>]',
     )
     .withCommonOptions()
     .withCommandCreateOptions()
@@ -38,7 +46,11 @@ export function createCreateCommand(cli: CAC) {
       const flags = (input.flags ?? {}) as CreateFlags;
 
       let creation: Promise<void>;
-      if (target === 'sketch') {
+      if (initializer && cli.args.length > 1) {
+        creation = Promise.reject(new Error('Unexpected argument: provide a single project name.'));
+      } else if (initializer) {
+        creation = createProject(target, flags);
+      } else if (target === 'sketch') {
         creation = createSketch(name, flags);
       } else if (target === 'project') {
         creation = createProject(name, flags);

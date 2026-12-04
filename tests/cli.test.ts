@@ -89,6 +89,28 @@ test('create command parses project and sketch forms with generation options', (
   assert.equal(projectInput.flags.language, 'ts');
 });
 
+test('npm initializer accepts project names and the existing generation flags', () => {
+  const cli = cac('create-igra');
+  createCreateCommand(cli, { initializer: true });
+  const parsed = cli.parse(
+    [
+      'node',
+      'create-igra',
+      'sketch',
+      '--language',
+      'ts',
+      '--template',
+      'audio-body',
+      '--no-install',
+    ],
+    { run: false },
+  );
+  assert.deepEqual(parsed.args, ['sketch']);
+  assert.equal(parsed.options.language, 'ts');
+  assert.equal(parsed.options.template, 'audio-body');
+  assert.equal(parsed.options.install, false);
+});
+
 test('project creation combines its scaffold with the selected sketch and dependencies', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'igra-create-project-'));
   t.after(() => rm(root, { recursive: true, force: true }));

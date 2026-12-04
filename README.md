@@ -10,6 +10,16 @@ pnpm add @igrajs/core
 
 ## Quick start
 
+Create a project without globally installing the CLI:
+
+```bash
+npm create igra@latest my-project -- --language ts --template audio --install
+```
+
+Use `npm create igra` for interactive creation, or `--language js` for JavaScript.
+Forward generator flags after `--`. The initializer requires the published
+`create-igra` package and a matching core release.
+
 A sketch project has an `igra.config.ts`:
 
 ```ts
