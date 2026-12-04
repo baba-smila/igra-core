@@ -1,24 +1,35 @@
-import { Pane } from 'tweakpane';
-import { globalPaths } from './SketchPane.global.js';
-import { BindingApi, ContainerApi, MonitorBindingValue } from '@tweakpane/core';
-import '@igrajs/core/extensions/index.js';
+import type { Pane } from 'tweakpane';
+import type { BindingApi, BindingParams, ContainerApi } from '@tweakpane/core';
 import {
   CANVAS_ROOTS,
   RUNTIME_ROOTS,
   SYSTEM_ROOTS,
-  SketchSettings,
+} from '@igrajs/core/types/sketch/SketchSettings.js';
+import type { SketchSettings } from '@igrajs/core/types/sketch/SketchSettings.js';
+import {
   SketchSettingsChange,
-  SketchSettingsChangeCallback,
-} from '@igrajs/core/types/sketch/index.js';
-import jQuery from 'jquery';
-import { PaneBindingMap } from './SketchPane.types.js';
-import { filterObject } from '@igrajs/core/object.js';
-import '@igrajs/core/extensions/index.js';
-import { Color } from '@igrajs/core/art/style/index.js';
-import { equationTextArea } from '@igrajs/core/runtime/sketchpane/equationTextArea.js';
-import { SketchPaneOptions } from './SketchPane.options.js';
+  type SketchSettingsChangeCallback,
+} from '@igrajs/core/types/sketch/SketchSettingsChange.js';
 import { SketchPaths } from '@igrajs/core/types/sketch/SketchPaths.js';
-// import '@igrajs/core/jquery/highlight-within-textarea';
+import { someMatch } from '@igrajs/core/regex.js';
+import { ColorRGBAs } from '@igrajs/core/art/style/color/class/Color.js';
+import jQuery from 'jquery';
+import { equationTextArea } from './equationTextArea.js';
+import { globalPaths } from './SketchPane.global.js';
+import { inferNumberParams } from './SketchPane.numbers.js';
+import type { SketchPaneOptions } from './SketchPane.options.js';
+import type { PaneBindingMap } from './SketchPane.types.js';
+
+type SettingsObject = Record<string, unknown>;
+type BindingNode = {
+  object: SettingsObject;
+  key: string;
+  path: string;
+  value: unknown;
+  params: BindingParams;
+  children?: BindingNode[];
+  axes?: string[];
+};
 
 export function autoBind<TSettings extends SketchSettings>(
   pane: Pane,
@@ -28,214 +39,290 @@ export function autoBind<TSettings extends SketchSettings>(
   exclude?: string[],
   subPane?: string,
 ): PaneBindingMap {
-  const paths = new SketchPaths<TSettings>(options).merge(globalPaths);
-  const include = options.subPanes?.[subPane]?.include;
+  const sharedPaths = new SketchPaths(globalPaths);
+  const paths = new SketchPaths<TSettings>(options);
+  const include = subPane == null ? undefined : options.subPanes?.[subPane]?.include;
+  const exclusions = exclude?.filter((path) => path != null) ?? [];
+  const ancestors = new WeakSet<object>();
+  const bindingMap: PaneBindingMap = {};
+  let nodes = collect(settings);
 
-  const _onChange = (path: string, value: any) => {
-    onChange(new SketchSettingsChange(path, value));
-  };
+  while (nodes.length === 1 && nodes[0].children) nodes = nodes[0].children;
+  createBindings(nodes, pane, true);
+  return bindingMap;
 
-  // Realize first arguments
-  let parentPath = '';
-  let filtered = filterObject(settings, (path) => filterPath(path), true);
-  let primitives: [string, any][];
-  let objects: [string, any][];
-  let firstObject = settings;
-
-  do {
-    const entries = Object.entries(filtered);
-    primitives = entries.filter(([_, val]) => isPrimitive(val));
-    objects = entries.filter(([_, val]) => !isPrimitive(val));
-    if (primitives.length == 0 && objects.length == 1) {
-      const key = objects[0][0];
-      firstObject = firstObject[key] as any;
-      filtered = filtered[key] as any;
-      parentPath += key + '.';
-    }
-  } while (primitives.length == 0 && objects.length == 1);
-
-  return createObjectBindings(firstObject, filtered, pane, true, parentPath);
-
-  function filterPath(path: string) {
-    if (include && !include.some((p) => p.startsWith(path) || path.startsWith(p))) return false;
-    if (paths.isPathIgnored(path)) return false;
-    if (exclude?.includes(path)) return false;
-
-    return true;
+  function getParams(path: string): BindingParams {
+    return {
+      ...sharedPaths.getPathBindingParams(path),
+      ...paths.getPathBindingParams(path),
+    };
   }
 
-  function createPaneTabs(pane: Pane, objectEntries: [string, object][]) {
-    return pane.addTab({
-      pages: objectEntries.map(([key]) => ({
-        title: key,
-      })),
-    });
+  function matchesBranch(patterns: string[], path: string) {
+    const parts = path.split('.');
+    return parts.some((_, index) => someMatch(patterns, parts.slice(0, index + 1).join('.')));
   }
 
-  function createObjectBindings(
-    obj: any,
-    filter: any,
-    parent: ContainerApi,
-    root: boolean,
-    parentPath: string,
-  ): PaneBindingMap {
-    let bindingMap: { [path: string]: BindingApi } = {};
+  function isIncluded(path: string) {
+    return !include || matchesBranch(include, path);
+  }
 
-    const filtered = Object.entries(obj).filter(([key]) => filter[key] !== undefined);
+  function warn(path: string, reason: string) {
+    console.warn(`[SketchPane.autoBind] Skipping "${path}": ${reason}`);
+  }
 
-    // Add primitive bindings
-    const primitiveEntries = filtered.filter(([, value]) => isPrimitive(value));
+  function collect(object: SettingsObject, parentPath = ''): BindingNode[] {
+    ancestors.add(object);
+    const result: BindingNode[] = [];
+    for (const [key, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(object))) {
+      if (!descriptor.enumerable) continue;
+      const path = parentPath ? `${parentPath}.${key}` : key;
+      if (paths.isPathIgnored(path) || sharedPaths.isPathIgnored(path)) continue;
+      if (exclusions.length && matchesBranch(exclusions, path)) continue;
+      if (!('value' in descriptor)) {
+        warn(path, 'accessor properties are not supported');
+        continue;
+      }
 
-    for (const [key, value] of primitiveEntries) {
-      const path = `${parentPath}${key}`;
-
-      bindingMap[parentPath + key] = createPrimitiveBinding(obj, key, value, path, parent);
-    }
-
-    // TABS
-    const objectEntries = filtered.filter(([, value]) => !isPrimitive(value)) as [string, object][];
-
-    // If root - use tabs if there are multiple root objects
-    if (root && objectEntries.length > 1) {
-      createTabs(objectEntries, SYSTEM_ROOTS, true);
-      createTabs(objectEntries, RUNTIME_ROOTS);
-      createTabs(objectEntries, CANVAS_ROOTS);
-    } else {
-      // Otherwise, recursively add folders
-      for (const [key, obj] of objectEntries) {
-        const path = `${parentPath}${key}`;
-
-        let title = key;
-        const numKey = parseInt(key);
-        if (!isNaN(numKey)) title = `[${numKey}]`;
-
-        const folder = parent.addFolder({ title, expanded: false });
-        const added = createObjectBindings(obj, filter[key], folder, false, path + '.');
-
-        // Remove folder if no bindings were added
-        if (!added) parent.remove(folder);
-        // Add bindings to the bindings object otherwise
-        else {
-          Object.assign(bindingMap, added);
-
-          parent.addBlade({
-            view: 'separator',
-          });
+      const value: unknown = descriptor.value;
+      if (value == null) continue;
+      const node: BindingNode = { object, key, path, value, params: getParams(path) };
+      if (typeof value === 'string' || typeof value === 'boolean' || typeof value === 'number') {
+        if (!isIncluded(path)) continue;
+        if (typeof value === 'number' && !Number.isFinite(value)) {
+          warn(path, 'expected a finite number');
+          continue;
         }
-      }
-    }
+      } else if (isSettingsObject(value)) {
+        if (ancestors.has(value)) {
+          warn(path, 'cyclic reference');
+          continue;
+        }
+        node.children = collect(value, path);
+        if (!node.children.length) continue;
 
-    return Object.entries(bindingMap).length ? bindingMap : null;
-
-    function createTabs(
-      objectEntries: [string, object][],
-      props: string[],
-      filterPropsOut: boolean = false,
-    ) {
-      let filteredEntries: [string, object][];
-      if (!filterPropsOut) {
-        filteredEntries = objectEntries
-          .filter(([key]) => props.includes(key))
-          .sort(([a], [b]) => props.indexOf(a) - props.indexOf(b));
+        const keys = Object.keys(value);
+        const allIncluded =
+          keys.length === node.children.length && node.children.every((child) => !child.children);
+        if (allIncluded && !Array.isArray(value)) {
+          node.axes = nativeAxes(value);
+          if (node.axes && !canUseNativeControl(node)) node.axes = undefined;
+          if (node.axes || node.params.view || node.params.options) node.children = undefined;
+        }
       } else {
-        filteredEntries = objectEntries.filter(([key]) => !props.includes(key));
+        if (isIncluded(path))
+          warn(path, `unsupported ${typeof value === 'object' ? 'class instance' : typeof value}`);
+        continue;
       }
+      result.push(node);
+    }
+    ancestors.delete(object);
+    return result;
+  }
 
-      // Filter empty objects
-      filteredEntries = filteredEntries.filter(([_, obj]) => Object.keys(obj).length > 0);
-
-      if (filteredEntries.length == 0) return;
-
-      let tabs = createPaneTabs(pane, filteredEntries);
-
-      for (const [key, obj] of filteredEntries) {
-        const path = `${parentPath}${key}`;
-
-        const tab = tabs.pages.find((page) => page.title == key);
-        const added = createObjectBindings(obj, filter[key], tab, false, path + '.');
-
-        // Remove tab if no bindings were added
-        if (!added) tabs.pages.splice(tabs.pages.indexOf(tab), 1);
-        // Add bindings to the bindings object otherwise
-        else Object.assign(bindingMap, added);
+  function createBindings(nodes: BindingNode[], parent: ContainerApi, root = false) {
+    for (const node of nodes.filter((node) => !node.children)) {
+      bindingMap[node.path] = createBinding(node, parent);
+    }
+    const branches = nodes.filter((node) => node.children);
+    if (root && branches.length > 1) {
+      const groups = [
+        branches.filter((node) => !SYSTEM_ROOTS.includes(node.key)),
+        RUNTIME_ROOTS.flatMap((key) => branches.filter((node) => node.key === key)),
+        CANVAS_ROOTS.flatMap((key) => branches.filter((node) => node.key === key)),
+      ];
+      for (const group of groups) {
+        if (!group.length) continue;
+        const tabs = parent.addTab({ pages: group.map(({ key }) => ({ title: key })) });
+        group.forEach((node, index) => createBindings(node.children, tabs.pages[index]));
+      }
+    } else {
+      for (const node of branches) {
+        const title = /^\d+$/.test(node.key) ? `[${node.key}]` : node.key;
+        const folder = parent.addFolder({ title, expanded: false });
+        createBindings(node.children, folder);
+        parent.addBlade({ view: 'separator' });
       }
     }
   }
 
-  function createPrimitiveBinding(
-    obj: any,
-    key: string,
-    value: any,
-    path: string,
-    parent: ContainerApi,
-  ) {
-    let bindingParams = paths.getPathBindingParams(path);
-    const color = Color.resolve(value);
-    const isColor = !!color || bindingParams?.view == 'color';
-    const textarea = bindingParams?.textarea;
+  function createBinding(node: BindingNode, parent: ContainerApi): BindingApi {
+    const { object, key, value, path, axes } = node;
+    let params: BindingParams = { ...node.params };
+    if (typeof value === 'number' && !params.options && !params.view) {
+      params = { ...inferNumberParams(value, path), ...params };
+      if (node.params.step !== undefined && node.params.pointerScale === undefined) {
+        delete params.pointerScale;
+      }
+    } else if (axes?.includes('x') && isSettingsObject(value)) {
+      for (const axis of axes) {
+        const axisValue = value[axis];
+        if (typeof axisValue !== 'number')
+          throw new TypeError(`Invalid vector axis "${path}.${axis}"`);
+        const overrides = {
+          ...numberParams(params),
+          ...(isSettingsObject(params[axis]) ? params[axis] : {}),
+          ...numberParams(getParams(`${path}.${axis}`)),
+        };
+        const axisParams: BindingParams = { ...inferNumberParams(axisValue, path), ...overrides };
+        if (overrides.step !== undefined && overrides.pointerScale === undefined) {
+          delete axisParams.pointerScale;
+        }
+        validateNumberParams(axisParams, `${path}.${axis}`);
+        params[axis] = axisParams;
+      }
+    } else if (axes?.includes('r') && isSettingsObject(value)) {
+      const rgb = ['r', 'g', 'b']
+        .map((axis) => value[axis])
+        .filter((v): v is number => typeof v === 'number');
+      if (rgb.every((v) => v >= 0 && v <= 1) && rgb.some((v) => !Number.isInteger(v))) {
+        params.color = { type: 'float', ...(isSettingsObject(params.color) ? params.color : {}) };
+      }
+    }
+    validateNumberParams(params, path);
+    const textarea = params.textarea;
+    delete params.textarea;
+    if (textarea) params = { rows: 3, ...params, multiline: true, readonly: true };
 
-    if (textarea)
-      bindingParams = {
-        rows: 3,
-        ...bindingParams,
-        multiline: true,
-        readonly: true,
-      };
-
-    let binding: BindingApi;
-    if (value == null) obj[key] = ''; // Default to string if null
-    if (color) obj[key] = color.string; //  Use rgba for colors
-
-    if (bindingParams?.options)
-      // List controller
-      binding = parent.addBinding(obj, key, bindingParams);
-    else if (typeof value == 'number') {
-      // Number controller
-      binding = parent.addBinding(obj, key, {
-        min: 0,
-        max: value.maxValue(),
-        step: value.stepValue(),
-        ...bindingParams,
-      });
-    } else if (isColor) {
-      binding = parent.addBinding(obj, key, {
-        view: 'color',
-        color: { alpha: true },
-        ...bindingParams,
-      });
-    } else {
-      // Any other controller
-      binding = parent.addBinding(obj, key, bindingParams);
+    function readValue() {
+      const current = object[key];
+      if (isSettingsObject(current)) return { ...current };
+      if (
+        typeof current === 'string' &&
+        !params.readonly &&
+        !params.options &&
+        params.view !== 'text'
+      ) {
+        const name = current.toLowerCase();
+        if (Object.hasOwn(ColorRGBAs, name)) return ColorRGBAs[name].string;
+      }
+      return current;
     }
 
-    if (textarea) initTextarea(binding, obj, key, path);
-
-    binding.on('change', (ev) => {
-      _onChange(path, ev.value);
+    // Tweakpane writes constrained values back even during refresh. Bind a view
+    // buffer instead, committing to settings only for actual control changes.
+    const target = { [key]: readValue() };
+    if (params.readonly) Object.defineProperty(target, key, { get: readValue });
+    let synchronizing = true;
+    let binding: BindingApi;
+    try {
+      binding = parent.addBinding(target, key, params);
+    } catch (cause) {
+      throw new Error(`Cannot bind settings path "${path}"`, { cause });
+    }
+    const refresh = binding.refresh.bind(binding);
+    binding.refresh = () => {
+      synchronizing = true;
+      try {
+        if (!params.readonly) target[key] = readValue();
+        refresh();
+      } finally {
+        synchronizing = false;
+      }
+    };
+    synchronizing = false;
+    binding.on('change', () => {
+      if (synchronizing || params.readonly) return;
+      const next = target[key];
+      const previous = object[key];
+      const components = axes && isSettingsObject(next) ? axes.map((axis) => next[axis]) : [next];
+      if (
+        components.some((component) => typeof component === 'number' && !Number.isFinite(component))
+      ) {
+        console.error(`[SketchPane.autoBind] Rejected non-finite edit at "${path}"`);
+        binding.refresh();
+        return;
+      }
+      if (axes && isSettingsObject(previous) && isSettingsObject(next)) {
+        const changed = axes.filter((axis) => !Object.is(previous[axis], next[axis]));
+        for (const axis of changed) previous[axis] = next[axis];
+        for (const axis of changed) {
+          onChange(new SketchSettingsChange(`${path}.${axis}`, next[axis]));
+        }
+      } else {
+        object[key] = next;
+        onChange(new SketchSettingsChange(path, next));
+      }
     });
 
-    if (value == null) obj[key] = null;
-
+    if (textarea) initTextarea(binding, object, key, path);
     return binding;
   }
 
-  function initTextarea(binding: BindingApi, obj: any, key: string, path: string) {
-    (binding.controller.valueController.value as MonitorBindingValue<any>).ticker.disabled = true;
+  function initTextarea(binding: BindingApi, object: SettingsObject, key: string, path: string) {
+    const value = binding.controller.value;
+    if (
+      'ticker' in value &&
+      value.ticker &&
+      typeof value.ticker === 'object' &&
+      'disabled' in value.ticker
+    ) {
+      value.ticker.disabled = true;
+    }
     const textarea = jQuery(binding.element).find('textarea');
-
-    textarea.removeAttr('readonly').on('change', (ev) => {
-      obj[key] = ev.target.value;
-      _onChange(path, ev.target.value);
-    });
-
-    equationTextArea(textarea[0], (value) => {
-      obj[key] = value;
-      _onChange(path, value);
-    });
+    const commit = (text: string) => {
+      object[key] = text;
+      onChange(new SketchSettingsChange(path, text));
+    };
+    textarea.removeAttr('readonly').on('change', (event) => commit(event.target.value));
+    equationTextArea(textarea[0], commit);
   }
 }
-function isPrimitive(value: any): boolean {
-  return (
-    typeof value != 'function' && (typeof value !== 'object' || value == null || value?.__primitive)
+
+function isSettingsObject(value: unknown): value is SettingsObject {
+  if (!value || typeof value !== 'object') return false;
+  const prototype = Object.getPrototypeOf(value);
+  return Array.isArray(value) || prototype === Object.prototype || prototype === null;
+}
+
+function nativeAxes(value: SettingsObject): string[] | undefined {
+  const keys = Object.keys(value);
+  const shapes = [
+    ['x', 'y'],
+    ['x', 'y', 'z'],
+    ['x', 'y', 'z', 'w'],
+    ['r', 'g', 'b'],
+    ['r', 'g', 'b', 'a'],
+  ];
+  return shapes.find(
+    (shape) =>
+      shape.length === keys.length &&
+      shape.every((key) => typeof value[key] === 'number' && Number.isFinite(value[key])),
   );
+}
+
+function numberParams(params: BindingParams): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(params).filter(([key]) =>
+      ['min', 'max', 'step', 'format', 'keyScale', 'pointerScale'].includes(key),
+    ),
+  );
+}
+
+function canUseNativeControl(node: BindingNode) {
+  if (node.params.readonly) return false;
+  if (node.axes.includes('r') && Object.keys(numberParams(node.params)).length) return false;
+  const axisKeys = node.axes.includes('x')
+    ? ['min', 'max', 'step', 'format', 'keyScale', 'pointerScale', 'inverted']
+    : [];
+  return node.children.every((child) =>
+    [...new Set([...Object.keys(node.params), ...Object.keys(child.params)])].every(
+      (key) => axisKeys.includes(key) || Object.is(node.params[key], child.params[key]),
+    ),
+  );
+}
+
+function validateNumberParams(params: BindingParams, path: string) {
+  for (const key of ['min', 'max', 'step']) {
+    const value: unknown = params[key];
+    if (value !== undefined && (typeof value !== 'number' || !Number.isFinite(value))) {
+      throw new TypeError(`Invalid ${key} for settings path "${path}": expected a finite number`);
+    }
+  }
+  if (typeof params.step === 'number' && params.step <= 0) {
+    throw new RangeError(`Invalid step for settings path "${path}": expected a positive number`);
+  }
+  if (params.min !== undefined && params.max !== undefined && params.min > params.max) {
+    throw new RangeError(`Invalid range for settings path "${path}": min exceeds max`);
+  }
 }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SketchPaths } from '../src/types/sketch/SketchPaths.js';
+import type { SketchPaneBindings } from '../src/runtime/sketchpane/SketchPane.options.js';
 
 test('binding patterns compose from general to specific', () => {
   const paths = new SketchPaths({
@@ -88,4 +89,13 @@ test('parameters inherit into settings paths absent from the binding configurati
   assert.equal(paths.getPathBindingParams('group.signed.unknown'), null);
   assert.equal(paths.getPathBindingParams('group.speed').step, 0.01);
   assert.equal(paths.getPathBindingParams('group.signed.speed').step, 0.01);
+});
+
+test('typed object bindings can mix parent metadata and settings named label', () => {
+  const bindings: SketchPaneBindings<{ layer: { label: string; value: number } }> = {
+    layer: { min: -1, label: { view: 'text' }, value: { step: 0.25 } },
+  };
+  const paths = new SketchPaths({ bindings });
+  assert.deepEqual(paths.getPathBindingParams('layer.value'), { min: -1, step: 0.25 });
+  assert.deepEqual(paths.getPathBindingParams('layer.label'), { min: -1, view: 'text' });
 });

@@ -1,5 +1,3 @@
-import type { BindingParams } from '@tweakpane/core';
-
 const countNames = new Set([
   'count',
   'counts',
@@ -35,7 +33,10 @@ const continuousNames = new Set([
   'smoothing',
 ]);
 
-export function inferNumberParams(value: number, path: string): BindingParams {
+export function inferNumberParams(
+  value: number,
+  path: string,
+): { step: number; pointerScale: number; format: (number: number) => string } {
   if (!Number.isFinite(value)) throw new RangeError(`Non-finite number at "${path}"`);
 
   const name =
@@ -57,10 +58,15 @@ export function inferNumberParams(value: number, path: string): BindingParams {
     const places = Math.max(0, (coefficient.split('.')[1]?.length ?? 0) - Number(exponent));
     step = Math.min(step, 10 ** -places || Number.MIN_VALUE);
   }
+  // Unit steps cannot change doubles beyond the safe integer range.
+  if (Math.abs(value) >= 2 ** 53) {
+    step = Math.max(step, 2 ** (Math.floor(Math.log2(Math.abs(value))) - 52));
+  }
 
   // Tweakpane's default formatter only accounts for ten fractional digits.
   return {
     step,
+    pointerScale: Math.max(Number.MIN_VALUE, 10 ** (Math.floor(Math.log10(step)) - 1)),
     format: (number: number) =>
       Number.isInteger(number) ? number.toString() : Number(number.toPrecision(15)).toString(),
   };

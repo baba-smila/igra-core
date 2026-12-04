@@ -48,7 +48,6 @@ export type SketchPaneBindings<T extends object = any> = {
     : SketchPaneBindingParams;
 };
 export type SketchPaneObjectBindings<T extends object = any> =
-  | SketchPaneBindingParams
-  | (SketchPaneBindingParams & SketchPaneBindings<T>);
+  SketchPaneBindingParams | SketchPaneBindings<T>;
 // | PaneBindingParams
 // | ReplaceValuesWithArrays<T, PaneBindingParams>;

@@ -67,6 +67,72 @@ Injected via Vite `define`, no import needed:
 - `CONFIG` — resolved project config
 - `DEFAULTS` — global sketch defaults
 
+## Automatic settings controls
+
+The sketch pane automatically binds strings, booleans, finite numbers, nested
+plain objects, and array elements. Empty/null values are omitted. Unsupported
+values, accessors, and cycles produce path-specific warnings without blocking
+valid controls.
+
+Numeric defaults never invent limits. Integral count-like names (`count`,
+`frames`, `seed`, etc.) use step `1`; continuous name tokens (`speed`, `scale`,
+`angle`, etc.) allow fractional edits even at `0` or `1`. Unknown integral values
+use step `1` (or representable spacing for very large numbers). Decimals use
+step `0.01` or finer when their precision requires it:
+`0.125` gets `0.001`, and `1e-20` gets `1e-20`. Inference and formatting use
+15 significant digits to suppress floating-point noise; integer formatting
+preserves all digits. Numeric strings remain strings.
+
+Configure controls through sketch options:
+
+```ts
+{
+  bindings: {
+    speed: { min: -2, max: 2, step: 0.001 },
+    offset: { x: { step: 0.1 }, y: { step: 0.01 } },
+    tint: { color: { type: 'float' } },
+    group: {
+      step: 0.1,
+      independent: { preventInherit: true },
+    },
+  },
+  ignore: ['internal.*'],
+}
+```
+
+Precedence is inferred defaults, then shared rules, then sketch metadata. Within
+each set of rules, ancestor parameters inherit into descendants; deeper matches
+win, and exact matches override wildcards at the same depth. `preventInherit`
+stops ancestor parameters at that branch, while its own parameters can still
+inherit. Directly matching shared rules remain available. Configured ranges,
+including the existing shared opacity range, still produce sliders.
+
+Exact numeric `{x,y[,z[,w]]}` and `{r,g,b[,a]}` objects use native point/color
+controls. Extra fields, partial exclusions, or incompatible component metadata
+keep scalar folders instead. Fractional RGB components entirely within `[0,1]`
+select float colors; all-integral RGB is ambiguous and defaults to byte colors,
+so specify `color.type` for float colors such as `{r:1,g:0,b:0}`. Arrays retain
+indexed controls; structural editing and settings-shape HMR are not provided.
+
+Creating or refreshing controls never writes into settings, even when configured
+constraints would clamp them. Constraints apply to the control's displayed value
+and subsequent edits. Color strings and object identities remain unchanged until
+an edit; edited color strings may be serialized into Tweakpane's color syntax.
+Composite edits emit component paths such as `offset.x`. Call `refresh()` after
+changing settings programmatically, as with ordinary Tweakpane bindings.
+
+Regression checks (from `core`):
+
+```powershell
+node --import tsx --test tests\SketchPaths.test.ts tests\SketchPane.numbers.test.ts
+pnpm exec tsc --noEmit
+pnpm exec vite --host 127.0.0.1 --port 4178 --strictPort
+```
+
+Open `http://127.0.0.1:4178/tests/autoBind.html` for the real-Tweakpane browser
+regressions. They exercise construction, refresh, control edits, exclusions,
+native controls, inheritance, arrays, and invalid input.
+
 ## Plugins
 
 Sketches declare plugins/resources in settings; instances arrive in props:
