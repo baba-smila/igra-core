@@ -30,3 +30,19 @@ export function mergeSettings<T extends object>(baseline: T, partial: object): T
     Array.isArray(value) ? _.cloneDeep(value) : undefined,
   );
 }
+
+export function changedSettingsPaths(before: object, after: object): string[] {
+  const paths: string[] = [];
+  function visit(left: unknown, right: unknown, path: string) {
+    if (_.isEqual(left, right)) return;
+    if (isPlainObject(left) && isPlainObject(right)) {
+      for (const key of new Set([...Object.keys(left), ...Object.keys(right)])) {
+        visit(left[key], right[key], path ? `${path}.${key}` : key);
+      }
+    } else {
+      paths.push(path);
+    }
+  }
+  visit(before, after, '');
+  return paths;
+}
