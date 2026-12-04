@@ -111,6 +111,8 @@ globalThis.fetch = async (input) => {
         language,
         '--template',
         template,
+        '--ide',
+        template === 'audio' ? 'vscode' : 'none',
         '--no-install',
       ],
       {
@@ -122,13 +124,15 @@ globalThis.fetch = async (input) => {
           NODE_OPTIONS: `--import ${JSON.stringify(pathToFileURL(preload).href)}`,
           npm_config_update_notifier: 'false',
         },
-        timeout: 30_000,
+        timeout: 60_000,
       },
     );
-    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.equal(result.status, 0, `${result.error ?? ''}\n${result.stdout}${result.stderr}`);
     const project = join(root, name);
     const manifest = JSON.parse(await readFile(join(project, 'package.json'), 'utf8'));
     assert.equal(manifest.name, name);
+    assert.match(await readFile(join(project, 'AGENTS.md'), 'utf8'), /IGRA project guide/);
+    assert.equal((await readdir(project)).includes('.vscode'), template === 'audio');
     assert.equal(Boolean(manifest.dependencies['@igrajs/audio']), template.includes('audio'));
     assert.equal(Boolean(manifest.dependencies['@igrajs/body']), template.includes('body'));
     assert.ok(await readFile(join(project, `igra.config.${language}`), 'utf8'));

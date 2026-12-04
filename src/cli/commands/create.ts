@@ -9,6 +9,7 @@ import type { CLIInput } from '../types.js';
 import { createCLIInput } from '../utils.js';
 import {
   assertDestinationAvailable,
+  fetchProjectIDEFiles,
   fetchProjectScaffold,
   fetchTemplateCatalog,
   replaceTemplateTokens,
@@ -16,6 +17,7 @@ import {
 } from '../createTemplates.js';
 import type {
   GeneratedFile,
+  ProjectIDE,
   TemplateInfo,
   TemplateKind,
   TemplateLanguage,
@@ -85,6 +87,7 @@ export async function createProject(
   await assertDestinationAvailable(destination);
 
   const language = await resolveLanguage(flags.language, undefined);
+  const ide = await resolveProjectIDE(flags.ide);
   const sketchCatalog = await fetchTemplateCatalog('sketch');
   const sketchTemplate = await selectTemplate(sketchCatalog.templates, flags.template, 'sketch');
   const replacements = {
@@ -92,6 +95,7 @@ export async function createProject(
     coreVersion: PACKAGE.version,
   };
   const projectFiles = await fetchProjectScaffold(language, replacements);
+  const ideFiles = await fetchProjectIDEFiles(ide, language, replacements);
   const sketchFiles = await sketchCatalog.render(sketchTemplate.id, language, {
     ...replacements,
     name: 'main',
@@ -100,6 +104,7 @@ export async function createProject(
 
   const files = [
     ...projectFiles,
+    ...ideFiles,
     ...sketchFiles.map((file) => ({
       ...file,
       path: `src/sketches/main/${file.path}`,
@@ -189,6 +194,9 @@ export async function createSketch(
   providedName: string | undefined,
   flags: CreateFlags,
 ): Promise<void> {
+  if (flags.ide !== undefined) {
+    throw new Error('--ide is only supported when creating a project.');
+  }
   const sketchName = await getName(providedName, 'sketch');
   validateSketchName(sketchName);
 
@@ -219,6 +227,50 @@ export async function createSketch(
   await writeGeneratedFiles(sketchDirectory, files);
   if (updatedPackage !== undefined) await writeFile(packagePath, updatedPackage);
   console.log(`Created ${language.toUpperCase()} sketch "${sketchName}" at ${sketchDirectory}.`);
+}
+
+const PROJECT_IDES: ProjectIDE[] = ['vscode', 'cursor', 'windsurf', 'jetbrains', 'none'];
+
+export function detectProjectIDE(env: NodeJS.ProcessEnv): ProjectIDE | undefined {
+  const terminal = env.TERM_PROGRAM?.toLowerCase();
+  if (terminal === 'cursor' || terminal === 'windsurf') return terminal;
+  if (env.TERMINAL_EMULATOR === 'JetBrains-JediTerm') return 'jetbrains';
+
+  // VS Code forks commonly identify TERM_PROGRAM as "vscode"; use the executable instead.
+  const executable = env.VSCODE_GIT_ASKPASS_NODE?.replace(/\\/g, '/').toLowerCase();
+  const name = executable
+    ?.split('/')
+    .pop()
+    ?.replace(/\.exe$/, '');
+  if (name === 'code' || name === 'code-insiders') return 'vscode';
+  if (name === 'cursor' || name === 'windsurf') return name;
+  return undefined;
+}
+
+async function resolveProjectIDE(requested: string | undefined): Promise<ProjectIDE> {
+  if (requested !== undefined) {
+    const ide = PROJECT_IDES.find((candidate) => candidate === requested.toLowerCase());
+    if (!ide) {
+      throw new Error(`Unsupported IDE "${requested}". Choose ${PROJECT_IDES.join(', ')}.`);
+    }
+    return ide;
+  }
+
+  const detected = detectProjectIDE(process.env);
+  if (detected) {
+    console.log(`Detected IDE: ${detected}. Use --ide to override.`);
+    return detected;
+  }
+  if (!isInteractive()) {
+    console.log(
+      'IDE could not be detected; no editor files will be added. Use --ide to select one.',
+    );
+    return 'none';
+  }
+  const selected = await promptChoice('IDE', PROJECT_IDES, 'none');
+  const ide = PROJECT_IDES.find((candidate) => candidate === selected);
+  if (!ide) throw new Error(`Unsupported IDE "${selected}".`);
+  return ide;
 }
 
 async function getName(providedName: string | undefined, kind: TemplateKind): Promise<string> {

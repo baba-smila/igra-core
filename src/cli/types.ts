@@ -10,6 +10,7 @@ export type CLIInput = {
     project?: string;
     language?: string;
     template?: string;
+    ide?: string;
     install?: boolean;
     config?: string;
     logLevel?: string;

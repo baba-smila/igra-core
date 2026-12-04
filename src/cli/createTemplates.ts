@@ -4,6 +4,7 @@ import * as ts from 'typescript';
 
 export type TemplateKind = 'project' | 'sketch';
 export type TemplateLanguage = 'ts' | 'js';
+export type ProjectIDE = 'vscode' | 'cursor' | 'windsurf' | 'jetbrains' | 'none';
 
 export interface TemplateInfo {
   id: string;
@@ -59,6 +60,32 @@ export async function fetchProjectScaffold(
   );
   if (files.length === 0) {
     throw new Error(`No project scaffold files were found in ${REPOSITORY}/${prefix}.`);
+  }
+  if (!files.some((file) => file.path === 'AGENTS.md')) {
+    throw new Error(`The project scaffold is missing AGENTS.md in ${REPOSITORY}/${prefix}.`);
+  }
+  return files;
+}
+
+export async function fetchProjectIDEFiles(
+  ide: ProjectIDE,
+  language: TemplateLanguage,
+  replacements: Record<string, string>,
+): Promise<GeneratedFile[]> {
+  if (ide === 'none') return [];
+
+  const template = ide === 'jetbrains' ? 'jetbrains' : 'vscode';
+  const prefix = `templates/ide/${template}/`;
+  const filePaths = (await fetchTemplatePaths()).filter((filePath) => filePath.startsWith(prefix));
+  const files = await renderTemplateFiles(
+    filePaths,
+    prefix,
+    language,
+    replacements,
+    'IDE template',
+  );
+  if (files.length === 0) {
+    throw new Error(`No IDE template files were found in ${REPOSITORY}/${prefix}.`);
   }
   return files;
 }

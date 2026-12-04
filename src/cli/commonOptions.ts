@@ -17,6 +17,7 @@ Command.prototype.withCommonOptions = function () {
 Command.prototype.withCommandCreateOptions = function () {
   return this.option('--language <language>', 'Language to generate: ts or js')
     .option('--template <template>', 'Template id to use')
+    .option('--ide <ide>', 'Project editor: vscode, cursor, windsurf, jetbrains, or none')
     .option('--install', 'Install project dependencies after creation');
 };
 

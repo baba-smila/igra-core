@@ -20,6 +20,13 @@ Use `npm create igra` for interactive creation, or `--language js` for JavaScrip
 Forward generator flags after `--`. The initializer requires the published
 `create-igra` package and a matching core release.
 
+Project creation includes a root `AGENTS.md` with IGRA guidance. Use
+`--ide vscode|cursor|windsurf|jetbrains|none` to select editor configuration.
+Without the flag, a recognizable integrated terminal is detected; otherwise
+interactive creation asks, and non-interactive creation adds no editor-specific
+files. VS Code, Cursor, and Windsurf share launch configurations, while
+JetBrains receives npm run configurations. `--ide` applies only to projects.
+
 A sketch project has an `igra.config.ts`:
 
 ```ts
