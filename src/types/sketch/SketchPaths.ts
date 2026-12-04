@@ -8,8 +8,7 @@ import { getArray, isNullOrUndefined } from '@igrajs/core/misc.js';
 import '@igrajs/core/extensions/index.js';
 import _ from 'lodash';
 import { BindingParams } from 'tweakpane';
-import { filterObject } from '@igrajs/core/object.js';
-import { filterMatch, findMatch, matchFromArray, someMatch } from '@igrajs/core/regex.js';
+import { filterMatch, matchFromArray, someMatch } from '@igrajs/core/regex.js';
 import { distinct } from '@igrajs/core/array.js';
 
 export class SketchPaths<T extends object = any> {
@@ -93,11 +92,10 @@ export class SketchPaths<T extends object = any> {
 
     const predicate = matchFromArray(path);
 
-    const bindingParams = this._flatBindingEntries.find(predicate);
+    const matches = this._flatBindingEntries.filter(predicate);
+    if (!matches.length) return null;
 
-    if (!bindingParams) return null;
-
-    return { ...(bindingParams[1] ?? {}) };
+    return Object.assign({}, ...matches.map(([, params]) => params));
   }
 
   private prepare?() {
@@ -120,12 +118,26 @@ export class SketchPaths<T extends object = any> {
     'hidden',
     'disabled',
     'label',
+    'color',
+    'expanded',
+    'index',
+    'multiline',
+    'rows',
+    'textarea',
+    'interval',
+    'bufferSize',
+    'tag',
+    'x',
+    'y',
+    'z',
+    'w',
   ];
 
   private flattenBindings?() {
-    if (!this.bindings) return {};
+    this._flatBindingEntries = [];
+    if (!this.bindings) return;
 
-    const flatBindings: SketchPaneBindings<T> = {};
+    const flatBindings: Record<string, BindingParams> = {};
 
     // Recursively flatten the bindings
     const flatten = (
@@ -133,33 +145,36 @@ export class SketchPaths<T extends object = any> {
       parentBindingParams?: BindingParams,
       path = '',
     ) => {
-      let params: BindingParams;
-      if (path) {
-        params = filterObject(obj, (key) => isBindingParam(key)) as any;
+      const ownParams = Object.fromEntries(
+        Object.entries(obj).filter(([key]) => isBindingParam(key)),
+      );
+      const params = {
+        ...(obj.preventInherit ? {} : parentBindingParams),
+        ...ownParams,
+      };
+      if (path && Object.keys(params).length) flatBindings[path] = params;
 
-        if (parentBindingParams)
-          params = {
-            ...parentBindingParams,
-            ...(params ?? {}),
-          } as any;
-
-        if (params) flatBindings[path] = params;
-      }
-
-      for (const key in filterObject(obj, (key) => !isBindingParam(key))) {
-        const value = obj[key];
-
-        if (typeof value === 'object' && !Array.isArray(value) && value)
-          flatten(value as any, params, `${path}${path ? '.' : ''}${key}`);
+      for (const [key, value] of Object.entries(obj)) {
+        // Axis parameters also describe a scalar binding when the parent is a folder.
+        const axis = ['x', 'y', 'z', 'w'].includes(key);
+        if ((!isBindingParam(key) || axis) && key !== 'preventInherit' && isBindingObject(value))
+          flatten(value, params, `${path}${path ? '.' : ''}${key}`);
       }
     };
 
     flatten(this.bindings);
 
-    this._flatBindingEntries = Object.entries(flatBindings);
+    this._flatBindingEntries = Object.entries(flatBindings).sort(([a], [b]) => {
+      const exact = Number(!a.includes('*')) - Number(!b.includes('*'));
+      return exact || a.replace(/\*/g, '').length - b.replace(/\*/g, '').length;
+    });
 
     function isBindingParam(prop: string) {
       return SketchPaths._bindingParamProps.includes(prop);
+    }
+
+    function isBindingObject(value: unknown): value is SketchPaneObjectBindings {
+      return _.isPlainObject(value);
     }
   }
 

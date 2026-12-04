@@ -39,6 +39,7 @@ export type SketchPaneButtonsRow = {
 export type SketchPaneButtons = SketchPaneButtonsRow[];
 
 export type SketchPaneBindingParams = BindingParams & {
+  /** Stop inheriting ancestor binding parameters at this branch. */
   preventInherit?: boolean;
 };
 export type SketchPaneBindings<T extends object = any> = {
