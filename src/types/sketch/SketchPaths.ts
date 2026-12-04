@@ -90,12 +90,25 @@ export class SketchPaths<T extends object = any> {
   getPathBindingParams?(path: AnyPath<T>) {
     if (!this.bindings) return null;
 
-    const predicate = matchFromArray(path);
-
-    const matches = this._flatBindingEntries.filter(predicate);
+    const parts = String(path).split('.');
+    const ancestors = parts.map((_, index) => parts.slice(0, index + 1).join('.'));
+    const matchDepth = (pattern: string) =>
+      ancestors.findLastIndex((ancestor) => matchFromArray(ancestor)(pattern));
+    const boundary = Math.max(-1, ...this._inheritanceBoundaries.map(matchDepth));
+    const matches = this._flatBindingEntries
+      .map(([pattern, params]) => ({ pattern, params, depth: matchDepth(pattern) }))
+      .filter(({ depth }) => depth >= 0 && depth >= boundary)
+      .sort((a, b) => {
+        const exact = Number(!a.pattern.includes('*')) - Number(!b.pattern.includes('*'));
+        return (
+          a.depth - b.depth ||
+          exact ||
+          a.pattern.replace(/\*/g, '').length - b.pattern.replace(/\*/g, '').length
+        );
+      });
     if (!matches.length) return null;
 
-    return Object.assign({}, ...matches.map(([, params]) => params));
+    return Object.assign({}, ...matches.map(({ params }) => params));
   }
 
   private prepare?() {
@@ -106,10 +119,14 @@ export class SketchPaths<T extends object = any> {
 
   // Reserved Tweakpane properties that should not be flattened
   private _flatBindingEntries?: [string, BindingParams][] = [];
+  private _inheritanceBoundaries?: string[] = [];
   private static _bindingParamProps = [
     'min',
     'max',
     'step',
+    'keyScale',
+    'pointerScale',
+    'inverted',
     'options',
     'picker',
     'view',
@@ -135,42 +152,42 @@ export class SketchPaths<T extends object = any> {
 
   private flattenBindings?() {
     this._flatBindingEntries = [];
+    this._inheritanceBoundaries = [];
     if (!this.bindings) return;
 
     const flatBindings: Record<string, BindingParams> = {};
 
     // Recursively flatten the bindings
-    const flatten = (
-      obj: SketchPaneObjectBindings,
-      parentBindingParams?: BindingParams,
-      path = '',
-    ) => {
-      const ownParams = Object.fromEntries(
-        Object.entries(obj).filter(([key]) => isBindingParam(key)),
-      );
-      const params = {
-        ...(obj.preventInherit ? {} : parentBindingParams),
-        ...ownParams,
-      };
-      if (path && Object.keys(params).length) flatBindings[path] = params;
+    const flatten = (obj: SketchPaneObjectBindings, path = '') => {
+      const ownParams = path
+        ? Object.fromEntries(
+            Object.entries(obj).filter(([key, value]) => isBindingParam(key, value)),
+          )
+        : {};
+      if (path && obj.preventInherit) this._inheritanceBoundaries.push(path);
+      if (path && Object.keys(ownParams).length) flatBindings[path] = ownParams;
 
       for (const [key, value] of Object.entries(obj)) {
         // Axis parameters also describe a scalar binding when the parent is a folder.
         const axis = ['x', 'y', 'z', 'w'].includes(key);
-        if ((!isBindingParam(key) || axis) && key !== 'preventInherit' && isBindingObject(value))
-          flatten(value, params, `${path}${path ? '.' : ''}${key}`);
+        if (
+          (!path || !isBindingParam(key, value) || axis) &&
+          key !== 'preventInherit' &&
+          isBindingObject(value)
+        )
+          flatten(value, `${path}${path ? '.' : ''}${key}`);
       }
     };
 
     flatten(this.bindings);
 
-    this._flatBindingEntries = Object.entries(flatBindings).sort(([a], [b]) => {
-      const exact = Number(!a.includes('*')) - Number(!b.includes('*'));
-      return exact || a.replace(/\*/g, '').length - b.replace(/\*/g, '').length;
-    });
+    this._flatBindingEntries = Object.entries(flatBindings);
 
-    function isBindingParam(prop: string) {
-      return SketchPaths._bindingParamProps.includes(prop);
+    function isBindingParam(prop: string, value: unknown) {
+      if (!SketchPaths._bindingParamProps.includes(prop)) return false;
+      if (!isBindingObject(value)) return true;
+      if (['options', 'x', 'y', 'z', 'w'].includes(prop)) return true;
+      return prop === 'color' && Object.keys(value).every((key) => ['type', 'alpha'].includes(key));
     }
 
     function isBindingObject(value: unknown): value is SketchPaneObjectBindings {

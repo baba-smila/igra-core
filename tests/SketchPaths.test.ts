@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { SketchPaths } from './SketchPaths.js';
+import { SketchPaths } from '../src/types/sketch/SketchPaths.js';
 
 test('binding patterns compose from general to specific', () => {
   const paths = new SketchPaths({
@@ -51,8 +51,41 @@ test('object-valued native parameters are not flattened into settings paths', ()
     color: { type: 'float', alpha: true },
     expanded: true,
   });
-  assert.equal(paths.getPathBindingParams('tint.color.type'), null);
+  assert.deepEqual(
+    paths.getPathBindingParams('tint.color.type'),
+    paths.getPathBindingParams('tint'),
+  );
   assert.deepEqual(paths.getPathBindingParams('position').x, { step: 0.01 });
   assert.equal(paths.getPathBindingParams('position.x').step, 0.01);
   assert.deepEqual(paths.getPathBindingParams('equation'), { textarea: true, rows: 5 });
+});
+
+test('settings named after binding parameters still accept binding metadata', () => {
+  const paths = new SketchPaths({
+    bindings: {
+      label: { view: 'text' },
+      color: { color: { type: 'float' } },
+      settings: { step: { step: 0.1 }, label: { view: 'text' } },
+    },
+  });
+  assert.deepEqual(paths.getPathBindingParams('label'), { view: 'text' });
+  assert.deepEqual(paths.getPathBindingParams('color'), { color: { type: 'float' } });
+  assert.deepEqual(paths.getPathBindingParams('settings.step'), { step: 0.1 });
+  assert.deepEqual(paths.getPathBindingParams('settings.label'), { view: 'text' });
+});
+
+test('parameters inherit into settings paths absent from the binding configuration', () => {
+  const paths = new SketchPaths({
+    bindings: {
+      group: {
+        step: 0.5,
+        signed: { preventInherit: true },
+      },
+      '*speed': { step: 0.01 },
+    },
+  });
+  assert.equal(paths.getPathBindingParams('group.unknown').step, 0.5);
+  assert.equal(paths.getPathBindingParams('group.signed.unknown'), null);
+  assert.equal(paths.getPathBindingParams('group.speed').step, 0.01);
+  assert.equal(paths.getPathBindingParams('group.signed.speed').step, 0.01);
 });
