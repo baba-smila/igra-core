@@ -149,6 +149,20 @@ export function autoBind<TSettings extends SketchSettings>(
   function createBinding(node: BindingNode, parent: ContainerApi): BindingApi {
     const { object, key, value, path, axes } = node;
     let params: BindingParams = { ...node.params };
+    const options = params.options;
+    const structuredSelection =
+      isSettingsObject(value) &&
+      isSettingsObject(options) &&
+      Object.values(options).every((option) => typeof option === 'string');
+    let currentSelection: string;
+    let structuredValue = value;
+    if (structuredSelection) {
+      currentSelection = '__igra_current_selection__';
+      while (Object.values(options).includes(currentSelection)) currentSelection += '_';
+      let label = 'Current selection';
+      while (Object.hasOwn(options, label)) label += ' ';
+      params.options = { [label]: currentSelection, ...options };
+    }
     if (typeof value === 'number' && !params.options && !params.view) {
       params = { ...inferNumberParams(value, path), ...params };
       if (node.params.step !== undefined && node.params.pointerScale === undefined) {
@@ -186,6 +200,10 @@ export function autoBind<TSettings extends SketchSettings>(
 
     function readValue() {
       const current = object[key];
+      if (structuredSelection && isSettingsObject(current)) {
+        structuredValue = current;
+        return currentSelection;
+      }
       if (isSettingsObject(current)) return { ...current };
       if (
         typeof current === 'string' &&
@@ -225,6 +243,11 @@ export function autoBind<TSettings extends SketchSettings>(
       if (synchronizing || params.readonly) return;
       const next = target[key];
       const previous = object[key];
+      if (structuredSelection && next === currentSelection) {
+        object[key] = structuredValue;
+        onChange(new SketchSettingsChange(path, structuredValue));
+        return;
+      }
       const components = axes && isSettingsObject(next) ? axes.map((axis) => next[axis]) : [next];
       if (
         components.some((component) => typeof component === 'number' && !Number.isFinite(component))

@@ -330,6 +330,28 @@ test('explicit numeric lists remain list controls and commit numeric values', ()
   equal(settings.quality, 2);
 });
 
+test('structured selections preserve the model and allow selecting a string option', () => {
+  const playlist = { first: '/first.mp3', nested: { second: '/second.mp3' } };
+  const settings = { url: playlist as object | string };
+  const { map, changes } = bind(settings, {
+    bindings: { url: { options: { first: '/first.mp3', second: '/second.mp3' } } },
+  });
+  const select = map.url.element.querySelector('select');
+  assert(select, 'Missing list control');
+  assert(settings.url === playlist, 'Playlist changed during binding');
+  currentPane.refresh();
+  assert(settings.url === playlist, 'Playlist changed during refresh');
+  equal(changes, []);
+  select.selectedIndex = 2;
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+  equal(settings.url, '/second.mp3');
+  equal(changes.map(({ path }) => path), ['url']);
+  select.selectedIndex = 0;
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+  assert(settings.url === playlist, 'Playlist selection was not restored');
+  equal(changes.map(({ path }) => path), ['url', 'url']);
+});
+
 test('very large and subnormal numbers retain usable keyboard steps', () => {
   const settings = { huge: 1e20, tiny: Number.MIN_VALUE };
   const { map } = bind(settings);
