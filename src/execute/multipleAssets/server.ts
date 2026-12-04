@@ -90,26 +90,22 @@ export async function ServerMiddleWare(payload: IParameterViteServe & { data?: T
         fileObject![removeViteBase(pathname, base)] ??
         fileObject![removeViteBase(decodeURIComponent(pathname), base)];
 
-      let path = file?.path!;
-      if (file?.isSymLink) {
-        readSymlink(path, (err, linkString) => {
-          if (!err) {
-            path = resolve(file.root!, linkString);
-            handleBeforeWriteToServe(
-              {
-                res,
-                req,
-                ssr,
-                cacheOptions,
-                path,
-                file,
-                mergeMimeTypes,
-              },
-              () => next(),
-            );
-          }
-        });
+      if (!file) {
+        next();
         return;
+      }
+
+      let path = file.path;
+      if (file.isSymLink) {
+        try {
+          const linkString = await readSymlink(path);
+          path = resolve(file.root ?? '', linkString);
+        } catch (error) {
+          console.error('[multipleAssets] Failed to resolve symlink:', path, error);
+          res.statusCode = 404;
+          res.end();
+          return;
+        }
       }
       handleBeforeWriteToServe(
         {

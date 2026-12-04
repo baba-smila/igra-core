@@ -231,26 +231,21 @@ export async function buildMiddleWare(
     const pathDst = output ? replacePosixSep(join(dstFile, basename(path))) : dstFile;
     const dirnamePathDst = dirname(pathDst);
 
-    // STUB: using chain promise to handle further condition and more convenience
-    await fs.promises
-      .mkdir(dirnamePathDst, { recursive: true })
-      .then(async () => {
-        const check = await isFolder(path);
-        return !check ? fs.promises.copyFile(path!, pathDst) : null;
-      })
-      .catch(async (reason) => {
-        if (reason.code === ErrorCode.EISDIR || reason.code === ErrorCode.ERR_FS_EISDIR)
-          return await fs.promises.mkdir(dstFile);
-        else if (reason.code === ErrorCode.ENOENT && reason.path && reason.dest) {
-          readSymlink(path, async (err, linkString) => {
-            if (err) {
-              // console.error('Error reading symlink:', err);
-              // todo handle error here
-            } else {
-              await copyWithResolvedSymlinks(resolve(root!, linkString), pathDst);
-            }
-          });
-        } else throw reason;
-      });
+    try {
+      await fs.promises.mkdir(dirnamePathDst, { recursive: true });
+      if (!(await isFolder(path))) await fs.promises.copyFile(path, pathDst);
+    } catch (reason) {
+      if (!(reason instanceof Error) || !('code' in reason)) throw reason;
+
+      const error = reason as NodeJS.ErrnoException;
+      if (error.code === ErrorCode.EISDIR || error.code === ErrorCode.ERR_FS_EISDIR) {
+        await fs.promises.mkdir(dstFile);
+      } else if (error.code === ErrorCode.ENOENT && error.path && 'dest' in error && error.dest) {
+        const linkString = await readSymlink(path);
+        await copyWithResolvedSymlinks(resolve(root ?? '', linkString), pathDst);
+      } else {
+        throw error;
+      }
+    }
   }
 }

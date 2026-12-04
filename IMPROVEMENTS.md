@@ -6,11 +6,9 @@ Findings from a full architecture pass (2026-10-24). All items verified against 
 
 | # | Item | Location | Sev | Effort |
 | --- | --- | --- | --- | --- |
-| 1 | **Swallowed asset-build error** — `// todo handle error here`; asset copy failures are silently ignored | [src/execute/multipleAssets/build.ts:248](src/execute/multipleAssets/build.ts#L248) | 🔴 | S |
-| 2 | **No error containment in plugin/resource init** — `SketchRuntime.init()` awaits plugin/resource `init()` chains without try/catch; one failing plugin can kill sketch boot with an unhandled rejection | [src/runtime/class/SketchRuntime.ts](src/runtime/class/SketchRuntime.ts) | 🔴 | M |
-| 3 | **Dead file** — entire memoization module commented out; delete or revive | [src/mem.ts](src/mem.ts) | 🟢 | S |
-| 4 | **BOOT busy-polling** — `index.html` polls `window.BOOT` every 10 ms until defined; use an event/callback instead | [src/index.html](src/index.html) | 🟢 | S |
-| 5 | **Redundant validation** — `validate()` throws when `project.assets` is missing, then `assetDirsPlugin()` re-checks the same condition; consolidate | [src/execute/ExecutionContext.ts](src/execute/ExecutionContext.ts) | 🟢 | S |
+| 1 | **Boot failures lack an in-app error state** — a plugin/resource initialization failure stops boot; the `BOOT` wrapper logs the rejection to the console, but leaves the loader visible. Consider showing an actionable failure state. | [src/runtime/class/SketchRuntime.ts](src/runtime/class/SketchRuntime.ts), [src/index.html](src/index.html) | 🟡 | M |
+| 2 | **Dead file** — entire memoization module commented out; delete or revive | [src/mem.ts](src/mem.ts) | 🟢 | S |
+| 3 | **BOOT busy-polling** — `index.html` polls `window.BOOT` every 10 ms until defined; use an event/callback instead | [src/index.html](src/index.html) | 🟢 | S |
 
 ## 🏛️ Architecture
 
@@ -24,6 +22,10 @@ Findings from a full architecture pass (2026-10-24). All items verified against 
 | 6 | **Static `resourceType`** — plugins must declare resource types at class-definition time; no runtime registration. Limits plugin composition. | 🟢 | M |
 | 7 | **Unfinished React UI** — [src/runtime/ui/](src/runtime/ui/) exists but is not mounted; either wire it or remove to cut dead weight (React/Blueprint/FlexLayout are heavy deps). | 🟢 | S |
 
+## Fixed
+
+- Asset copy and symlink read failures now propagate from production builds; dev asset requests return a logged 404 if a symlink cannot be resolved.
+
 ## 🔧 DX & Tooling
 
 | # | Item | Sev | Effort |
@@ -32,11 +34,11 @@ Findings from a full architecture pass (2026-10-24). All items verified against 
 | 2 | **`//@ts-nocheck` in const.ts** ([src/const.ts:1](src/const.ts#L1)) — remove by typing the `package.json` import. | 🟢 | S |
 | 3 | **`@ts-ignore` on SCSS import** ([src/runtime/index.ts:4](src/runtime/index.ts#L4)) — declare `*.scss` modules in `style.d.ts` instead. | 🟢 | S |
 | 4 | **TODO inventory** — implement, ticket, or delete: layering system & usage example ([src/runtime/sketch.ts:14](src/runtime/sketch.ts#L14), [:42](src/runtime/sketch.ts#L42)); cross-settings types, `set/update/on/onKey`, hotkeys ([src/runtime/class/SketchLife.ts:88-95](src/runtime/class/SketchLife.ts#L88-L95)); settings HMR ([src/runtime/class/SketchRuntime.ts:288](src/runtime/class/SketchRuntime.ts#L288)); shadows ([src/art/style/apply.ts:7](src/art/style/apply.ts#L7)); equations stub ([src/math/equations/equations.ts:4](src/math/equations/equations.ts#L4)); flip render ([src/types/sketch/SketchSettings.ts:35](src/types/sketch/SketchSettings.ts#L35)) | 🟡 | varies |
-| 5 | **Zero tests** in the package — no safety net for the merge/discovery/HMR logic. | 🟡 | L |
+| 5 | **Tests are not wired to a package script** — focused Node tests exist under `tests/`, but there is no package-level test command. | 🟡 | S |
 | 6 | **NestJS + Socket.IO as core deps** for a server feature that isn't obviously used — audit and possibly slim the dependency tree (52 deps). | 🟢 | M |
 
 ## Priority shortlist
 
 1. Type-check gate on builds (DX-1) — cheapest, prevents the most silent damage.
-2. Error containment in `SketchRuntime.init()` (Bug-2) + asset-build error handling (Bug-1).
+2. Add an in-app failure state for plugin/resource initialization (Bug-1); asset-copy error propagation is fixed.
 3. `ExecutionContext` split (Arch-1) — unlocks everything else server-side.
