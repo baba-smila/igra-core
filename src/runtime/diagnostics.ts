@@ -46,12 +46,14 @@ export class RuntimeDiagnostics {
   private cursor = 0;
   private count = 0;
   private previous?: number;
+  private cadenceStart = Infinity;
   private total = 0;
   readonly extensions = new Map<string, DiagnosticExtension>();
   readonly errors: DiagnosticEvent[] = [];
 
   breakInterval = () => {
     this.previous = undefined;
+    this.cadenceStart = Infinity;
   };
 
   resetMetrics() {
@@ -63,6 +65,8 @@ export class RuntimeDiagnostics {
   }
 
   record(start: number, end: number, continuous: boolean) {
+    if (continuous && this.previous === undefined) this.cadenceStart = start;
+    if (!continuous) this.cadenceStart = Infinity;
     const intervalMs = continuous && this.previous !== undefined ? start - this.previous : null;
     this.previous = continuous ? start : undefined;
     this.buffer[this.cursor] = {
@@ -82,12 +86,16 @@ export class RuntimeDiagnostics {
       if (sample) samples.push({ ...sample });
     }
     const recent = samples.filter((sample) => sample.at >= now - RECENT_MS);
-    const cpu = recent.map((sample) => sample.cpuMs);
-    const intervals = recent.flatMap((sample) => sample.intervalMs === null ? [] : [sample.intervalMs]);
+    const cpuSamples = !running && !recent.length ? samples.slice(-1) : recent;
+    const cpu = cpuSamples.map((sample) => sample.cpuMs);
+    const intervals = recent.flatMap((sample) =>
+      sample.at < this.cadenceStart || sample.intervalMs === null ? [] : [sample.intervalMs],
+    );
     const intervalMean = mean(intervals);
-    const budgetMs = targetFps !== undefined && Number.isFinite(targetFps) && targetFps > 0
-      ? 1000 / targetFps
-      : null;
+    const budgetMs =
+      targetFps !== undefined && Number.isFinite(targetFps) && targetFps > 0
+        ? 1000 / targetFps
+        : null;
     return {
       totalRenders: this.total,
       samples,
@@ -97,11 +105,15 @@ export class RuntimeDiagnostics {
       intervalP95Ms: running ? percentile(intervals) : null,
       budgetMs,
       overBudget: budgetMs === null ? 0 : cpu.filter((ms) => ms > budgetMs).length,
-      measuredFrames: recent.length,
+      measuredFrames: cpuSamples.length,
     };
   }
 
-  setExtension(kind: DiagnosticExtension['kind'], name: string, state: DiagnosticExtension['state']) {
+  setExtension(
+    kind: DiagnosticExtension['kind'],
+    name: string,
+    state: DiagnosticExtension['state'],
+  ) {
     this.extensions.set(`${kind}.${name}`, { kind, name, state });
   }
 
@@ -109,7 +121,7 @@ export class RuntimeDiagnostics {
     this.errors.push({
       at: new Date().toISOString(),
       source,
-      message: error instanceof Error ? error.message : String(error),
+      message: (error instanceof Error ? error.message : String(error)).slice(0, 4000),
     });
     if (this.errors.length > 50) this.errors.shift();
   }

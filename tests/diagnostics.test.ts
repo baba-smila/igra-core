@@ -4,7 +4,7 @@ import { RuntimeDiagnostics } from '../src/runtime/diagnostics.js';
 
 test('counts actual renders independently of animation frame positions', () => {
   const diagnostics = new RuntimeDiagnostics();
-  for (let i = 0; i < 121; i++) diagnostics.record(i * 1000 / 60, i * 1000 / 60 + 3, true);
+  for (let i = 0; i < 121; i++) diagnostics.record((i * 1000) / 60, (i * 1000) / 60 + 3, true);
   const metrics = diagnostics.snapshot(2000, 60, true);
   assert.equal(metrics.totalRenders, 121);
   assert.ok(Math.abs(metrics.fps - 60) < 0.001);
@@ -26,6 +26,19 @@ test('pause and visibility boundaries do not become slow frames', () => {
   diagnostics.record(10040, 10041, false);
   diagnostics.record(20000, 20001, true);
   assert.equal(diagnostics.snapshot(20001, 50, true).fps, null);
+});
+
+test('short playback boundaries discard stale cadence without losing CPU history', () => {
+  const diagnostics = new RuntimeDiagnostics();
+  diagnostics.record(0, 1, true);
+  diagnostics.record(20, 21, true);
+  diagnostics.breakInterval();
+  assert.equal(diagnostics.snapshot(30, 50, true).fps, null);
+  diagnostics.record(40, 41, true);
+  assert.equal(diagnostics.snapshot(41, 50, true).fps, null);
+  diagnostics.record(50, 51, true);
+  assert.equal(diagnostics.snapshot(51, 50, true).fps, 100);
+  assert.equal(diagnostics.snapshot(51, 50, true).totalRenders, 4);
 });
 
 test('reports nearest-rank p95 and exact CPU budget violations', () => {
@@ -61,6 +74,15 @@ test('empty and stale measurements are unavailable, not zero-performance claims'
   assert.equal(metrics.cpuMeanMs, null);
   assert.equal(metrics.budgetMs, null);
   assert.equal(metrics.measuredFrames, 0);
+});
+
+test('still and paused sketches retain their latest draw cost', () => {
+  const diagnostics = new RuntimeDiagnostics();
+  diagnostics.record(0, 7, false);
+  const metrics = diagnostics.snapshot(3000, 60, false);
+  assert.equal(metrics.fps, null);
+  assert.equal(metrics.cpuMeanMs, 7);
+  assert.equal(metrics.measuredFrames, 1);
 });
 
 test('bounds errors and records explicit extension states', () => {
