@@ -23,7 +23,7 @@ export interface P5 {
   // CANVAS
   ////////////////////////
   createCanvas(w: number, h: number, renderer?: number): void;
-  resizeCanvas(w: number, h: number): void;
+  resizeCanvas(w: number, h: number, noRedraw?: boolean): void;
   noCanvas(): void;
   clear(): void;
   background(...args: any[]): void;

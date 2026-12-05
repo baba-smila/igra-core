@@ -1,7 +1,6 @@
 import { ImageType } from '../ImageType.js';
 import { SketchPaneBindings } from '@igrajs/core/runtime/sketchpane/SketchPane.options.js';
 import { VideoCodec, VideoType } from '../VideoType.js';
-import { Effects, InferEffectOptions } from '@igrajs/core/art/effects/index.js';
 import { Plugins } from '@igrajs/core/internal/types/plugins/Plugin.js';
 import { InferPluginOptions } from '@igrajs/core/internal/types/plugins/PluginOptions.js';
 import { Resources } from '@igrajs/core/resources/types/Resource.js';
@@ -26,15 +25,6 @@ export type SketchPlugins<TPlugins extends Plugins> = {
   [key in keyof TPlugins]?: InferPluginOptions<TPlugins[key]>;
 };
 
-/**
- * Represents the configuration for effects applied to a sketch.
- *
- * @template TEffects - The type of effects.
- */
-export type SketchEffects<TEffects extends Effects> = {
-  [key in keyof TEffects]?: InferEffectOptions<TEffects[key]>;
-};
-
 export type SketchDimensionsSettings = {
   /**
    * The width of the sketch.
@@ -47,7 +37,7 @@ export type SketchDimensionsSettings = {
   /**
    * The units for the dimensions (e.g., pixels, inches, centimeters, etc.).
    */
-  units?: 'px' | 'in' | 'cm' | 'mm';
+  units?: 'px' | 'in' | 'cm' | 'mm' | 'pt' | 'pc';
   /**
    * The orientation of the sketch (landscape or portrait).
    */
@@ -98,14 +88,12 @@ export const SketchDimensionsSettings: SketchDimensionsSettings = {
 
 export const SketchDimensionsSettingsBindings: SketchPaneBindings<SketchDimensionsSettings> = {
   width: {
-    step: 1,
+    step: 0.01,
     min: 0,
-    max: 2000,
   },
   height: {
-    step: 1,
+    step: 0.01,
     min: 0,
-    max: 2000,
   },
   orientation: {
     options: toObject(['landscape', 'portrait']),
@@ -115,8 +103,13 @@ export const SketchDimensionsSettingsBindings: SketchPaneBindings<SketchDimensio
   },
   pixelsPerInch: {
     step: 1,
+    min: 1,
+    max: 2400,
+  },
+  bleed: {
+    step: 0.1,
     min: 0,
-    max: 300,
+    max: 100,
   },
   pixelRatio: {
     step: 1,
@@ -165,9 +158,15 @@ export const SketchAnimationSettings: SketchAnimationSettings = {
   duration: 0,
   totalFrames: 0,
   timeScale: 1,
+  flush: true,
 };
 
 export const SketchAnimationSettingsBindings: SketchPaneBindings<SketchAnimationSettings> = {
+  timeScale: {
+    min: 0,
+    max: 4,
+    step: 0.01,
+  },
   fps: {
     step: 1,
     min: 0,
@@ -187,7 +186,9 @@ export const SketchAnimationSettingsBindings: SketchPaneBindings<SketchAnimation
 
 export type SketchExportSettings = {
   /**
-   * Settings for exporting images.
+   * Legacy image settings retained for compatibility; image exports use the
+   * selected format and maximum quality instead.
+   * @deprecated
    */
   image?: {
     /**

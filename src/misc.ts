@@ -1,4 +1,19 @@
 import _ from 'lodash';
+import os from 'os';
+
+export function getNetworkIp() {
+  const interfaces = Object.values(os.networkInterfaces());
+  
+  for (const iface of interfaces) {
+    for (const alias of iface) {
+      if (alias.family === 'IPv4' && !alias.internal) {
+        return alias.address;
+      }
+    }
+  }
+
+  return '127.0.0.1';
+}
 
 export function forever() {
   return new Promise(() => {});

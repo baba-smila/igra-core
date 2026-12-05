@@ -1,0 +1,253 @@
+@use 'dialogControls' as controls;
+
+.igra-dialog-host {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  pointer-events: none;
+}
+
+.igra-settings-dialog {
+  @include controls.controls;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(660px, calc(100% - 32px));
+  max-height: min(780px, calc(100% - 40px));
+  overflow: hidden;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  color: var(--igra-dialog-text);
+  background: #1b1c20;
+  border: 1px solid rgb(255 255 255 / 13%);
+  border-radius: 10px;
+  box-shadow: 0 24px 80px rgb(0 0 0 / 55%), 0 4px 16px rgb(0 0 0 / 30%);
+  font: 13px/1.45 system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.igra-dialog-host-plugins .igra-settings-dialog {
+  transform: translate(calc(-50% + 24px), calc(-50% + 24px));
+}
+
+.igra-dialog-host-resources .igra-settings-dialog {
+  transform: translate(calc(-50% + 48px), calc(-50% + 48px));
+}
+
+.igra-settings-dialog *,
+.igra-settings-dialog *::before,
+.igra-settings-dialog *::after {
+  box-sizing: border-box;
+}
+
+.igra-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 22px 26px 20px;
+  border-bottom: 1px solid var(--igra-dialog-border);
+  cursor: move;
+  user-select: none;
+}
+
+.igra-dialog-header h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.igra-dialog-header p {
+  margin: 5px 0 0;
+  color: var(--igra-dialog-muted);
+  font-size: 12px;
+}
+
+.igra-dialog-header button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0 0 2px;
+  color: #a6a7ae;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  font: 22px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.igra-dialog-header button:hover {
+  color: #fff;
+  background: rgb(255 255 255 / 7%);
+}
+
+.igra-dialog-content {
+  min-height: 0;
+  overflow: auto;
+  padding: 18px 26px 24px;
+  scrollbar-color: #505158 transparent;
+}
+
+.igra-dialog-content > p,
+.igra-dialog-hint {
+  color: var(--igra-dialog-muted);
+}
+
+.igra-dialog-content [role='alert'] {
+  color: #edaaa4;
+}
+
+.igra-dialog-group {
+  min-width: 0;
+  margin: 12px 0;
+  padding: 0 16px;
+  background: rgb(255 255 255 / 2%);
+  border: 1px solid var(--igra-dialog-border);
+  border-radius: 8px;
+}
+
+.igra-dialog-group summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  color: #d7d7dc;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.igra-dialog-group summary::after { content: '+'; color: #92939c; font-size: 17px; font-weight: 400; }
+.igra-dialog-group[open] > summary::after { content: '−'; }
+.igra-dialog-group summary::-webkit-details-marker { display: none; }
+.igra-dialog-group-content { padding: 4px 0 14px; border-top: 1px solid var(--igra-dialog-border); }
+
+.igra-dialog-hint {
+  margin: 0 0 16px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.igra-dialog-field {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+  min-width: 0;
+  padding: 10px 0;
+}
+
+.igra-dialog-field > span {
+  color: #c6c6cd;
+  font-weight: 500;
+}
+
+.igra-dialog-field input[type='checkbox'] {
+  justify-self: start;
+}
+
+.igra-tabs-list {
+  display: flex;
+  gap: 4px;
+  overflow: auto;
+  padding: 4px;
+  background: #141518;
+  border: 1px solid rgb(255 255 255 / 5%);
+  border-radius: 8px;
+}
+
+.igra-tab {
+  padding: 8px 14px;
+  color: #999aa3;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.igra-tab:hover { color: #e8e8eb; }
+.igra-tab[data-state='active'] {
+  color: #f4f4f5;
+  background: #34353b;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
+}
+
+.igra-tab-content { padding: 18px 2px 2px; }
+.igra-control-section + .igra-control-section { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--igra-dialog-border); }
+.igra-volume-mute { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 20px; }
+.igra-volume-mute > .igra-dialog-field:last-child { display: flex; gap: 10px; white-space: nowrap; }
+.igra-volume-mute > .igra-dialog-field:first-child { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+
+.igra-slider-control {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+.igra-slider-control input[type='number'] { width: 82px; flex: none; }
+.igra-slider { position: relative; display: flex; align-items: center; flex: 1; height: 24px; touch-action: none; user-select: none; }
+.igra-slider-track { position: relative; flex: 1; height: 4px; background: #45464d; border-radius: 4px; }
+.igra-slider-range { position: absolute; height: 100%; background: #b7b9c3; border-radius: inherit; }
+.igra-slider-thumb { display: block; width: 14px; height: 14px; background: #e7e7eb; border: 2px solid #34353b; border-radius: 50%; box-shadow: 0 1px 4px #0008; }
+
+.igra-dimension-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 0;
+}
+.igra-dimension-times { align-self: end; padding-bottom: 8px; color: var(--igra-dialog-muted); font-size: 17px; }
+.igra-dimensions-controls { min-width: 0; margin: 16px 0 0; padding: 16px 0 0; border: 0; border-top: 1px solid var(--igra-dialog-border); }
+.igra-dimensions-controls:disabled { opacity: 0.5; }
+.igra-dimensions-section { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--igra-dialog-border); }
+.igra-section-title { margin: 0 0 8px; color: var(--igra-dialog-muted); font-size: 11px; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; }
+
+.igra-dimension-pair .igra-dialog-field {
+  display: block;
+  padding: 0;
+  border: 0;
+}
+
+.igra-dimension-pair .igra-dialog-field > span {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.igra-dimensions-controls > .igra-dialog-hint:last-child { margin: 16px 0 0; }
+
+.igra-dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 26px;
+  color: var(--igra-dialog-muted);
+  background: #18191c;
+  border-top: 1px solid var(--igra-dialog-border);
+  font-size: 12px;
+}
+
+.igra-dialog-actions { display: flex; gap: 8px; }
+.igra-dialog-footer button {
+  padding: 8px 16px;
+  color: #dedee2;
+  background: #303136;
+  border: 1px solid rgb(255 255 255 / 9%);
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.igra-dialog-footer button:hover { background: #3a3b42; }
+.igra-dialog-footer .igra-dialog-primary { color: #17181b; background: #dedee2; border-color: transparent; }
+.igra-dialog-footer .igra-dialog-primary:hover { background: #fff; }

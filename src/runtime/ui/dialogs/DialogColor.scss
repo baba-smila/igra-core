@@ -1,0 +1,53 @@
+.igra-color-control { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.igra-color-swatch {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  padding: 2px;
+  background: #25262b;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.igra-color-swatch:hover, .igra-color-swatch[data-state='open'] { border-color: rgb(255 255 255 / 35%); background: #303137; }
+.igra-color-swatch > span { width: 100%; height: 100%; border: 1px solid rgb(255 255 255 / 18%); border-radius: 4px; }
+.igra-color-popover {
+  z-index: 10001;
+  width: 300px;
+  box-sizing: border-box;
+  overflow: hidden;
+  color: #e8e8eb;
+  background: #1b1c20;
+  border: 1px solid rgb(255 255 255 / 13%);
+  border-radius: 10px;
+  box-shadow: 0 24px 80px rgb(0 0 0 / 55%), 0 4px 16px rgb(0 0 0 / 30%);
+  font: 13px/1.45 system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.igra-color-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 20px; border-bottom: 1px solid rgb(255 255 255 / 9%); }
+.igra-color-title { font-size: 15px; font-weight: 650; letter-spacing: -0.02em; }
+.igra-color-subtitle { margin-top: 3px; color: #92939c; font-size: 12px; }
+.igra-color-value { max-width: 120px; overflow: hidden; padding: 5px 8px; color: #d3d4db; background: #25262b; border: 1px solid rgb(255 255 255 / 8%); border-radius: 5px; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+.igra-color-body { padding: 20px; }
+.igra-color-plane {
+  position: relative;
+  height: 176px;
+  overflow: hidden;
+  background-image: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent);
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 7px;
+  cursor: crosshair;
+  touch-action: none;
+}
+.igra-color-plane-cursor { position: absolute; width: 12px; height: 12px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #0008, 0 1px 5px #0009; transform: translate(-50%, -50%); pointer-events: none; }
+.igra-color-hue-row { display: flex; align-items: center; gap: 14px; margin-top: 18px; }
+.igra-color-preview { flex: 0 0 34px; height: 34px; border: 1px solid rgb(255 255 255 / 20%); border-radius: 7px; }
+.igra-color-hue-control { flex: 1; min-width: 0; }
+.igra-color-hue-label { color: #a7a8b0; font-size: 11px; font-weight: 600; }
+.igra-color-hue { position: relative; display: flex; align-items: center; height: 20px; touch-action: none; }
+.igra-color-hue-track { flex: 1; height: 8px; background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); border-radius: 8px; }
+.igra-color-hue-thumb { width: 14px; height: 14px; background: #eee; border: 2px solid #34353b; border-radius: 50%; box-shadow: 0 1px 4px #0009; }
+.igra-color-plane:focus-visible, .igra-color-hue-thumb:focus-visible { outline: 2px solid #c4c6cf; outline-offset: 3px; }
+.igra-color-footer { padding: 12px 20px; color: #92939c; background: #18191c; border-top: 1px solid rgb(255 255 255 / 9%); font-size: 11px; }

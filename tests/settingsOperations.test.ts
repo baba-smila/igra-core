@@ -4,7 +4,16 @@ import {
   changedSettingsPaths,
   mergeSettings,
   replaceSettings,
+  settingsDifference,
 } from '../src/runtime/settingsOperations.js';
+
+test('preset differences contain only changed leaves and whole arrays', () => {
+  const baseline = { nested: { a: 1, b: 2 }, values: [1, 2], same: true };
+  const current = { nested: { a: 7, b: 2 }, values: [3], same: true };
+  assert.deepEqual(JSON.parse(JSON.stringify(settingsDifference(baseline, current))), { nested: { a: 7 }, values: [3] });
+  assert.throws(() => settingsDifference(baseline, { nested: { a: 1 }, values: [1, 2], same: true }), /deleted setting/);
+  assert.throws(() => settingsDifference(baseline, { ...baseline, extra: 1 }), /new setting/);
+});
 
 test('partial settings replace arrays and preserve unrelated values', () => {
   const source = { nested: { first: 1, second: 2 }, values: [1, 2, 3] };

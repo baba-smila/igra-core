@@ -1,0 +1,80 @@
+@use 'dialogControls' as controls;
+
+.igra-action-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 55%);
+  font: 13px/1.5 system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.igra-action-dialog {
+  @include controls.controls;
+  box-sizing: border-box;
+  width: min(460px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 26px;
+  color: var(--igra-dialog-text);
+  background: #1b1c20;
+  border: 1px solid rgb(255 255 255 / 13%);
+  border-radius: 10px;
+  box-shadow: 0 24px 80px rgb(0 0 0 / 55%), 0 4px 16px rgb(0 0 0 / 30%);
+  scrollbar-color: #505158 transparent;
+
+  h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+  }
+  p {
+    margin: 6px 0 22px;
+    color: var(--igra-dialog-muted);
+    font-size: 12px;
+    white-space: pre-line;
+  }
+  label {
+    display: grid;
+    gap: 8px;
+    color: #c6c6cd;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  button {
+    min-height: 36px;
+    padding: 8px 16px;
+    color: #dedee2;
+    background: #303136;
+    border: 1px solid rgb(255 255 255 / 9%);
+    border-radius: 6px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover { background: #3a3b42; }
+  .igra-action-primary {
+    color: #17181b;
+    background: #dedee2;
+    border-color: transparent;
+  }
+  .igra-action-primary:hover { background: #fff; }
+}
+
+.igra-action-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--igra-dialog-border);
+}
+
+.igra-action-drag {
+  cursor: move;
+  user-select: none;
+}

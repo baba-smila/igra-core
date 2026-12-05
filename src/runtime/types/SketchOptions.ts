@@ -2,10 +2,16 @@ import { SketchSettings } from '@igrajs/core/types/sketch/SketchSettings.js';
 import { PluginCtors } from '@igrajs/core/internal/types/plugins/Plugin.js';
 import { ResourceCtors } from '@igrajs/core/resources/types/Resource.js';
 import { ContextOptions as ToneContextOptions } from 'tone';
-import { EffectCtors } from '@igrajs/core/art/effects/index.js';
 // import { P5, PIXI } from './SketchLibs.js';
 import { SketchPaths } from '@igrajs/core/types/sketch/SketchPaths.js';
 import { P5 } from './SketchLibs.js';
+import type { SketchSubPaneOptions } from '../sketchpane/SketchPane.options.js';
+
+export type PresetSettings<T> = T extends readonly unknown[]
+  ? T
+  : T extends object
+    ? { [K in keyof T]?: PresetSettings<T[K]> }
+    : T;
 
 /**
  * Represents the configuration options for a sketch in the IGRA framework.
@@ -36,7 +42,6 @@ export type SketchOptions<
   TSettings extends SketchSettings = any,
   TPlugins extends PluginCtors = any,
   TResources extends ResourceCtors = any,
-  TEffects extends EffectCtors = any,
 > = Pick<SketchPaths<TSettings>, 'bindings' | 'breaking' | 'ignore'> & {
   /**
    * A collection of plugins to be used in the sketch.
@@ -48,10 +53,8 @@ export type SketchOptions<
    */
   resources?: TResources;
 
-  /**
-   * A collection of effects to be applied in the sketch.
-   */
-  effects?: TEffects;
+  /** Named partial settings applied on top of the current settings. */
+  presets?: Record<string, PresetSettings<TSettings>>;
 
   /**
    * Configuration for the sketch's pane, including visibility and sub-panes.
@@ -73,7 +76,7 @@ export type SketchOptions<
      * The keys are the IDs of the sub-panes, and the values are the options for each sub-pane.
      * The sub-panes can be used to group settings together for better organization and comfortability.
      */
-    // subPanes?: { [id: string]: SketchSubPaneOptions<TSettings> };
+    subPanes?: { [id: string]: SketchSubPaneOptions<TSettings> };
   };
 
   /**

@@ -1,6 +1,5 @@
 import type { Options } from 'fast-glob';
-import type { PluginOption, ViteDevServer } from 'vite';
-import type { NormalizedOutputOptions } from 'rollup';
+import type { ResolvedConfig, Rolldown, ViteDevServer } from 'vite';
 
 /**
  * Examples:
@@ -64,7 +63,7 @@ export type FDst = (params: {
   baseFile: string;
   dstFile: string; // NOTE: either absolut or non-slash on beginning path.
   assets: IAssets;
-  writeBundleOptions?: NormalizedOutputOptions;
+  writeBundleOptions?: Rolldown.NormalizedOutputOptions;
   opts: IConfig;
   viteConfig: IViteResolvedConfig;
   __files: IFilesMapper; // NOTE: internal use to modify all compiled files entirely;
@@ -102,10 +101,4 @@ export interface IParameterViteServe {
   viteConfig: IViteResolvedConfig;
 }
 
-export type IViteConfig = Exclude<
-  NonNullable<PluginOption>,
-  false | PluginOption[] | Promise<PluginOption>
->;
-export type IViteResolvedConfig1 = NonNullable<IViteConfig['configResolved']>;
-// @ts-ignore
-export type IViteResolvedConfig = Parameters<IViteResolvedConfig1>[0];
+export type IViteResolvedConfig = ResolvedConfig;

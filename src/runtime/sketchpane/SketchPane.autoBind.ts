@@ -1,10 +1,6 @@
 import type { Pane } from 'tweakpane';
 import type { BindingApi, BindingParams, ContainerApi } from '@tweakpane/core';
-import {
-  CANVAS_ROOTS,
-  RUNTIME_ROOTS,
-  SYSTEM_ROOTS,
-} from '@igrajs/core/types/sketch/SketchSettings.js';
+import { CANVAS_ROOTS, RUNTIME_ROOTS } from '@igrajs/core/types/sketch/SketchSettings.js';
 import type { SketchSettings } from '@igrajs/core/types/sketch/SketchSettings.js';
 import {
   SketchSettingsChange,
@@ -15,7 +11,7 @@ import { someMatch } from '@igrajs/core/regex.js';
 import { ColorRGBAs } from '@igrajs/core/art/style/color/class/Color.js';
 import jQuery from 'jquery';
 import { equationTextArea } from './equationTextArea.js';
-import { globalPaths } from './SketchPane.global.js';
+import { globalPaths } from '../bindingPaths.js';
 import { inferNumberParams } from './SketchPane.numbers.js';
 import type { SketchPaneOptions } from './SketchPane.options.js';
 import type { PaneBindingMap } from './SketchPane.types.js';
@@ -127,7 +123,9 @@ export function autoBind<TSettings extends SketchSettings>(
     const branches = nodes.filter((node) => node.children);
     if (root && branches.length > 1) {
       const groups = [
-        branches.filter((node) => !SYSTEM_ROOTS.includes(node.key)),
+        branches.filter(
+          (node) => !RUNTIME_ROOTS.includes(node.key) && !CANVAS_ROOTS.includes(node.key),
+        ),
         RUNTIME_ROOTS.flatMap((key) => branches.filter((node) => node.key === key)),
         CANVAS_ROOTS.flatMap((key) => branches.filter((node) => node.key === key)),
       ];
@@ -239,13 +237,13 @@ export function autoBind<TSettings extends SketchSettings>(
       }
     };
     synchronizing = false;
-    binding.on('change', () => {
+    binding.on('change', (event) => {
       if (synchronizing || params.readonly) return;
       const next = target[key];
       const previous = object[key];
       if (structuredSelection && next === currentSelection) {
         object[key] = structuredValue;
-        onChange(new SketchSettingsChange(path, structuredValue));
+        onChange(new SketchSettingsChange(path, structuredValue, event.last, previous));
         return;
       }
       const components = axes && isSettingsObject(next) ? axes.map((axis) => next[axis]) : [next];
@@ -258,13 +256,28 @@ export function autoBind<TSettings extends SketchSettings>(
       }
       if (axes && isSettingsObject(previous) && isSettingsObject(next)) {
         const changed = axes.filter((axis) => !Object.is(previous[axis], next[axis]));
+        const oldValues = Object.fromEntries(changed.map((axis) => [axis, previous[axis]]));
+        const previousGroup = { path, value: { ...previous } };
+        if (!changed.length && event.last) {
+          onChange(
+            new SketchSettingsChange(path, previous, true, previousGroup.value, previousGroup),
+          );
+        }
         for (const axis of changed) previous[axis] = next[axis];
-        for (const axis of changed) {
-          onChange(new SketchSettingsChange(`${path}.${axis}`, next[axis]));
+        for (const [index, axis] of changed.entries()) {
+          onChange(
+            new SketchSettingsChange(
+              `${path}.${axis}`,
+              next[axis],
+              event.last && index === changed.length - 1,
+              oldValues[axis],
+              previousGroup,
+            ),
+          );
         }
       } else {
         object[key] = next;
-        onChange(new SketchSettingsChange(path, next));
+        onChange(new SketchSettingsChange(path, next, event.last, previous));
       }
     });
 

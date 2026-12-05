@@ -31,6 +31,29 @@ export function mergeSettings<T extends object>(baseline: T, partial: object): T
   );
 }
 
+/** Build a partial preset relative to the code settings. Arrays are replaced as a whole. */
+export function settingsDifference(baseline: object, current: object): Record<string, unknown> {
+  function diff(before: Record<string, unknown>, after: Record<string, unknown>, path: string) {
+    const result: Record<string, unknown> = Object.create(null);
+    for (const key of Object.keys(before)) {
+      if (!Object.hasOwn(after, key))
+        throw new Error(`Cannot save a preset with deleted setting: ${path}${key}`);
+    }
+    for (const [key, value] of Object.entries(after)) {
+      if (!Object.hasOwn(before, key))
+        throw new Error(`Cannot save a preset with a new setting: ${path}${key}`);
+      if (_.isEqual(before[key], value)) continue;
+      if (isPlainObject(before[key]) && isPlainObject(value)) {
+        result[key] = diff(before[key], value, `${path}${key}.`);
+      } else {
+        result[key] = _.cloneDeep(value);
+      }
+    }
+    return result;
+  }
+  return diff(baseline as Record<string, unknown>, current as Record<string, unknown>, '');
+}
+
 export function changedSettingsPaths(before: object, after: object): string[] {
   const paths: string[] = [];
   function visit(left: unknown, right: unknown, path: string) {

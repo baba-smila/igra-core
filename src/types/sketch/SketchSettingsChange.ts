@@ -2,7 +2,13 @@ import { Path } from '@igrajs/core/types/utils.js';
 import { SketchSettings } from './SketchSettings.js';
 
 export class SketchSettingsChange<T extends object> {
-  constructor(path: string = '', value: any = null) {
+  constructor(
+    path: string = '',
+    value: any = null,
+    public last = true,
+    public previous?: any,
+    public previousGroup?: { path: string; value: unknown },
+  ) {
     this.path = path as any;
     this.value = value;
 

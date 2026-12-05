@@ -10,3 +10,9 @@ declare module '*.css' {
   const classes: { [key: string]: string };
   export default classes;
 }
+
+declare module '*.vue' {
+  import type { DefineComponent } from 'vue';
+  const component: DefineComponent;
+  export default component;
+}

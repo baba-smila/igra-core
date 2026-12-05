@@ -1,36 +1,38 @@
 import path from 'path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import * as fs from 'fs';
 import {
   dirIndexObject,
   findClosest,
   findInDir,
-  forwardSlashes,
   ifExists,
   metaDirFile,
+  noExt,
 } from '@igrajs/core/file.js';
-import { InlineConfig } from '@igrajs/core/config/Config.js';
+import { InlineConfig, serverOutgoingHeaders } from '@igrajs/core/config/Config.js';
 import { importDefless, importTS } from './module.js';
-import { logger, onConsoleMessage } from './logger.js';
-import { IGRA_ASSETS, PACKAGE } from '@igrajs/core/const.js';
-import { createMpaPlugin, Page, RewriteRule } from 'vite-plugin-virtual-mpa';
+import { logger } from './logger.js';
+import { PACKAGE } from '@igrajs/core/const.js';
 import { defaults } from '@igrajs/core/defaults.js';
-import { CLICommand, CLIInput } from './cli/types.js';
+import { CLIInput } from '../cli/types.js';
 import { merge } from '@igrajs/core/merge.js';
 import json5 from 'json5';
 import { mapObject } from '@igrajs/core/object.js';
 import { isIgraDev } from '@igrajs/core/execute/dev.js';
-import { LogLevel, PluginOption, ViteDevServer } from 'vite';
+import { LogLevel } from 'vite';
 import * as vite from 'vite';
-import react from '@vitejs/plugin-react';
-import tailwindcss from '@tailwindcss/vite';
+import { configureVite } from './vite.js';
+import { createBuildFingerprint, getBuildFingerprintPath } from './buildFingerprint.js';
 import fsWatch, { FSWatcher } from 'chokidar';
-import { multipleAssets } from './multipleAssets/index.js';
 import events from 'events';
 import { forever } from '../misc.js';
 import { STRINGS } from './strings.js';
 import { sep } from 'path';
 import { sep as posixSep } from 'path/posix';
 import _ from 'lodash';
+import chalk from 'chalk';
+import open from 'open';
 
 events.defaultMaxListeners = 0;
 
@@ -38,6 +40,7 @@ const PATTERNS = {
   CONFIG: 'igra.config.{ts,js,json}',
   RCONTROL: 'rcontrol.{ts,js}',
   ENTRY: '{index,main,[name]}.{ts,js}',
+  SKETCH: 'sketch.{ts,js}',
 };
 
 const PATHS = {
@@ -50,10 +53,10 @@ type Paths = {
   current: string;
   core: {
     root: string;
-    script: string;
+    src: string;
     runtime: string;
+    sketch: string;
     modules: string;
-    cli: string;
     assets: string;
     index: string;
     rcontrol: string;
@@ -68,30 +71,24 @@ type Paths = {
     config: string;
     assets: string;
     src: string;
+    outDir: string;
     sketches: string;
   };
 };
 
-type IObjectAssets = {
-  input: string;
-  output: string;
-  watch?: boolean;
-  flatten?: boolean;
-};
-
-const restartOnConsoleMessages = ['Pre-transform'];
+// const restartOnConsoleMessages = ['Pre-transform'];
 
 export class ExecutionContext {
   //#region Fields
   cli: {
-    command: CLICommand;
+    command: string;
     input: CLIInput;
   };
   config: InlineConfig;
   baseConfig: InlineConfig;
-  fullConfig: InlineConfig;
+  viteConfig: InlineConfig;
   paths: Paths;
-  mainSketch: string;
+  mainSketch: [string, string];
   sketches: { [path: string]: string };
   inline: boolean;
   isIgraDev: boolean;
@@ -100,10 +97,10 @@ export class ExecutionContext {
 
   //#region Initialization
   // Basically settings the args
-  init(): void;
-  init(config: InlineConfig): void;
-  init(cliCommand: CLICommand, cliInput: CLIInput): void;
-  init(...args: any[]): void {
+  init(): Promise<void>;
+  init(config: InlineConfig): Promise<void>;
+  init(cliCommand: string, cliInput: CLIInput): Promise<void>;
+  async init(...args: any[]): Promise<void> {
     // Parse arguments
     if (args.length) {
       if (typeof args[0] == 'string') {
@@ -114,14 +111,18 @@ export class ExecutionContext {
         };
       } else this.config = args[0];
     }
+
+    await this.internalInit();
   }
   //#endregion
 
+  // TODO: Overview and improve ExecutionContext
   //#region Main context load
-  private async load() {
+  private async internalInit() {
+    logger.log('');
     // Basic paths
-    let projectRoot =
-      (this.cli.input?.flags?.project && path.resolve(this.cli.input.flags.project)) ||
+    const projectRoot =
+      (this.cli?.input?.flags?.project && path.resolve(this.cli.input.flags.project)) ||
       process.cwd();
     const projectPackageJson = findClosest(projectRoot, 'package.json');
 
@@ -140,8 +141,18 @@ export class ExecutionContext {
       this.paths.project.root &&
       (await isIgraDev(import.meta.url));
 
-    // Is debug mode?
+    if (this.isIgraDev && this._firstLoad) {
+      logger.log(chalk.underline('IGRA DEV ENV'));
+      logger.log(' ');
+    }
+
     this.debug = this.cli?.input?.flags?.debug;
+  }
+
+  private async load() {
+    // ------------------
+    // ORDER IS IMPORTANT
+    // ------------------
 
     // Load igra config
     await this.loadConfig();
@@ -149,49 +160,40 @@ export class ExecutionContext {
     // Load paths
     this.loadPaths();
 
-    // Initialize context
-    // ------------------
-    // ORDER IS IMPORTANT
-    // ------------------
-
     // Developer config - for igra's dev environment
     this.setDevConfig();
-
-    // From CLI flags
-    this.setFlagConfig();
 
     // Igra overrides
     this.setConfigOverrides();
 
-    // Validate context - throw errors if something is missing
-    this.validate();
+    // Explicit CLI flags take precedence over config defaults.
+    this.setFlagConfig();
 
     // Load sketch entries
     this.loadSketches();
 
-    // Custom logger for vite
-    this.config.viteOptions.customLogger = logger;
+    // Validate context - throw errors if something is missing
+    this.validate();
 
-    // Initialize multiple asset dirs - igra's and project's
-    await this.initAssetDirs();
-
-    // Init react
-    this.initReact();
-
-    // Define sketch pages and routes
-    this.initSketches();
-
-    // Initialize vite hooks
-    this.initViteHooks();
-
-    // CORS
-    this.initCorsCorp();
-
-    // Resolve TS paths
-    await this.resolveTSPaths();
-
-    // Alias react packages to core's node_modules (must run after resolveTSPaths)
-    this.initReactPaths();
+    this.mainSketch = configureVite({
+      config: this.config,
+      core: {
+        root: this.paths.core.root,
+        modules: this.paths.core.modules,
+        assets: this.paths.core.assets,
+        index: this.paths.core.index,
+      },
+      project: {
+        root: this.paths.project.root,
+        assets: this.paths.project.assets,
+      },
+      sketches: this.sketches,
+      mainSketchId: this.cli?.input?.args?.[0] ?? this.config.mainSketch,
+      onConfigResolved: (config) => {
+        this.viteConfig = config;
+      },
+      addServerOutgoingHeaders: (middlewares) => this.addServerOutgoingHeaders(middlewares),
+    });
 
     // Echo debug information if debug flag is set
     if (this.debug) {
@@ -204,61 +206,23 @@ export class ExecutionContext {
       console.dir(this, { depth: null });
     }
 
-    this.createWatchers();
-
     await this.setEnvVars();
 
     return this;
   }
-  initReact() {
-    this.config.viteOptions.plugins.push(tailwindcss(), react());
-  }
 
-  private initReactPaths() {
-    const { core } = this.paths;
-    if (!core.modules) return;
+  private addServerOutgoingHeaders(middlewares: vite.Connect.Server) {
+    middlewares.use((_req, res, next) => {
+      res.removeHeader('Content-Security-Policy-Report-Only');
 
-    const r = (pkg: string) => path.resolve(core.modules, pkg);
+      for (const [key, value] of Object.entries(serverOutgoingHeaders)) {
+        res.setHeader(key, value);
+      }
 
-    // Explicit aliases for every known react entry point (more-specific first
-    // to avoid the bare `react` key swallowing sub-path imports via prefix match).
-    const reactAliases: Record<string, string> = {
-      'react/jsx-dev-runtime': r('react/jsx-dev-runtime.js'),
-      'react/jsx-runtime': r('react/jsx-runtime.js'),
-      'react-dom/client': r('react-dom/client.js'),
-      'react-dom/server': r('react-dom/server.js'),
-      'react-dom': r('react-dom/index.js'),
-      'react': r('react/index.js'),
-    };
-
-    // Spread existing aliases after so project aliases always win.
-    const existing = (this.config.viteOptions.resolve?.alias as Record<string, string>) ?? {};
-    this.config.viteOptions.resolve.alias = { ...reactAliases, ...existing };
-
-    // Allow Vite's dev server to serve files from core's root (covers src/ and node_modules/)
-    // and the project root. Setting fs.allow explicitly overrides Vite's auto-detection, so
-    // we must include all necessary roots here.
-    const { server } = this.config.viteOptions;
-    server.fs ??= {};
-    server.fs.allow ??= [];
-    (server.fs.allow as string[]).push(
-      core.root,                        // covers core/src, core/node_modules, etc.
-      this.paths.project.root,          // covers the sketch project
-    );
-  }
-
-  initCorsCorp() {
-    this.config.viteOptions.plugins.push({
-      name: 'isolation',
-      configureServer(server) {
-        server.middlewares.use((_req, res, next) => {
-          res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-          res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
-          next();
-        });
-      },
+      next();
     });
   }
+
   //#endregion
 
   //#region Environment variables
@@ -267,7 +231,7 @@ export class ExecutionContext {
 
     define.CONFIG = this.baseConfig;
 
-    if (this.config.defaults) define.DEFAULTS = this.config.defaults;
+    define.DEFAULTS = this.config.defaults ?? {};
 
     if (this.paths.project.assets) {
       define.ASSETS = await dirIndexObject(this.paths.project.assets, this.paths.project.root, {
@@ -276,6 +240,8 @@ export class ExecutionContext {
 
       // Replace all slashes to foreward slashes for cross-platform compatibility
       // define.ASSETS = JSON.parse(JSON.stringify(define.ASSETS).replaceAll('\\', '/'));
+    } else {
+      define.ASSETS = {};
     }
   }
   //#endregion
@@ -287,24 +253,29 @@ export class ExecutionContext {
     watch: boolean,
     dispose: (instance: T) => void,
   ) {
-    do {
+    for (;;) {
+      let instance: T;
       try {
+        if (!this._firstLoad) logger.info(STRINGS.RELOADING);
         await this.load(); // Reload context
-        const instance = await action(); // Run action
-        if (!this._firstLoad) logger.info(STRINGS.RELOADED);
+        instance = await action(); // Run action
         this._firstLoad = false;
-        if (watch)
-          await this.watchForChanges(); // Wait for changes
+        if (watch) await this.watchForChanges();
         else await forever(); // Wait forever (or until ctrl+c or whatever)
         dispose(instance); // Dispose action instance
       } catch (error: any) {
-        logger.error(STRINGS.AN_ERROR_OCCURED);
-        logger.error(`\n${error.message}${!error.cause ? '' : `\n${error.cause}`}`);
+        if (instance !== undefined) {
+          try {
+            dispose(instance);
+          } catch (disposeError) {
+            logger.fullError(disposeError);
+          }
+        }
+        logger.fullError(error);
         logger.info(STRINGS.WAITING_FOR_CHANGES);
-        await this.watchForChanges(); // Wait for changes
-        await this.execute(action, watch, dispose); // Retry execution
+        await this.watchForChanges();
       }
-    } while (true);
+    }
   }
 
   async runDevServer() {
@@ -313,8 +284,8 @@ export class ExecutionContext {
         const server = await vite.createServer(this.config.viteOptions);
 
         await server.listen();
-
         this.printUrls(server);
+        logger.log(' ');
         this.printSketches();
 
         return server;
@@ -328,12 +299,126 @@ export class ExecutionContext {
   }
 
   async runServer() {
-    // TODO: Check production run
     await this.execute(
-      async () => await vite.preview(this.config.viteOptions),
+      async () => {
+        await this.build();
+        const server = await vite.preview(this.config.viteOptions);
+
+        this.printUrls(server);
+        logger.log(' ');
+        this.printSketches();
+
+        this.addServerOutgoingHeaders(server.middlewares);
+
+        return server;
+      },
       false,
       (server) => server.close(),
     );
+  }
+
+  async buildStandalone() {
+    await this.build();
+    this.printSketches();
+
+    // Open browser on the main sketch index
+    const indexPath = path.join(this.paths.project.outDir, 'index.html');
+    if (fs.existsSync(indexPath)) {
+      await open(indexPath);
+    }
+  }
+
+  async build(exit = false, force = false) {
+    await this.load();
+
+    const outDir = this.paths.project.outDir;
+    const outputIndex = path.join(outDir, 'index.html');
+    const fingerprintPath = getBuildFingerprintPath(outDir);
+    const fingerprint = createBuildFingerprint(
+      this.getBuildInputs(),
+      [outDir, this.paths.project.modules],
+      [
+        this.mainSketch[0],
+        this.config.viteOptions.base,
+        this.config.viteOptions.mode,
+        this.config.assetsDir,
+        this.config.viteOptions.build?.outDir,
+        this.config.viteOptions.build?.target,
+        this.config.viteOptions.build?.minify,
+        this.config.viteOptions.build?.sourcemap,
+        this.config.viteOptions.build?.cssCodeSplit,
+      ],
+    );
+    const existingFingerprint = fs.existsSync(fingerprintPath)
+      ? fs.readFileSync(fingerprintPath, 'utf8')
+      : undefined;
+
+    if (!force && existingFingerprint === fingerprint && fs.existsSync(outputIndex)) {
+      if (exit) {
+        logger.info(`${chalk.green('Build is up to date.')}`);
+        logger.info(`${chalk.green('Use rebuild to force a rebuild.')}`);
+        logger.log('');
+        process.exit(0);
+      }
+      return;
+    }
+
+    try {
+      fs.rmSync(fingerprintPath, { force: true });
+      await vite.build(this.config.viteOptions);
+
+      // Copy main sketch index to outDir root (mpa plugin does not create index.html for some reason)
+      fs.copyFileSync(
+        path.join(outDir, this.mainSketch[0], 'index.html'),
+        outputIndex,
+      );
+      fs.writeFileSync(fingerprintPath, fingerprint);
+
+      logger.info('');
+      logger.info(`${chalk.bold(`Output location: ${outDir}`)}`);
+      logger.info('');
+      if (exit) process.exit(0);
+    } catch (error) {
+      if (exit) process.exit(1);
+      else throw error;
+    }
+  }
+
+  private getBuildInputs() {
+    const { project, core } = this.paths;
+    const inputs = [
+      project.src,
+      project.assets,
+      project.config,
+      core.src,
+      core.assets,
+      path.join(core.root, 'package.json'),
+    ].filter((item): item is string => !!item);
+
+    const metadataFiles = [
+      'package.json',
+      'pnpm-lock.yaml',
+      'pnpm-workspace.yaml',
+      'package-lock.json',
+      'yarn.lock',
+      'bun.lock',
+      'bun.lockb',
+      'tsconfig.json',
+    ];
+    let directory = project.root;
+    for (let depth = 0; depth < 8; depth++) {
+      for (const file of metadataFiles) {
+        const filePath = path.join(directory, file);
+        if (fs.existsSync(filePath)) inputs.push(filePath);
+      }
+
+      if (fs.existsSync(path.join(directory, '.git'))) break;
+      const parent = path.dirname(directory);
+      if (parent === directory) break;
+      directory = parent;
+    }
+
+    return inputs;
   }
   //#endregion
 
@@ -342,63 +427,60 @@ export class ExecutionContext {
   private _watcher: FSWatcher;
   private _reloadPending = false;
   private _watchStamp = Date.now();
-  private _lastWatchChange: string = null;
+  private _lastWatchChange: 'sketches' | 'config' | 'assets' = null;
 
   private createWatchers() {
-    if (this._watcher) return;
+    if (this._watcher) this._watcher.close();
 
+    const { sketches, assets, config } = this.paths.project;
     this._watcher = fsWatch
-      .watch([this.paths.project.sketches, this.paths.project.assets, this.paths.project.config], {
-        ignoreInitial: true,
+      .watch(
+        [sketches, assets, config].filter((a) => !!a),
+        {
+          ignoreInitial: true,
 
-        awaitWriteFinish: {
-          stabilityThreshold: 500,
-          pollInterval: 50,
+          awaitWriteFinish: {
+            stabilityThreshold: 500,
+            pollInterval: 50,
+          },
         },
-      })
+      )
       .on('all', (event, path) => {
         if (!this._watch) return;
 
         // Watch sketches folder changes
         // File structure only - code changes are monitored by vite
         if (
-          path.toString().includes(this.paths.project.sketches) &&
+          sketches &&
+          path.startsWith(sketches) &&
           event.in('add', 'addDir', 'unlink', 'unlinkDir')
         )
           this.onWatchChange('sketches');
 
         // Watch config changes
         // If user creates a config - he will need to restart
-        if (this.paths.project.config && path == this.paths.project.config && event == 'change')
-          this.onWatchChange('config');
+        if (config && path == config && event == 'change') this.onWatchChange('config');
 
         // Watch assets changes
         // All types of changes
-        if (this.paths.project.assets && path.startsWith(this.paths.project.assets))
-          this.onWatchChange('assets');
+        if (assets && path.startsWith(assets)) this.onWatchChange('assets');
       });
 
-    onConsoleMessage.subscribe((msg) => {
-      if (restartOnConsoleMessages.some((m) => msg.includes(m))) {
-        this._reloadPending = true;
-      }
-    });
+    // onConsoleMessage.on('message', (msg) => {
+    //   if (restartOnConsoleMessages.some((m) => msg.includes(m))) {
+    //     // this._reloadPending = true;
+    //   }
+    // });
   }
 
-  private onWatchChange(whatChanged: string) {
-    this.suspendWatch();
+  private onWatchChange(whatChanged: 'sketches' | 'config' | 'assets') {
+    this._watch = false;
     this._lastWatchChange = whatChanged;
     this._watchStamp = Date.now();
   }
 
-  private suspendWatch() {
-    this._watch = false;
-    setTimeout(() => {
-      this._watch = true;
-    }, 500);
-  }
-
   private watchForChanges() {
+    this._watch = true;
     this._lastWatchChange = null;
     return new Promise<void>((resolve) => {
       const lastTimestamp = this._watchStamp;
@@ -431,10 +513,10 @@ export class ExecutionContext {
 
     // Determine config path - if exists
     project.config =
-      (this.cli.input?.flags.config && // From CLI --config flag
-        ifExists(this.cli.input?.flags.config)) ||
+      (this.cli?.input?.flags.config && // From CLI --config flag
+        ifExists(this.cli.input.flags.config)) ||
       (this.config?.viteOptions?.configFile && // From inline config
-        ifExists(this.cli.input?.flags.config)) ||
+        ifExists(this.config.viteOptions.configFile)) ||
       findInDir(project.root, PATTERNS.CONFIG)[0]; // According to patterns in project root
 
     if (!project.config) this.config = {};
@@ -463,26 +545,14 @@ export class ExecutionContext {
   }
   //#endregion
 
-  //#region Vite hooks
-  private initViteHooks() {
-    const plugin: PluginOption = {
-      name: 'hooks',
-      configResolved: (config) => {
-        this.fullConfig = config as any;
-      },
-    };
-
-    this.config.viteOptions.plugins.push(plugin);
-  }
-  //#endregion
-
   //#region TypeScript related
   private async resolveTSPaths() {
-    if (!this.config.resolveTSPaths) return;
-
+    return;
     this.config.viteOptions.resolve.alias = {
       '@': this.paths.project.src,
     };
+
+    if (!this.config.resolveTSPaths) return;
 
     try {
       const tsConfig = await this.loadTSConfig();
@@ -505,7 +575,9 @@ export class ExecutionContext {
         vitePaths,
         this.config.viteOptions.resolve?.alias,
       );
-    } catch {}
+    } catch (error) {
+      logger.fullError(error);
+    }
   }
 
   private async loadTSConfig() {
@@ -532,36 +604,6 @@ export class ExecutionContext {
 
       return tsConfig;
     }
-  }
-  //#endregion
-
-  //#region Assets related
-  private async initAssetDirs() {
-    const { viteOptions } = this.config;
-
-    if (!this.paths.core.assets) throw new Error(STRINGS.ASSETS_NOT_FOUND);
-
-    const assetDirs: IObjectAssets[] = [
-      {
-        input: forwardSlashes(`${this.paths.core.assets}/**`),
-        output: `/${IGRA_ASSETS}`,
-        watch: true,
-        flatten: false,
-      },
-    ];
-
-    if (this.paths.project.assets) {
-      assetDirs.push({
-        input: forwardSlashes(`${this.paths.project.assets}/**`),
-        output: `/${this.config.assetsDir}`,
-        watch: true,
-        flatten: false,
-      });
-    }
-
-    // Disable vite's publicDir - using multipleAssets plugin instead
-    viteOptions.publicDir = false;
-    viteOptions.plugins.push(multipleAssets(assetDirs));
   }
   //#endregion
 
@@ -615,65 +657,6 @@ export class ExecutionContext {
   //#endregion
 
   //#region Sketches
-  private sketchRelativePath(filePath: string) {
-    return `/${forwardSlashes(path.relative(this.config.viteOptions.root, filePath))}` as any;
-  }
-
-  private initSketches() {
-    const pages: Page[] = [];
-    const routes: RewriteRule = [];
-
-    for (let [routePath, entry] of Object.entries(this.sketches)) {
-      pages.push({
-        name: routePath.replaceAll('/', '#'),
-        filename: `${routePath}/index.html`,
-        entry: this.sketchRelativePath(entry),
-      });
-
-      routes.push({
-        from: new RegExp(`^/${routePath}$`),
-        to: `/${routePath}/index.html`,
-      });
-    }
-
-    // Determine main entry - first sketch or according to CLI args or config
-    const firstSketch = Object.entries(this.sketches)[0];
-    const mainSketchId = this.cli?.input?.args?.['sketch'] ?? this.config.main;
-    let mainSketch: [string, string] = firstSketch;
-    if (mainSketchId) {
-      if (this.sketches[mainSketchId]) {
-        mainSketch = [mainSketchId, this.sketches[mainSketchId]];
-      } else {
-        logger.warn(
-          `Configured main sketch '${mainSketchId}' not found, opting to first sketch '${firstSketch[0]}' instead.`,
-        );
-      }
-    }
-
-    const [mainPath] = mainSketch;
-    routes.push({
-      from: /^\/$/,
-      to: `/${mainPath}/index.html`,
-    });
-
-    this.mainSketch = mainPath;
-
-    // Remote control
-    pages.push({
-      name: '_rc',
-      entry: this.sketchRelativePath(this.paths.core.rcontrol),
-    });
-
-    this.config.viteOptions.plugins.push(
-      createMpaPlugin({
-        htmlMinify: false,
-        template: this.paths.core.index as any,
-        rewrites: routes,
-        pages: pages,
-      }) as any,
-    );
-  }
-
   private loadSketches() {
     this.sketches = this.scanForSketches(this.paths.project.sketches);
 
@@ -681,23 +664,23 @@ export class ExecutionContext {
       throw new Error(STRINGS.SKETCHES_NOT_FOUND(this.config.sketchesDir));
   }
 
-  // TODO: Add support for single sketch files
-  private scanForSketches(dir: string, recursive = true) {
+  private scanForSketches(dir: string, nested = false) {
     const entries: { [route: string]: string } = {};
     const items = fs.readdirSync(dir, { withFileTypes: true });
 
     for (const item of items) {
+      const fullPath = path.join(dir, item.name);
+      const relativePath = path.relative(this.paths.project.sketches, fullPath);
       if (item.isDirectory()) {
-        const fullPath = path.join(dir, item.name);
-        const relativePath = path.relative(this.paths.project.sketches, fullPath);
-
-        if (recursive) Object.assign(entries, this.scanForSketches(fullPath));
+        Object.assign(entries, this.scanForSketches(fullPath, true));
 
         const entry = findInDir(fullPath, PATTERNS.ENTRY.replace('[name]', item.name));
 
-        if (!entry[0]) continue;
+        if (!entry?.length) continue;
 
         entries[this.replacePosixSep(relativePath)] = entry[0];
+      } else if (!nested && !item.name.startsWith('index.')) {
+        entries[this.replacePosixSep(noExt(relativePath))] = fullPath;
       }
     }
 
@@ -709,23 +692,18 @@ export class ExecutionContext {
   }
 
   private _printedUrls = false;
-  private printUrls(server: ViteDevServer) {
+  private printUrls(server: vite.ViteDevServer | vite.PreviewServer) {
     if (!this._printedUrls) {
       server.printUrls();
-      logger.info('');
       this._printedUrls = true;
     }
   }
 
   private printSketches() {
-    if (
-      this._lastWatchChange
-      // && !this._lastWatchChange.in('sketches', 'config')
-    )
-      return;
+    if (this._lastWatchChange && !this._lastWatchChange.in('sketches', 'config')) return;
 
-    logger.info(`${STRINGS.MAIN_SKETCH}: ${this.mainSketch}`);
-    logger.info(`${STRINGS.SKETCHES}: ${Object.keys(this.sketches).join(', ')}`);
+    logger.info(`${chalk.bold(`${STRINGS.MAIN_SKETCH}:`)} ${this.mainSketch[0]}`);
+    logger.info(`${chalk.bold(`${STRINGS.SKETCHES}:`)} ${Object.keys(this.sketches).join(', ')}`);
   }
   //#endregion
 
@@ -738,7 +716,7 @@ export class ExecutionContext {
 
     if (this.isIgraDev) this.loadDevPaths();
 
-    // if (isWindows) this.windowsPaths();
+    this.createWatchers();
   }
 
   // private windowsPaths() {
@@ -762,31 +740,61 @@ export class ExecutionContext {
     const { project } = this.paths;
     // Src
     project.src = ifExists(path.resolve(project.root, 'src'));
-    project.sketches = ifExists(path.join(project.src, this.config.sketchesDir));
+    if (!project.src)
+      throw new Error(
+        `Cannot find project source directory at ${path.resolve(project.root, 'src')}`,
+      );
+    project.outDir =
+      this.config && path.resolve(project.root, this.config.viteOptions.build?.outDir ?? 'dist');
+
+    project.sketches = this.config && ifExists(path.join(project.src, this.config.sketchesDir));
+    if (!project.sketches)
+      throw new Error(
+        `Cannot find project sketches directory at ${path.join(project.src, this.config.sketchesDir)}`,
+      );
     // Node modules
     project.modules = this.inline ? null : ifExists(path.resolve(project.root, 'node_modules'));
+    if (!project.modules)
+      throw new Error(
+        `Cannot find project node_modules directory at ${path.resolve(project.root, 'node_modules')}, reinstall dependencies.`,
+      );
     project.assets = ifExists(
       path.resolve(project.root, this.config?.assetsDir ?? PATHS.IGRA_ASSETS),
     );
   }
 
   private loadCorePaths() {
-    const { core, project } = this.paths;
+    const { core } = this.paths;
+    const packagePath = findClosest(path.dirname(fileURLToPath(import.meta.url)), 'package.json', 10)?.[0];
+    if (!packagePath)
+      throw new Error(`Cannot find the ${PACKAGE.name} package, reinstall ${PACKAGE.name}.`);
+    core.root = path.dirname(packagePath);
+    const resolveFromCore = createRequire(import.meta.url);
+    const vuePackagePath = resolveFromCore.resolve('vue/package.json');
+    core.modules = path.dirname(path.dirname(vuePackagePath));
 
-    const scriptRoot = path.resolve(__dirname.split(/(src|dist)/)[0]);
-    core.root = this.isIgraDev ? scriptRoot : findInDir(project.modules, PACKAGE.name)[0];
+    core.src =
+      ifExists(path.resolve(core.root, 'src')) ??
+      ifExists(path.resolve(core.root, 'dist/core/src'));
 
-    if (core.root) {
-      core.cli = this.inline ? null : scriptRoot;
-      core.modules = ifExists(path.resolve(core.root, 'node_modules'));
-      core.script =
-        ifExists(path.resolve(core.root, 'src')) ??
-        ifExists(path.resolve(core.root, 'dist/core/src'));
-      core.runtime = core.script && `${core.script}/runtime`;
-      core.rcontrol = core.runtime && findInDir(core.runtime, PATTERNS.RCONTROL)[0];
-      core.index = ifExists(path.resolve(core.root, 'index.html'));
-      core.assets = ifExists(path.resolve(core.root, 'assets'));
-    }
+    if (!core.src)
+      throw new Error(`Cannot find ${PACKAGE.name} source directory, reinstall ${PACKAGE.name}.`);
+
+    core.runtime = core.src && `${core.src}/runtime`;
+    if (!core.runtime)
+      throw new Error(`Cannot find ${PACKAGE.name} runtime directory, reinstall ${PACKAGE.name}.`);
+
+    core.sketch = core.runtime && findInDir(core.runtime, PATTERNS.SKETCH)[0];
+
+    core.index = ifExists(path.resolve(core.src, 'index.html'));
+    if (!core.index)
+      throw new Error(`Cannot find ${PACKAGE.name} index.html, reinstall ${PACKAGE.name}.`);
+
+    // core.rcontrol = core.runtime && findInDir(core.runtime, PATTERNS.RCONTROL)[0];
+
+    core.assets = ifExists(path.resolve(core.root, 'assets'));
+    if (!core.assets)
+      throw new Error(`Cannot find ${PACKAGE.name} assets directory, reinstall ${PACKAGE.name}.`);
   }
 
   private loadDevPaths() {
@@ -798,15 +806,20 @@ export class ExecutionContext {
   //#endregion
 }
 
-export async function createExecutionContext();
-export async function createExecutionContext(cliCommand: string, cliInput: CLIInput);
-export async function createExecutionContext(config: InlineConfig);
-export async function createExecutionContext(...args: any[]) {
+export async function createExecutionContext(): Promise<ExecutionContext>;
+export async function createExecutionContext(context: ExecutionContext): Promise<ExecutionContext>;
+export async function createExecutionContext(cliCommand: string, cliInput: CLIInput): Promise<ExecutionContext>;
+export async function createExecutionContext(config: InlineConfig): Promise<ExecutionContext>;
+export async function createExecutionContext(
+  ...args: [] | [ExecutionContext] | [string, CLIInput] | [InlineConfig]
+) {
   if (args[0] instanceof ExecutionContext) return args[0];
 
   const context = new ExecutionContext();
 
-  (context.init as Function).call(context, ...args);
+  if (typeof args[0] === 'string') await context.init(args[0], args[1]);
+  else if (args[0]) await context.init(args[0]);
+  else await context.init();
 
   return context;
 }

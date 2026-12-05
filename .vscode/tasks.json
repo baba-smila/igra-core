@@ -13,7 +13,7 @@
     {
       "type": "shell",
       "label": "Rebuild core package dist",
-      "command": "npm run build && rm -rf ../packages/core/dist && mv ./dist ../packages/core/dist",
+      "command": "pnpm run build && rm -rf ../packages/core/dist && mv ./dist ../packages/core/dist",
       "group": {
         "kind": "build",
         "isDefault": true

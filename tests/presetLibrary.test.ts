@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createSettingsDocument } from '../src/runtime/settingsDocument.js';
+import { createPresetsDocument } from '../src/runtime/settingsDocument.js';
 import {
   PresetConflictError,
   PresetLibrary,
@@ -21,7 +21,7 @@ class MemoryStorage implements PresetStorage {
 const baseline = { speed: 1, nested: { color: 'red', enabled: true }, points: [1, 2] };
 const authors = { Blue: { nested: { color: 'blue' } }, Fast: { speed: 2 } };
 const document = (presets: Record<string, unknown>, sketch = 'Example') =>
-  JSON.stringify(createSettingsDocument(sketch, baseline, presets));
+  JSON.stringify(createPresetsDocument(sketch, baseline, presets));
 const plain = (value: unknown) => JSON.parse(JSON.stringify(value));
 
 test('author presets, overrides and tombstones persist per sketch without mutating sources', () => {
@@ -50,6 +50,16 @@ test('author presets, overrides and tombstones persist per sketch without mutati
   assert.equal(new PresetLibrary('Example', baseline, authors, storage).get('Blue'), undefined);
   reloaded.create('Fast', { speed: 3 });
   assert.deepEqual(plain(reloaded.get('Fast')), { speed: 3 });
+});
+
+test('new code presets only appear when no saved session library exists', () => {
+  const storage = new MemoryStorage();
+  const library = new PresetLibrary('Example', baseline, authors, storage);
+  library.create('Local', { speed: 9 });
+  const updated = new PresetLibrary('Example', baseline, { ...authors, Later: { speed: 5 } }, storage);
+  assert.equal(updated.get('Later'), undefined);
+  assert.deepEqual(plain(updated.get('Local')), { speed: 9 });
+  assert.ok(new PresetLibrary('Fresh', baseline, { ...authors, Later: { speed: 5 } }, storage).get('Later'));
 });
 
 test('rename and delete work atomically for author and local presets', () => {
@@ -143,7 +153,7 @@ test('invalid inputs and stored data are rejected without writes', () => {
     assert.throws(() => library.save(name, value));
   }
   assert.throws(() => library.importDocument(document({}, 'Other'), 'merge'), /different sketch/);
-  assert.throws(() => library.importDocument('{', 'merge'), /Invalid settings JSON/);
+  assert.throws(() => library.importDocument('{', 'merge'), /Invalid presets JSON/);
   assert.throws(() => library.importDocument(document({}), 'bad' as 'merge'), /mode/);
   assert.equal(storage.getItem(library.storageKey), null);
   storage.setItem(library.storageKey, '{');

@@ -49,6 +49,7 @@ test('npm create igra forwards options through the packaged wrapper to the gener
   await cp(join(repositoryRoot, 'create-igra', 'bin'), join(wrapper, 'bin'), { recursive: true });
   await mkdir(join(modules, '@igrajs'), { recursive: true });
   await symlink(coreRoot, join(modules, '@igrajs', 'core'), 'junction');
+  await symlink(join(repositoryRoot, 'cli'), join(modules, '@igrajs', 'cli'), 'junction');
   await writeFile(
     join(root, 'package.json'),
     JSON.stringify({ private: true, dependencies: { 'create-igra': '1.3.7' } }),
@@ -78,6 +79,9 @@ test('npm create igra forwards options through the packaged wrapper to the gener
     `const files = ${JSON.stringify(files)};
 globalThis.fetch = async (input) => {
   const url = new URL(String(input));
+  if (url.hostname === 'registry.npmjs.org') {
+    return Response.json({ version: '1.3.7' });
+  }
   if (url.hostname === 'api.github.com' && url.pathname.endsWith('/git/trees/main')) {
     return Response.json({ tree: Object.keys(files).map(path => ({ path, type: 'blob' })) });
   }

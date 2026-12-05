@@ -1,0 +1,105 @@
+.igra-shell {
+  --igra-ink: #e9e9ed;
+  --igra-muted: #92929e;
+  --igra-line: rgb(255 255 255 / 9%);
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  color: var(--igra-ink);
+  font:
+    12px/1.4 system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.igra-shell *,
+.igra-shell *::before,
+.igra-shell *::after {
+  box-sizing: border-box;
+}
+
+.igra-shell button {
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 6px 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.igra-shell button:hover,
+.igra-shell button[aria-pressed='true'] {
+  background: rgb(255 255 255 / 7%);
+  border-color: var(--igra-line);
+}
+
+.igra-shell button:focus-visible {
+  outline: 2px solid #b4c4fa;
+  outline-offset: 2px;
+}
+
+.igra-shell button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.igra-shell .igra-shell-reveal {
+  position: absolute;
+  left: 16px;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.igra-shell-reveal-top {
+  top: 8px;
+}
+
+.igra-shell-reveal-bottom {
+  bottom: 5px;
+}
+
+.igra-shell .igra-shell-reveal:focus-visible {
+  z-index: 1;
+  width: auto;
+  height: auto;
+  padding: 6px 10px;
+  clip-path: none;
+  background: #1b1d24;
+  pointer-events: auto;
+}
+
+.igra-dialog {
+  width: min(500px, calc(100vw - 32px));
+  max-height: calc(100vh - 40px);
+  overflow: auto;
+  padding: 18px;
+  background: #1b1d24;
+  border: 1px solid var(--igra-line);
+  border-radius: 8px;
+
+  h2 {
+    margin: 0 0 12px;
+    font-size: 16px;
+  }
+
+  input:not([type='checkbox']) {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    padding: 6px;
+    color: var(--igra-ink);
+    background: #101115;
+    border: 1px solid var(--igra-line);
+    border-radius: 4px;
+  }
+}

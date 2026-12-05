@@ -20,7 +20,7 @@ String.prototype.toEquation = function (this: string) {
     if (match.startsWith('Math.')) return match;
     else return `(params.${match} ?? 0)`;
   });
-  const equation = eval(`(params) => { return new _EquationResult(${prepare}) };`);
+  const equation = window.eval(`(params) => { return new _EquationResult(${prepare}) };`);
 
   _cache[this] = equation;
 

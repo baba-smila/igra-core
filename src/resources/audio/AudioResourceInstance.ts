@@ -1,131 +1,110 @@
-// import { createOffscreenCanvas, promisedDomEvent } from '@igrajs/core/dom.js';
-// import { ResourceInstance } from '../types/ResourceInstance.js';
-// import { VideoResource } from './VideoResource.js';
-// import { VideoResourceOptions } from './VideoResource.types.js';
-
+import { shuffle } from '@igrajs/core/array.js';
+import { tryThenOnBodyClick } from '@igrajs/core/dom.js';
+import { wait } from '@igrajs/core/misc.js';
 import { ResourceInstance } from '../types/ResourceInstance.js';
+import { AudioResource } from './AudioResource.js';
+import { AudioResourceOptions } from './AudioResource.types.js';
 
-export type AudioResourceInstance = ResourceInstance & {
-  mediaStream: MediaStream;
+export class AudioResourceInstance implements ResourceInstance<
+  AudioResource,
+  AudioResourceOptions
+> {
+  constructor(mediaStream: MediaStream, options: AudioResourceOptions);
+  constructor(urls: string[], options: AudioResourceOptions);
+  constructor(
+    source: MediaStream | string[],
+    public options: AudioResourceOptions,
+  ) {
+    if (source instanceof MediaStream) this.mediaStream = source;
+    else this.urls = source;
+  }
+
+  type = AudioResource;
+  name?: string;
   audioContext: AudioContext;
-};
+  mediaStream: MediaStream;
+  element?: HTMLAudioElement;
+  private urls: string[];
+  private destination?: MediaStreamAudioDestinationNode;
+  private shuffleQueue: number[] = [];
+  private trackIndex = 0;
 
-// TODO: Convert audioresourceinstance to a class
+  async init() {
+    await wait(100);
+    this.audioContext = new AudioContext(this.options);
 
-// export class VideoResourceInstance
-//   implements ResourceInstance<VideoResource, VideoResourceOptions>
-// {
-//   constructor(src: string, options: VideoResourceOptions);
-//   constructor(mediaStream: MediaStream, options: VideoResourceOptions);
-//   constructor(
-//     srcOrMediaStream: string | MediaStream,
-//     public options: VideoResourceOptions,
-//   ) {
-//     if (typeof srcOrMediaStream === 'string') this.src = srcOrMediaStream;
-//     else this.mediaStream = srcOrMediaStream;
-//   }
+    if (this.mediaStream) return;
 
-//   type = VideoResource;
-//   name?: string;
+    this.trackIndex = this.options.shuffle ? this.nextShuffleIndex() : 0;
+    this.element = new Audio(this.urls[this.trackIndex]);
+    this.destination = this.audioContext.createMediaStreamDestination();
 
-//   element: HTMLVideoElement;
-//   mediaStream?: MediaStream;
-//   src?: string;
-//   width: number;
-//   height: number;
-//   fps: number;
-//   currentFrame: OffscreenCanvas;
-//   private _currentFrameContext: CanvasRenderingContext2D;
+    const source = this.audioContext.createMediaElementSource(this.element);
+    source.connect(this.destination);
+    source.connect(this.audioContext.destination);
 
-//   dispose() {
-//     this.element.srcObject = null;
-//     this.element.src = '';
-//     this.element.remove();
-//   }
+    this.mediaStream = this.destination.stream;
+    this.element.loop = this.options.loop && this.urls.length === 1;
+    this.element.volume = this.options.volume / 100;
+    this.element.muted = this.options.mute;
 
-//   async play() {
-//     await this.element.play();
-//   }
+    if (this.urls.length > 1) this.element.addEventListener('ended', this.playNext);
+  }
 
-//   async init() {
-//     const [width, height] = this.resolution;
+  async start() {
+    if (this.element) await tryThenOnBodyClick(() => this.element.play());
+  }
 
-//     this.createVideoElement(width, height);
-//     this.createCanvasElement(width, height);
+  async restart() {
+    if (!this.element) return;
 
-//     // Wait for the metadata to be loaded
-//     // This is important to get the video dimensions
-//     // and the fps of the video stream
-//     await promisedDomEvent(this.element, 'loadedmetadata');
+    this.shuffleQueue = [];
+    this.trackIndex = this.options.shuffle ? this.nextShuffleIndex() : 0;
+    this.element.src = this.urls[this.trackIndex];
+    this.element.pause();
+    this.element.currentTime = 0;
+    await this.element.play();
+  }
 
-//     // Actual video dimensions
-//     this.width = this.element.videoWidth;
-//     this.height = this.element.videoHeight;
+  pause() {
+    this.element?.pause();
+  }
 
-//     // We can only get the fps from a stream
-//     // If we are using a file, we need to calculate it using the video frame callback
-//     this.fps = this.mediaStream?.getVideoTracks()[0].getSettings().frameRate;
+  stop() {
+    if (!this.element) return;
 
-//     // Wait for the video to be ready to play
-//     // We want the resource to be ready
-//     await promisedDomEvent(this.element, 'canplay');
-//   }
+    this.element.pause();
+    this.element.currentTime = 0;
+  }
 
-//   private createVideoElement(width: number, height: number) {
-//     this.element = document.createElement('video');
+  dispose() {
+    if (!this.element) return;
 
-//     this.element.width = width;
-//     this.element.height = height;
-//     this.element.preload = 'auto';
+    this.element.removeEventListener('ended', this.playNext);
+    this.element.src = '';
+    this.element.pause();
+    this.element.remove();
+  }
 
-//     if (this.src) this.element.src = this.src;
-//     if (this.mediaStream) this.element.srcObject = this.mediaStream;
+  private nextShuffleIndex() {
+    if (this.shuffleQueue.length === 0)
+      this.shuffleQueue = shuffle(this.urls.map((_, index) => index));
 
-//     this.element.requestVideoFrameCallback(this.onVideoFrame.bind(this));
-//   }
+    return this.shuffleQueue.pop();
+  }
 
-//   private _fpsStart = performance.now();
-//   private _fpsCount = 0;
-//   private async onVideoFrame() {
-//     if (!this.fps) {
-//       this._fpsCount++;
-//       const elapsedTime = performance.now() - this._fpsStart;
+  private playNext = async () => {
+    if (this.options.shuffle) {
+      this.trackIndex = this.nextShuffleIndex();
+    } else {
+      this.trackIndex++;
+      if (this.trackIndex >= this.urls.length) {
+        if (!this.options.loop) return;
+        this.trackIndex = 0;
+      }
+    }
 
-//       if (elapsedTime >= 1000) {
-//         this.fps = this._fpsCount;
-//         delete this._fpsCount;
-//         delete this._fpsStart;
-//       }
-//     }
-
-//     // Draw the video frame to the canvas
-//     this._currentFrameContext.drawImage(
-//       this.element,
-//       0,
-//       0,
-//       this.currentFrame.width,
-//       this.currentFrame.height,
-//     );
-
-//     this.element.requestVideoFrameCallback(this.onVideoFrame.bind(this));
-//   }
-
-//   private createCanvasElement(width: number, height: number) {
-//     const { canvas, d2 } = createOffscreenCanvas<OffscreenCanvas>(
-//       width,
-//       height,
-//       {
-//         willReadFrequently: true,
-//       },
-//     );
-
-//     this.currentFrame = canvas;
-//     this._currentFrameContext = d2;
-//   }
-
-//   private get resolution() {
-//     const [widthStr, heightStr] = this.options.resolution.split('x');
-
-//     return [parseInt(widthStr), parseInt(heightStr)] as [number, number];
-//   }
-// }
+    this.element.src = this.urls[this.trackIndex];
+    await this.element.play();
+  };
+}

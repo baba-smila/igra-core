@@ -29,9 +29,9 @@ export type PaneBindingMap = {
   [path: string]: BindingApi;
 };
 
-export enum PaneActions {
-  close = '× close',
-  refresh = '🗘 refresh',
-  restart = '⟳ restart',
-  reset = '♻ reset',
+export const PaneActions = {
+  restart: '⟳ restart',
+  restore: '♻ restore',
+  export: '⇪ export',
+  import: '⇩ import',
 }

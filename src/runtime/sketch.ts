@@ -3,11 +3,12 @@ import { PluginCtors, PluginsFromCtors } from '../internal/types/plugins/index.j
 import { defaults } from '@igrajs/core/defaults.js';
 import { ResourceCtors, ResourcesFromCtors } from '@igrajs/core/resources/types/Resource.js';
 import { SketchContext } from './class/SketchContext.js';
-import { SketchLifeFunction } from './types/SketchLifeCallbacks.js';
+import { SketchArg } from './types/SketchLifeCallbacks.js';
 import { SketchOptions } from './types/SketchOptions.js';
-import { EffectCtors, EffectsFromCtors } from '@igrajs/core/art/effects/types/Effect.js';
 import { SketchLife } from './class/SketchLife.js';
 import { Color } from '@igrajs/core/art/style/index.js';
+import { banner } from '../internal/banner.js';
+import { SketchRuntime } from './class/SketchRuntime.js';
 // import { enableWebGLCanvas } from '@igrajs/core/gl2d';
 
 // TODO: Composition layering - create a layering system for sketches - with an option to import and export igra runtimes as layers
@@ -21,7 +22,7 @@ import { Color } from '@igrajs/core/art/style/index.js';
  *
  * @param {TSettings} settings - The settings object for the sketch. This includes configuration
  * for plugins, resources, and effects, as well as other sketch-specific options.
- * @param {SketchLifeFunction<TSettings, TPlugins, TResources>} lifeFunc - The lifecycle function
+ * @param {SketchArg<TSettings, TPlugins, TResources>} lifeFunc - The lifecycle function
  * that defines the behavior of the sketch. This function is executed during the sketch's runtime.
  * It receives all of the properties of the sketch, including the render context, the settings and many other properties related to the sketch.
  * It is responsible for setting up the sketch's behavior, rendering logic, and any other custom functionality.
@@ -40,24 +41,19 @@ import { Color } from '@igrajs/core/art/style/index.js';
  * @example
  * // TODO: Implement an example of how to use the sketch function.
  */
-export async function sketch<
-  TSettings extends SketchSettings<
-    PluginsFromCtors<TPlugins>,
-    ResourcesFromCtors<TResources>,
-    EffectsFromCtors<TEffects>
-  >, // Settings object
+export function sketch<
+  TSettings extends SketchSettings<PluginsFromCtors<TPlugins>, ResourcesFromCtors<TResources>>, // Settings object
   TPlugins extends PluginCtors = any,
   TResources extends ResourceCtors = any,
-  TEffects extends EffectCtors = any,
 >(
   settings: TSettings, // Settings object
-  lifeFunc: SketchLifeFunction<TSettings, TPlugins, TResources>,
-  options?: SketchOptions<TSettings, TPlugins, TResources, TEffects>,
-): Promise<SketchLife<TSettings, TPlugins, TResources>> {
-  try {
-    // FIX: Fix browser assets issue in Windows
-    // await banner(true);
-  } catch {}
+  lifeFunc: SketchArg<TSettings, TPlugins, TResources>,
+  options?: SketchOptions<TSettings, TPlugins, TResources>,
+): SketchLife<TSettings, TPlugins, TResources> {
+  // FIX: Browser banner
+  // try {
+  //   await banner(true);
+  // } catch {}
 
   // Validate variables
   if (!settings) throw new Error('The settings object is required.');
@@ -66,21 +62,35 @@ export async function sketch<
   // Apply defaults
   options = options ?? {};
   defaults(options, SketchOptions);
-  if (typeof DEFAULTS.options != 'undefined') defaults(options, DEFAULTS.options);
+  if (typeof DEFAULTS != 'undefined' && typeof DEFAULTS.options != 'undefined')
+    defaults(options, DEFAULTS.options);
 
   defaults(settings, SketchSettings);
   if (typeof DEFAULTS != 'undefined') defaults(settings, DEFAULTS as any);
-
-  if (settings.background) {
-    const rgba = Color.resolve(settings.background);
-    // if (rgba) $('body').css('background', rgba.string);
-  }
 
   const context = new SketchContext(settings, options, lifeFunc);
 
   const { life } = context;
 
-  if (options.boot) window['BOOT'] = () => life.execute();
+  document.title = `${settings.name}`;
+  if (settings.background)
+    document.body.style.background = Color.resolve(settings.background).string;
+
+  if (options.boot) {
+    const registerBoot = window.registerSketchBoot;
+    if (registerBoot) {
+      registerBoot(async () => {
+        try {
+          await life.execute();
+        } catch (error) {
+          console.error('Failed to boot sketch:', error);
+          context.ui.showBootError(error);
+        }
+      });
+    } else {
+      console.error('Cannot automatically boot sketch: page bootstrap is unavailable.');
+    }
+  }
 
   return life;
 }

@@ -6,25 +6,28 @@ Findings from a full architecture pass (2026-10-24). All items verified against 
 
 | # | Item | Location | Sev | Effort |
 | --- | --- | --- | --- | --- |
-| 1 | **Boot failures lack an in-app error state** — a plugin/resource initialization failure stops boot; the `BOOT` wrapper logs the rejection to the console, but leaves the loader visible. Consider showing an actionable failure state. | [src/runtime/class/SketchRuntime.ts](src/runtime/class/SketchRuntime.ts), [src/index.html](src/index.html) | 🟡 | M |
-| 2 | **Dead file** — entire memoization module commented out; delete or revive | [src/mem.ts](src/mem.ts) | 🟢 | S |
-| 3 | **BOOT busy-polling** — `index.html` polls `window.BOOT` every 10 ms until defined; use an event/callback instead | [src/index.html](src/index.html) | 🟢 | S |
+| 1 | **Dead file** — entire memoization module commented out; delete or revive | [src/mem.ts](src/mem.ts) | 🟢 | S |
 
 ## 🏛️ Architecture
 
 | # | Item | Sev | Effort |
 | --- | --- | --- | --- |
-| 1 | **`ExecutionContext` god-object** — ~1000 lines, 13+ responsibilities (config, paths, flags, discovery, validation, assets, Vite plugins, HMR, env vars, watchers, servers). Self-admitted: `// TODO: Overview and improve ExecutionContext` ([src/execute/ExecutionContext.ts:130](src/execute/ExecutionContext.ts#L130)). Split into `ConfigLoader`, `PathResolver`, `SketchDiscovery`, `ViteConfigurer`, `AssetPipeline` behind one facade. | 🔴 | L |
+| 1 | **`ExecutionContext` god-object** — ~1000 lines, 13+ responsibilities (config, paths, flags, discovery, validation, env vars, watchers, servers). Vite plugin/page/alias/HMR setup has been extracted to [src/execute/vite.ts](src/execute/vite.ts); split remaining responsibilities behind the facade incrementally. | 🔴 | L |
 | 2 | **Globals are untyped** — `ASSETS: any` ([src/global.ts](src/global.ts)). Asset-key typos fail only at runtime. Generate an `assets.d.ts` schema when `dirIndexObject()` builds the tree. | 🟡 | M |
 | 3 | **Prototype pollution without isolation** — [src/extensions/](src/extensions/) patches `Number`, `String`, `Canvas`, `MediaStream`… with no guards or namespace. Conflicts with any third-party lib doing the same are undebuggable. At minimum document each patch; ideally gate behind explicit opt-in. | 🟡 | M |
 | 4 | **Order-sensitive side-effect imports** — [object.ts](src/object.ts) and [regex.ts](src/regex.ts) import `extensions/index.js` for side effects; `ExtensionFactory` ↔ `SketchContext` cross-imports risk cycles. Make extension loading an explicit single entry call. | 🟡 | M |
 | 5 | **Hard Vite lock-in** — `ExecutionContext` constructs Vite plugins/MPA/define directly; no bundler abstraction. Acceptable if Vite-only is a stated decision — write it down. | 🟡 | L |
 | 6 | **Static `resourceType`** — plugins must declare resource types at class-definition time; no runtime registration. Limits plugin composition. | 🟢 | M |
-| 7 | **Unfinished React UI** — [src/runtime/ui/](src/runtime/ui/) exists but is not mounted; either wire it or remove to cut dead weight (React/Blueprint/FlexLayout are heavy deps). | 🟢 | S |
 
 ## Fixed
 
 - Asset copy and symlink read failures now propagate from production builds; dev asset requests return a logged 404 if a symlink cannot be resolved.
+- Sketch boot failures hide the loader and show a text-safe Vue notification, with a native fallback for failures before Vue loads.
+- Sketch startup uses a one-shot registration callback instead of polling; module initialization failures are shown, and pages without an auto-boot sketch hide the loader and display an informational message.
+- Vite plugin, MPA page/route, Vue resolution, server-header, and sketch-argument HMR setup now live in `src/execute/vite.ts`.
+- The unused legacy UI and its dependencies were replaced by a Vue shell: edge-revealed menu/status bars, live runtime metadata, real runtime actions, and dismissible notifications. Existing Tweakpane controls reserve space for revealed bars; hidden chrome does not intercept canvas input.
+- Unchanged builds are skipped only when a scoped source/configuration metadata fingerprint matches and the output index exists. The fingerprint cache is stored outside the project under the OS temporary directory.
+- Development asset middleware reads files asynchronously; read failures are logged and return 404.
 
 ## 🔧 DX & Tooling
 
@@ -40,5 +43,4 @@ Findings from a full architecture pass (2026-10-24). All items verified against 
 ## Priority shortlist
 
 1. Type-check gate on builds (DX-1) — cheapest, prevents the most silent damage.
-2. Add an in-app failure state for plugin/resource initialization (Bug-1); asset-copy error propagation is fixed.
-3. `ExecutionContext` split (Arch-1) — unlocks everything else server-side.
+2. `ExecutionContext` split (Arch-1) — Vite setup is extracted; split remaining responsibilities incrementally.

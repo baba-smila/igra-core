@@ -1,0 +1,219 @@
+.igra-menubar,
+.igra-statusbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 0 20px;
+  background: rgb(16 17 21 / 90%);
+  backdrop-filter: blur(18px);
+  visibility: hidden;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 220ms;
+
+  &.is-visible {
+    visibility: visible;
+    transform: translateY(0);
+    pointer-events: auto;
+    transition-delay: 0s;
+  }
+}
+
+.igra-menubar {
+  top: 0;
+  height: 52px;
+  border-bottom: 1px solid var(--igra-line);
+  transform: translateY(-100%);
+
+  nav {
+    display: flex;
+    flex-shrink: 0;
+    gap: 4px;
+  }
+
+  details {
+    position: relative;
+  }
+
+  summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 6px 10px;
+    border-radius: 6px;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary:hover,
+  details[open] summary {
+    background: rgb(255 255 255 / 7%);
+  }
+
+  .igra-menu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    display: grid;
+    min-width: 220px;
+    max-height: calc(100vh - 65px);
+    overflow: visible;
+    padding: 4px;
+    background: #1b1d24;
+    border: 1px solid var(--igra-line);
+    border-radius: 6px;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+
+    hr {
+      width: 100%;
+      margin: 4px 0;
+      border: 0;
+      border-top: 1px solid var(--igra-line);
+    }
+
+    button {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    kbd {
+      color: var(--igra-muted);
+      font: inherit;
+    }
+
+    .igra-submenu { position: relative; }
+    .igra-submenu > button { width: 100%; }
+    .igra-submenu-panel {
+      position: absolute;
+      top: -4px;
+      left: 100%;
+      display: grid;
+      min-width: 200px;
+      max-height: calc(100vh - 80px);
+      overflow: auto;
+      padding: 4px;
+      background: #1b1d24;
+      border: 1px solid var(--igra-line);
+      border-radius: 6px;
+      box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+    }
+  }
+  .igra-preset-context { z-index: 3; min-width: 150px; }
+}
+
+.igra-statusbar {
+  bottom: 0;
+  height: 34px;
+  border-top: 1px solid var(--igra-line);
+  transform: translateY(100%);
+  color: var(--igra-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.igra-wordmark {
+  font-size: 21px;
+  font-weight: 650;
+  letter-spacing: -1.2px;
+}
+
+.igra-sketch-name {
+  margin-left: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--igra-muted);
+}
+
+.igra-runtime-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 12px;
+  border-left: 1px solid var(--igra-line);
+}
+.igra-shell .igra-runtime-action {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 7px;
+  color: #b6bed7;
+}
+.igra-runtime-action svg { width: 18px; height: 18px; }
+.igra-action-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.igra-runtime-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.igra-status-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #d7b679;
+
+  &.is-ready {
+    background: #98cbb0;
+  }
+
+  &.is-error {
+    background: #f0a29b;
+  }
+}
+
+.igra-status-hint {
+  margin-left: auto;
+  opacity: 0.65;
+}
+
+.igra-fps {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 9px;
+}
+
+.igra-fps-count { min-width: 44px; white-space: nowrap; }
+.igra-fps-graph {
+  display: block;
+  flex: none;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 7%);
+  border-radius: 3px;
+  background: rgb(255 255 255 / 2%);
+}
+.igra-fps-graph path { fill: none; vector-effect: non-scaling-stroke; }
+.igra-fps-baseline { stroke: var(--igra-line); stroke-width: 1; }
+.igra-fps-target { stroke: #797b86; stroke-width: 1; stroke-dasharray: 2 3; }
+.igra-fps-trace {
+  stroke: #adb5ca;
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.igra-fps.is-inactive .igra-fps-trace { opacity: 0.45; }
+
+@media (prefers-reduced-motion: reduce) {
+  .igra-menubar,
+  .igra-statusbar {
+    transition: none;
+  }
+}

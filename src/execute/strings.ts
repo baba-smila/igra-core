@@ -1,9 +1,12 @@
 import { PACKAGE } from '@igrajs/core/const.js';
+import chalk from 'chalk';
 
 const name = 'igra';
 
 export const STRINGS = {
-  RELOADED: '⟳ Reloaded.',
+  RELOADING: `${chalk.green('⟳ Reloading.')}`,
+
+  BUILDING_PROJECT: 'Building project...',
 
   WAITING_FOR_CHANGES: 'Waiting for changes...',
 
@@ -40,7 +43,7 @@ Or use the 'sketchesDir' option in your config file to specify the root folder.`
   ) => `Folder '${folder}' does not contain any sketches - are you running inside an ${name} project?
 If you are, make sure that the configured folder '${folder} contains sketches.
 Or use the 'sketchesDir' option in your config file to specify the root folder.
-The convention for a sketch is having a folder with either an index/main script file in it, or a file with the same name as the folder.`,
+The convention for a sketch is either a direct [sketch-name].ts/js file in the sketches folder, or a folder with an index/main script file in it, or a file with the same name as the folder.`,
 
   LOAD_CONFIG_FAILED: (path) => `Failed loading config from '${path}'`,
 };

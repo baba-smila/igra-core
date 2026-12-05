@@ -8,6 +8,12 @@ export interface SettingsDocument {
   version: 1;
   sketch: string;
   settings: SettingsObject;
+}
+
+export interface PresetsDocument {
+  format: 'igra-presets';
+  version: 1;
+  sketch: string;
   presets: Record<string, SettingsObject>;
 }
 
@@ -89,10 +95,19 @@ function validatePartial(value: SettingsValue, baseline: SettingsValue, path: st
 export function createSettingsDocument(
   sketch: string,
   settings: unknown,
-  presets: Record<string, unknown>,
 ): SettingsDocument {
   if (!sketch.trim()) throw new Error('Sketch name must not be empty');
   const copiedSettings = copyObject(settings, 'settings');
+  return { format: 'igra-settings', version: 1, sketch, settings: copiedSettings };
+}
+
+export function createPresetsDocument(
+  sketch: string,
+  baseline: unknown,
+  presets: Record<string, unknown>,
+): PresetsDocument {
+  if (!sketch.trim()) throw new Error('Sketch name must not be empty');
+  const copiedSettings = copyObject(baseline, 'original settings');
   const copiedPresets: Record<string, SettingsObject> = Object.create(null);
   for (const [name, preset] of Object.entries(presets)) {
     if (!name.trim() || name === '__proto__' || name === 'constructor' || name === 'prototype') {
@@ -102,10 +117,9 @@ export function createSettingsDocument(
     validatePartial(copiedPresets[name], copiedSettings, `presets.${name}`);
   }
   return {
-    format: 'igra-settings',
+    format: 'igra-presets',
     version: 1,
     sketch,
-    settings: copiedSettings,
     presets: copiedPresets,
   };
 }
@@ -128,10 +142,23 @@ export function parseSettingsDocument(
     throw new Error('Unsupported settings document format or version');
   }
   if (value.sketch !== sketch) throw new Error('Settings document belongs to a different sketch');
-  if (!isObject(value.presets)) throw new Error('presets must be an object');
   const copiedBaseline = copyObject(baseline, 'original settings');
-  const document = createSettingsDocument(sketch, copiedBaseline, value.presets);
-  document.settings = copyObject(value.settings, 'settings');
+  const document = createSettingsDocument(sketch, value.settings);
   validatePartial(document.settings, copiedBaseline, 'settings');
   return document;
+}
+
+export function parsePresetsDocument(text: string, sketch: string, baseline: unknown): PresetsDocument {
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch (error) {
+    throw new Error('Invalid presets JSON', { cause: error });
+  }
+  if (!isObject(value) || value.format !== 'igra-presets' || value.version !== 1)
+    throw new Error('Unsupported presets document format or version');
+  if (value.sketch !== sketch) throw new Error('Presets document belongs to a different sketch');
+  if (!isObject(value.presets)) throw new Error('presets must be an object');
+  if (Object.hasOwn(value, 'settings')) throw new Error('Presets document must not contain settings');
+  return createPresetsDocument(sketch, baseline, value.presets);
 }

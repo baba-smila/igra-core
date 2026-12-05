@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <link rel="icon" type="image/png" href="/_igra/favicon/32.png" sizes="32x32" />
+    <link rel="icon" type="image/png" href="/_igra/favicon/64.png" sizes="64x64" />
+    <link rel="icon" type="image/png" href="/_igra/favicon/128.png" sizes="128x128" />
+    <link rel="icon" type="image/png" href="/_igra/favicon/256.png" sizes="256x256" />
+    <link rel="icon" type="image/png" href="/_igra/favicon/512.png" sizes="512x512" />
+
+    <title>IGRA</title>
+    <style>
+      #igra-startup-messages {
+        position: fixed;
+        z-index: 10000;
+        bottom: 18px;
+        left: 18px;
+        width: calc(100% - 36px);
+        max-height: calc(100dvh - 36px);
+        overflow: auto;
+        color: #e9e9ed;
+        font:
+          12px/1.5 system-ui,
+          sans-serif;
+      }
+      #igra-startup-messages > div {
+        box-sizing: border-box;
+        display: flex;
+        width: max-content;
+        max-width: 100%;
+        gap: 12px;
+        align-items: start;
+        margin-top: 8px;
+        padding: 14px 16px;
+        border: 1px solid #44444c;
+        border-radius: 10px;
+        background: #16171d;
+        overflow-wrap: anywhere;
+      }
+      #igra-startup-messages span {
+        min-width: 0;
+      }
+      #igra-startup-messages button {
+        flex-shrink: 0;
+        margin-left: auto;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
+        font: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <div id="igra-ui"></div>
+    <!-- LOADER -->
+    <div class="loader white"></div>
+    <div id="igra-startup-messages" aria-label="Notifications"></div>
+  </body>
+  <div id="var-watch"></div>
+  <script>
+    (() => {
+      let bootStarted = false;
+      let bootFailed = false;
+
+      const hideLoader = () => {
+        const loader = document.querySelector('.loader');
+        if (loader instanceof HTMLElement) loader.style.display = 'none';
+      };
+
+      let messages = [];
+      const listeners = new Set();
+      const fallback = document.getElementById('igra-startup-messages');
+      const publishMessages = () => {
+        fallback.replaceChildren();
+        fallback.hidden = listeners.size > 0;
+        if (listeners.size) {
+          for (const listener of listeners) listener([...messages]);
+          return;
+        }
+
+        for (const entry of messages) {
+          const item = document.createElement('div');
+          item.setAttribute(
+            'role',
+            entry.type === 'error' || entry.type === 'warning' ? 'alert' : 'status',
+          );
+          item.dataset.messageId = entry.id;
+          const text = document.createElement('span');
+          text.textContent = entry.message;
+          const close = document.createElement('button');
+          close.type = 'button';
+          close.textContent = '\u00d7';
+          close.setAttribute('aria-label', 'Dismiss notification');
+          close.addEventListener('click', () => window.igraMessages.hide(entry.id));
+          item.append(text, close);
+          fallback.append(item);
+        }
+      };
+
+      // Vue subscribes when mounted; module-load failures still have a native renderer.
+      window.igraMessages = {
+        show(entry) {
+          messages = [...messages.filter((message) => message.id !== entry.id), entry];
+          publishMessages();
+        },
+        hide(id) {
+          messages = messages.filter((message) => message.id !== id);
+          publishMessages();
+        },
+        subscribe(listener) {
+          listeners.add(listener);
+          publishMessages();
+          return () => {
+            listeners.delete(listener);
+            publishMessages();
+          };
+        },
+      };
+
+      const showBootError = (error) => {
+        hideLoader();
+        const detail = error instanceof Error ? error.message : String(error ?? '');
+        window.igraMessages.show({
+          id: 'igra-boot-error',
+          message: detail
+            ? `Sketch failed to start: ${detail.replace(/[.!?]+$/, '')}. ` +
+              'See the console for details.'
+            : 'Sketch failed to start. See the console for details.',
+          type: 'error',
+        });
+      };
+
+      window.registerSketchBoot = (boot) => {
+        if (bootFailed) return;
+        if (bootStarted) {
+          const error = new Error('More than one sketch requested automatic boot.');
+          bootFailed = true;
+          console.error('Failed to boot sketch:', error);
+          showBootError(error);
+          return;
+        }
+
+        bootStarted = true;
+        Promise.resolve()
+          .then(boot)
+          .catch((error) => {
+            bootFailed = true;
+            console.error('Failed to boot sketch:', error);
+            showBootError(error);
+          });
+      };
+
+      window.addEventListener(
+        'error',
+        (event) => {
+          if (bootStarted || bootFailed) return;
+          if (
+            event.target !== window &&
+            !(event.target instanceof HTMLScriptElement && event.target.type === 'module')
+          )
+            return;
+
+          bootFailed = true;
+          let error;
+          if (event instanceof ErrorEvent) error = event.error ?? event.message;
+          else if (event.target instanceof HTMLScriptElement)
+            error = `Failed to load module script: ${event.target.src}`;
+          else error = 'An unknown error occurred while loading the sketch.';
+          console.error('Failed to initialize sketch:', error);
+          showBootError(error);
+        },
+        true,
+      );
+
+      document.addEventListener(
+        'DOMContentLoaded',
+        () => {
+          if (bootStarted || bootFailed) return;
+
+          hideLoader();
+          window.igraMessages.show({
+            id: 'igra-no-sketch',
+            message: 'No sketch is configured to start automatically.',
+            type: 'info',
+          });
+        },
+        { once: true },
+      );
+    })();
+  </script>
+  <script type="module">
+    const handleSketchArgHmr = (payload) => {
+      const sketchArgStr =
+        typeof payload === 'string'
+          ? payload
+          : (payload?.sketchArgStr ?? payload?.data?.sketchArgStr);
+
+      if (typeof sketchArgStr !== 'string') return;
+
+      console.log('Received sketch argument via HMR:', sketchArgStr);
+      window.IGRA?.runtime?.sketchArgHMR?.(sketchArgStr);
+    };
+
+    // if (import.meta.hot) {
+    //   import.meta.hot.accept((newModule) => {
+    //     console.log('Accepted new module:', newModule);
+    //   });
+    // }
+  </script>
+</html>

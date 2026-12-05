@@ -1,11 +1,9 @@
-import { wait } from '@igrajs/core/misc.js';
 import { getDevice, getDevices } from '../../device.js';
 import { AudioResourceOptions, AudioResourceOptionsPaths } from './AudioResource.types.js';
 import { Resource } from '../types/Resource.js';
 import { AudioResourceInstance } from './AudioResourceInstance.js';
 import { filterObjects, extractStrings } from '@igrajs/core/object.js';
-import { toObject, shuffle } from '@igrajs/core/array.js';
-import { tryThenOnBodyClick } from '@igrajs/core/dom.js';
+import { toObject } from '@igrajs/core/array.js';
 
 export class AudioResource extends Resource<AudioResourceInstance, AudioResourceOptions> {
   name = 'audio';
@@ -54,83 +52,13 @@ export class AudioResource extends Resource<AudioResourceInstance, AudioResource
       },
     });
 
-    return {
-      type: AudioResource,
-      mediaStream: stream,
-      audioContext: await this.createAudioContext(options),
-      start: async () => {},
-      dispose: () => {},
-    } as AudioResourceInstance;
+    return await this.createInitializedInstance(stream, options);
   }
 
   async createFileInstance(options: AudioResourceOptions) {
-    const audioContext = await this.createAudioContext(options);
-
     const urls = extractStrings(options.url);
 
-    // Shuffle bag: draws every track once in random order before reshuffling for the next round
-    let shuffleQueue: number[] = [];
-    const nextShuffleIndex = () => {
-      if (shuffleQueue.length === 0) shuffleQueue = shuffle(urls.map((_, i) => i));
-      return shuffleQueue.pop()!;
-    };
-
-    let trackIndex = options.shuffle ? nextShuffleIndex() : 0;
-
-    const audio = new Audio(urls[trackIndex]);
-    const destNode = audioContext.createMediaStreamDestination();
-    const source = audioContext.createMediaElementSource(audio);
-
-    source.connect(destNode);
-    source.connect(audioContext.destination);
-
-    // A single track loops itself; a playlist loops around instead once every track has played
-    audio.loop = options.loop && urls.length === 1;
-    audio.volume = options.volume / 100;
-    audio.muted = options.mute;
-
-    const playNext = async () => {
-      if (options.shuffle) {
-        trackIndex = nextShuffleIndex();
-      } else {
-        trackIndex++;
-        if (trackIndex >= urls.length) {
-          if (!options.loop) return;
-          trackIndex = 0;
-        }
-      }
-
-      audio.src = urls[trackIndex];
-      await audio.play();
-    };
-
-    if (urls.length > 1) audio.addEventListener('ended', playNext);
-
-    return {
-      type: AudioResource,
-      audioContext,
-      mediaStream: destNode.stream,
-      start: async () => await tryThenOnBodyClick(() => audio.play()),
-      restart: async () => {
-        shuffleQueue = [];
-        trackIndex = options.shuffle ? nextShuffleIndex() : 0;
-        audio.src = urls[trackIndex];
-        audio.pause();
-        audio.currentTime = 0;
-        await audio.play();
-      },
-      stop: async () => {
-        audio.pause();
-        audio.currentTime = 0;
-      },
-      pause: () => audio.pause(),
-      dispose: () => {
-        audio.removeEventListener('ended', playNext);
-        audio.src = '';
-        audio.pause();
-        audio.remove();
-      },
-    } satisfies AudioResourceInstance;
+    return await this.createInitializedInstance(urls, options);
   }
 
   async createSystemInstance(options: AudioResourceOptions) {
@@ -138,19 +66,12 @@ export class AudioResource extends Resource<AudioResourceInstance, AudioResource
       audio: options,
     });
 
-    return {
-      type: AudioResource,
-      mediaStream,
-      audioContext: await this.createAudioContext(options),
-      dispose: () => {},
-    } satisfies AudioResourceInstance;
+    return await this.createInitializedInstance(mediaStream, options);
   }
 
-  async createAudioContext(options: AudioResourceOptions) {
-    // A 100 ms delay is required to allow the audio context to be created
-    // An error is being thrown if the audio context is created too quickly on page load
-    await wait(100);
-
-    return new AudioContext(options);
+  private async createInitializedInstance(source: MediaStream | string[], options: AudioResourceOptions) {
+    const instance = new AudioResourceInstance(source as any, options);
+    await instance.init();
+    return instance;
   }
 }

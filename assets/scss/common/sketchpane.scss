@@ -42,7 +42,7 @@
   padding-bottom: 0px;
   max-width: 366px !important;
   width: 100% !important;
-  top: 0 !important;
+  top: var(--igra-menu-inset, 0px) !important;
 
   .tp-rotv {
     border-radius: 0 !important;

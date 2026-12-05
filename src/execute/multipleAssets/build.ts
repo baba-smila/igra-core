@@ -1,5 +1,5 @@
 import fs from 'fs';
-import type { NormalizedOutputOptions } from 'rollup';
+import type { Rolldown } from 'vite';
 import { basename, dirname, isAbsolute, join, resolve } from 'path';
 import mm from 'micromatch';
 import fg from 'fast-glob';
@@ -117,7 +117,7 @@ export async function getFiles(
   files_: IAssets = [],
   opts: IConfig = {},
   viteConfig: IViteResolvedConfig,
-  writeBundleOptions?: NormalizedOutputOptions,
+  writeBundleOptions?: Rolldown.NormalizedOutputOptions,
 ): Promise<TReturnGetFile> {
   files_ = files_ || [];
   let { files: __transformFiles, data, watchPaths } = transformFiles(files_, opts);
@@ -216,7 +216,7 @@ function countParentDirectory(path: string) {
 }
 
 export async function buildMiddleWare(
-  writeBundleOptions: NormalizedOutputOptions,
+  writeBundleOptions: Rolldown.NormalizedOutputOptions,
   assets: IAssets = [],
   opts: IConfig = {},
   viteConfig: IViteResolvedConfig,

@@ -10,6 +10,10 @@ export function replaceIllegalFileChars(path: string, spaceChar = '_') {
   return path.replaceAll(' ', spaceChar).replace(/([^a-z0-9\.\-_\s]+)/gi, '');
 }
 
+export function noExt(filePath: string) {
+  return filePath.replace(path.extname(filePath), '');
+}
+
 // Scan a dir recursively and create an index object
 // If relativeTo is provided, the paths will be relative to that path - otherwise they will be absolute
 export async function dirIndexObject(
@@ -31,7 +35,7 @@ export async function dirIndexObject(
 
     for (let name of entries) {
       const entryPath = path.join(dir, name);
-      const nameNoExt = name.replace(path.extname(name), '');
+      const nameNoExt = noExt(name);
 
       if ((await fs.stat(entryPath)).isDirectory())
         index[name] = await scan(entryPath, relativeTo, depth + 1);
@@ -113,7 +117,8 @@ export function findClosest(startPath: string, globPattern: string, maxDepth = 3
 }
 
 export function findInDir(dir: string, globPattern: string) {
-  return fg.sync(globPattern, { cwd: dir }).map((file) => path.join(dir, file));
+  const matches = fg.sync(globPattern, { cwd: dir });
+  return matches.map((file) => path.join(dir, file));
 }
 
 export function fileUrlIfWindows(path: string) {

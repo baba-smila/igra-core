@@ -1,6 +1,7 @@
 import {
   createSettingsDocument,
-  parseSettingsDocument,
+  createPresetsDocument,
+  parsePresetsDocument,
   type SettingsObject,
   type SettingsValue,
 } from './settingsDocument.js';
@@ -32,6 +33,7 @@ interface StoredPresets {
   sketch: string;
   overrides: Record<string, SettingsObject>;
   deleted: string[];
+  exclusive?: boolean;
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -76,8 +78,8 @@ export class PresetLibrary {
     authorPresets: Record<string, unknown>,
     private readonly storage: PresetStorage,
   ) {
-    const document = createSettingsDocument(sketch, baseline, authorPresets);
-    this.baseline = document.settings;
+    const document = createPresetsDocument(sketch, baseline, authorPresets);
+    this.baseline = createSettingsDocument(sketch, baseline).settings;
     this.authorPresets = document.presets;
     this.storageKey = `igra:preset-library:1:${encodeURIComponent(sketch)}`;
   }
@@ -96,7 +98,7 @@ export class PresetLibrary {
     if (typeof name !== 'string') throw new Error('Preset name must be a string');
     const presets = Object.create(null);
     presets[name] = {};
-    createSettingsDocument(this.sketch, this.baseline, presets);
+    createPresetsDocument(this.sketch, this.baseline, presets);
   }
 
   private read(): StoredPresets {
@@ -119,11 +121,12 @@ export class PresetLibrary {
       value.version !== 1 ||
       value.sketch !== this.sketch ||
       !isObject(value.overrides) ||
-      !Array.isArray(value.deleted)
+      !Array.isArray(value.deleted) ||
+      (value.exclusive !== undefined && typeof value.exclusive !== 'boolean')
     ) {
       throw new Error('Invalid preset library data');
     }
-    const overrides = createSettingsDocument(this.sketch, this.baseline, value.overrides).presets;
+    const overrides = createPresetsDocument(this.sketch, this.baseline, value.overrides).presets;
     const deleted = new Set<string>();
     for (const name of value.deleted) {
       this.validateName(name);
@@ -132,11 +135,13 @@ export class PresetLibrary {
       }
       deleted.add(name);
     }
-    return { ...this.emptyState(), overrides, deleted: [...deleted] };
+    return { ...this.emptyState(), overrides, deleted: [...deleted], exclusive: value.exclusive === true };
   }
 
   private write(state: StoredPresets): void {
-    const text = JSON.stringify(state);
+    const overrides = this.effective(state);
+    const deleted = state.deleted.filter((name) => !Object.hasOwn(overrides, name));
+    const text = JSON.stringify({ ...state, overrides, deleted, exclusive: true });
     try {
       this.storage.setItem(this.storageKey, text);
     } catch (error) {
@@ -147,15 +152,16 @@ export class PresetLibrary {
   private effective(state: StoredPresets): Record<string, SettingsObject> {
     const presets: Record<string, SettingsObject> = Object.create(null);
     const deleted = new Set(state.deleted);
-    for (const [name, preset] of Object.entries(this.authorPresets)) {
-      if (!deleted.has(name)) presets[name] = preset;
-    }
+    if (!state.exclusive)
+      for (const [name, preset] of Object.entries(this.authorPresets)) {
+        if (!deleted.has(name)) presets[name] = preset;
+      }
     for (const [name, preset] of Object.entries(state.overrides)) presets[name] = preset;
     return presets;
   }
 
   private copyPresets(presets: Record<string, unknown>): Record<string, SettingsObject> {
-    return createSettingsDocument(this.sketch, this.baseline, presets).presets;
+    return createPresetsDocument(this.sketch, this.baseline, presets).presets;
   }
 
   list(): Record<string, SettingsObject> {
@@ -176,7 +182,8 @@ export class PresetLibrary {
     if (!Object.hasOwn(this.authorPresets, name))
       throw new Error(`Author preset not found: ${name}`);
     const state = this.read();
-    delete state.overrides[name];
+    if (state.exclusive) state.overrides[name] = this.authorPresets[name];
+    else delete state.overrides[name];
     state.deleted = state.deleted.filter((item) => item !== name);
     this.write(state);
   }
@@ -233,12 +240,12 @@ export class PresetLibrary {
   }
 
   exportDocument(): string {
-    return JSON.stringify(createSettingsDocument(this.sketch, this.baseline, this.list()), null, 2);
+    return JSON.stringify(createPresetsDocument(this.sketch, this.baseline, this.list()), null, 2);
   }
 
   private importPlan(text: string, mode: PresetImportMode, state: StoredPresets) {
     if (mode !== 'merge' && mode !== 'replace') throw new Error('Invalid preset import mode');
-    const incoming = parseSettingsDocument(text, this.sketch, this.baseline).presets;
+    const incoming = parsePresetsDocument(text, this.sketch, this.baseline).presets;
     const current = this.effective(state);
     const conflicts = Object.keys(current).filter(
       (name) =>

@@ -1,0 +1,102 @@
+@mixin controls {
+  color-scheme: dark;
+  --igra-dialog-text: #e8e8eb;
+  --igra-dialog-muted: #92939c;
+  --igra-dialog-border: rgb(255 255 255 / 9%);
+  --igra-dialog-control: #25262b;
+  --igra-dialog-focus: #c4c6cf;
+
+  input:not([type='checkbox']),
+  select,
+  textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 36px;
+    padding: 8px 11px;
+    color: var(--igra-dialog-text);
+    background-color: var(--igra-dialog-control);
+    border: 1px solid rgb(255 255 255 / 8%);
+    border-radius: 6px;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    transition: background-color 140ms, border-color 140ms;
+  }
+
+  input:not([type='checkbox']):hover,
+  select:hover,
+  textarea:hover {
+    background-color: #2b2c32;
+    border-color: rgb(255 255 255 / 15%);
+  }
+
+  input[type='number'] {
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    margin: 0;
+    -webkit-appearance: none;
+  }
+
+  select {
+    appearance: none;
+    padding-right: 32px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='m3 4.5 3 3 3-3' stroke='%239b9ca5' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 11px center;
+    cursor: pointer;
+  }
+
+  textarea {
+    min-height: 84px;
+    resize: vertical;
+  }
+
+  input[type='checkbox'] {
+    position: relative;
+    flex: none;
+    width: 34px;
+    height: 20px;
+    margin: 0;
+    appearance: none;
+    background: #414249;
+    border: 1px solid rgb(255 255 255 / 8%);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background-color 140ms;
+  }
+
+  input[type='checkbox']::after {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    background: #f2f2f3;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 35%);
+    content: '';
+    transition: transform 140ms;
+  }
+
+  input[type='checkbox']:checked {
+    background: #a4a7b3;
+  }
+
+  input[type='checkbox']:checked::after {
+    transform: translateX(14px);
+  }
+
+  :is(input, select, textarea, button, [role='slider'], [role='tab']):focus-visible {
+    outline: 2px solid var(--igra-dialog-focus);
+    outline-offset: 2px;
+  }
+
+  :disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}

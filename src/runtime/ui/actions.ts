@@ -1,0 +1,26 @@
+export type MenuAction =
+  | 'save-settings'
+  | 'load-settings'
+  | 'import-presets'
+  | 'undo'
+  | 'redo'
+  | 'copy-settings'
+  | 'save-preset'
+  | 'export-presets'
+  | 'pause'
+  | 'restart'
+  | 'restore'
+  | 'set-seed'
+  | 'new-seed'
+  | 'image-png'
+  | 'image-jpeg'
+  | 'image-webp'
+  | 'image-svg'
+  | 'record'
+  | 'settings'
+  | 'resources'
+  | 'plugins'
+  | 'fullscreen'
+  | 'diagnostics';
+
+export type ActionId = MenuAction | `preset:${string}` | `rename-preset:${string}` | `delete-preset:${string}`;

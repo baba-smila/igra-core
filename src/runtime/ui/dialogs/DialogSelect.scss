@@ -1,0 +1,63 @@
+.igra-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 36px;
+  min-height: 36px;
+  padding: 8px 11px;
+  color: #e8e8eb;
+  background: #25262b;
+  border: 1px solid rgb(255 255 255 / 8%);
+  border-radius: 6px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.igra-select-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.igra-select-trigger:hover, .igra-select-trigger[data-state='open'] {
+  background: #2b2c32;
+  border-color: rgb(255 255 255 / 18%);
+}
+.igra-select-trigger:focus-visible { outline: 2px solid #c4c6cf; outline-offset: 2px; }
+.igra-select-trigger:disabled { opacity: .45; cursor: not-allowed; }
+.igra-select-chevron {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 3px 4px 0;
+  border-right: 1.5px solid #a6a7ae;
+  border-bottom: 1.5px solid #a6a7ae;
+  transform: rotate(45deg);
+}
+.igra-select-content {
+  z-index: 10000;
+  min-width: var(--reka-select-trigger-width);
+  max-height: min(320px, var(--reka-select-content-available-height));
+  overflow: hidden;
+  color: #e8e8eb;
+  background: #24252a;
+  border: 1px solid rgb(255 255 255 / 13%);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 48%), 0 2px 8px rgb(0 0 0 / 25%);
+  font: 13px/1.45 system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+.igra-select-viewport { max-height: inherit; overflow-y: auto; padding: 5px; scrollbar-color: #505158 transparent; }
+.igra-select-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 5px;
+  outline: none;
+  cursor: pointer;
+  user-select: none;
+}
+.igra-select-item[data-highlighted] { background: #3a3b42; color: #fff; }
+.igra-select-item[data-state='checked'] { color: #fff; }
+.igra-select-check { color: #d3d5df; }

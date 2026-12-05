@@ -1,4 +1,3 @@
-import { multipleForEach } from '@igrajs/core/array.js';
 import _ from 'lodash';
 
 export function mergeToOrigin<T extends object>(origin: T, ...objects: T[]): T {
@@ -43,23 +42,29 @@ export function _mergeWithArrays<T extends object>(toOrigin: boolean, ...objects
 
 function mergeArrays(toOrigin: boolean, firstArr: any[], secondArr: any[]) {
   const result = [];
+  const length = Math.max(firstArr.length, secondArr.length);
 
-  // If both arrays are of primitives - concat them
-  // if (typeof firstArr[0] != 'object' && typeof secondArr[0] != 'object')
-  //   return firstArr.concat(secondArr);
+  for (let index = 0; index < length; index++) {
+    const firstItem = firstArr[index];
+    const secondItem = secondArr[index];
 
-  multipleForEach(firstArr, secondArr, ([firstItem, secondItem]) => {
-    if (Array.isArray(firstItem) && Array.isArray(secondItem))
-      // If both items are arrays
-      // Recurse through sub arrays
+    if (firstItem === undefined) {
+      result.push(_.cloneDeep(secondItem));
+    } else if (secondItem === undefined) {
+      result.push(_.cloneDeep(firstItem));
+    } else if (Array.isArray(firstItem) && Array.isArray(secondItem)) {
       result.push(mergeArrays(toOrigin, firstItem, secondItem));
-    else if (typeof firstItem == 'object' && typeof secondItem == 'object')
-      // If both items are objects - merge them
+    } else if (
+      typeof firstItem === 'object' &&
+      firstItem !== null &&
+      typeof secondItem === 'object' &&
+      secondItem !== null
+    ) {
       result.push(_mergeWithArrays(toOrigin, firstItem, secondItem));
-    else
-      // If both items are not objects - take the second item
-      result.push(toOrigin ? firstItem : secondItem);
-  });
+    } else {
+      result.push(_.cloneDeep(toOrigin ? firstItem : secondItem));
+    }
+  }
 
   return result;
 }

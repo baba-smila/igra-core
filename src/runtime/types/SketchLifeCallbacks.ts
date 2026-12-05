@@ -1,11 +1,9 @@
-import { EffectCtors } from '@igrajs/core/art/effects/types/Effect.js';
 import { SketchInitProps, SketchProps } from './SketchProps.js';
-
 import { PluginCtors, PluginsFromCtors } from '@igrajs/core/internal/types/plugins/Plugin.js';
 import { ResourceCtors, ResourcesFromCtors } from '@igrajs/core/resources/types/Resource.js';
 import { SketchSettings } from '@igrajs/core/types/sketch/SketchSettings.js';
 
-export type SketchLifeFunction<
+export type SketchArg<
   TSettings extends SketchSettings,
   TPlugins extends PluginCtors = any,
   TResources extends ResourceCtors = any,
@@ -15,6 +13,10 @@ export type SketchLifeFunction<
   TResources,
   | SketchLifeCallbacks<TSettings, TPlugins, TResources>
   | SketchRender<TSettings, TPlugins, TResources>
+  | Promise<
+      | SketchLifeCallbacks<TSettings, TPlugins, TResources>
+      | SketchRender<TSettings, TPlugins, TResources>
+    >
 >;
 
 export type SketchLifeCallbacks<
@@ -36,7 +38,7 @@ export type SketchInit<
   TReturn = any,
 > = (
   props: SketchInitProps<TSettings, PluginsFromCtors<TPlugins>, ResourcesFromCtors<TResources>>,
-) => TReturn | Promise<TReturn>;
+) => TReturn;
 
 export type SketchRender<
   TSettings extends SketchSettings,

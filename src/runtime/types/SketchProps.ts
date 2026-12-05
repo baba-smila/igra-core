@@ -1,7 +1,4 @@
-import {
-  CanvasSketchProps as _CanvasSketchProps,
-  CanvasSketchSettings,
-} from 'canvas-sketch-types/canvas-sketch/lib/core/SketchManager.js';
+import { CanvasSketchProps } from '../csketch/types.js';
 
 // import { ProjectionMappingDisplay } from "@igrajs/core/projection/types.js";
 import { PluginAPIs, Plugins } from '@igrajs/core/internal/types/plugins/index.js';
@@ -24,11 +21,6 @@ import { RenderContext } from '@igrajs/core/types/class/RenderContext.js';
 import * as Three from 'three';
 // import * as Pixi from "pixi.js";
 import * as Tone from 'tone';
-import { P5 } from './SketchLibs.js';
-
-export type CanvasSketchProps = Omit<_CanvasSketchProps<CanvasSketchSettings>, 'p5'> & {
-  p5?: P5;
-};
 
 export type SketchProps<
   TSettings extends SketchSettings<TPlugins, TResources> = any,
@@ -55,6 +47,8 @@ export type SketchProps<
     center: Vector; // Center of the canvas
     ratio: number; // Ratio of the canvas (width / height)
     area: number; // Size of the canvas (width * height)
+    /** Reproducible random sequence, reset when the sketch restarts. */
+    random: () => number;
     // let watch
     watch: WatchVarDelegate;
   };

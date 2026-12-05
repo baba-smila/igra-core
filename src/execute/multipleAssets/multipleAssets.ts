@@ -1,8 +1,7 @@
-import type { PluginOption, ViteDevServer } from 'vite';
+import type { PluginOption, ViteDevServer, Rolldown } from 'vite';
 import { ServerMiddleWare } from './server.js';
 import { buildMiddleWare, getFiles } from './build.js';
 import { IAssets, IConfig, IViteResolvedConfig, TReturnGetFile } from './types.js';
-import type { NormalizedOutputOptions } from 'rollup';
 import { transformCssUrl } from './utils/index.js';
 
 let mapper: TReturnGetFile;
@@ -15,7 +14,7 @@ export function resolveInternalConfig({
   force,
 }: {
   opts: IConfig;
-  writeBundleOptions?: NormalizedOutputOptions;
+  writeBundleOptions?: Rolldown.NormalizedOutputOptions;
   viteConfig?: IViteResolvedConfig;
   force?: 'bundle' | 'vite' | boolean;
 }) {

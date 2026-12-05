@@ -16,6 +16,7 @@ export type SketchPaneOptions<TSettings extends SketchSettings = any> = SketchPa
   Omit<SketchPaths<TSettings>, 'breaking'> & {
     hidden?: boolean;
     subPanes?: { [id: string]: SketchSubPaneOptions<TSettings> };
+    exclude?: string[];
     socketTimeout?: number;
   };
 

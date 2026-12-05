@@ -14,11 +14,11 @@ import {
   ResourceInstance,
   ResourcesFromCtors,
 } from '@igrajs/core/resources/types/index.js';
-import { CanvasSketchProps, SketchProps } from '../types/SketchProps.js';
-import { SketchRender } from '../types/SketchLifeCallbacks.js';
-import canvasSketch from 'canvas-sketch';
+import { SketchProps } from '../types/SketchProps.js';
+import { SketchArg, SketchRender } from '../types/SketchLifeCallbacks.js';
+import { CanvasSketchProps, getCanvasSketchProps, runCanvasSketch } from '../csketch/index.js';
 import $ from 'jquery';
-import { Subject } from 'rxjs';
+import { EventEmitter } from 'eventemitter3';
 import { Path } from '@igrajs/core/types/utils.js';
 import { HtmlDocumentEvent } from '@igrajs/core/dom.js';
 import { THREE, TONE } from '../types/SketchLibs.js';
@@ -27,7 +27,7 @@ import { SketchLife } from './SketchLife.js';
 import { Sketch } from '@igrajs/core/types/sketch/Sketch.js';
 import { RenderContext } from '@igrajs/core/types/class/RenderContext.js';
 import { mergeToOrigin } from '@igrajs/core/merge.js';
-import { defaultTrue, getArray, promisedTimeout } from '@igrajs/core/misc.js';
+import { defaultTrue, getArray } from '@igrajs/core/misc.js';
 import {
   InferResourceOptions,
   ResourceOptions,
@@ -51,8 +51,6 @@ import { PluginOptions } from '@igrajs/core/internal/types/plugins/PluginOptions
 import logger from '@igrajs/core/internal/logger.js';
 import _ from 'lodash';
 import { SketchStore } from './SketchStore.js';
-import { Effect, EffectInstance, EffectOptions } from '@igrajs/core/art/effects/index.js';
-import hotkeys from 'hotkeys-js';
 import RecordRTC from 'recordrtc';
 import { AudioResource, AudioResourceInstance } from '@igrajs/core/resources/index.js';
 import { Vector } from '@igrajs/core/math/index.js';
@@ -61,8 +59,24 @@ import { SketchPaneOptions } from '@igrajs/core/runtime/sketchpane/index.js';
 import { debounce } from 'ts-debounce';
 import { SketchPaths } from '@igrajs/core/types/sketch/SketchPaths.js';
 import * as Three from 'three';
-// import * as Pixi from "pixi.js";
 import * as Tone from 'tone';
+import { CanvasSketchSettings } from '../csketch/index.js';
+import { createSeededRandom } from '../seededRandom.js';
+import { SettingsHistory } from '../settingsHistory.js';
+import { PresetLibrary } from '../presetLibrary.js';
+import { changedSettingsPaths, mergeSettings, replaceSettings } from '../settingsOperations.js';
+import { videoMimeType, type VideoRecordingSettings } from '../videoRecording.js';
+import { RuntimeDiagnostics } from '../diagnostics.js';
+
+type SketchRuntimeEvents<TSettings extends SketchSettings> = {
+  updateTriggered: (path?: Path<TSettings>) => void;
+};
+
+window['UPDATE_SKETCH_HMR'] = (settings, sketchArg) => {
+  SketchRuntime.current?.updateSketchHMR(settings, sketchArg).catch((error) => {
+    console.error('Failed to update sketch after HMR:', error);
+  });
+};
 
 export class SketchRuntime<
   TSettings extends SketchSettings = any,
@@ -77,9 +91,11 @@ export class SketchRuntime<
     this.store = context.store;
     this.sketch = context.sketch;
     this.props.sketchContext = context;
+    SketchRuntime.current = this;
   }
 
   //#region Fields
+  static current: SketchRuntime;
   settings: TSettings;
   name: string;
   options: SketchOptions<TSettings, TPlugins, TResources>;
@@ -87,26 +103,43 @@ export class SketchRuntime<
   sketch: Sketch<TSettings>;
   props: SketchProps<TSettings, PluginsFromCtors<TPlugins>, ResourcesFromCtors<TResources>> =
     {} as any;
-  csProps: CanvasSketchProps;
-  life: SketchLife<TSettings, TPlugins, TResources>;
-  renderContext: {
-    main: RenderContext;
-    dom?: RenderContext<HTMLCanvasElement>;
+
+  csketch: {
+    settings: CanvasSketchSettings;
+    props: CanvasSketchProps;
+  } = {
+    settings: {} as CanvasSketchSettings,
+    props: {} as CanvasSketchProps,
   };
+  life: SketchLife<TSettings, TPlugins, TResources>;
+  renderContext: RenderContext<HTMLCanvasElement>;
   sketchManager?: any;
   pane: SketchPane<TSettings>;
   paths: SketchPaths<TSettings>;
+  history?: SettingsHistory;
+  presets?: PresetLibrary;
+  private historyStart?: TSettings;
+  private originalSettings: TSettings;
+  initialized = false;
+  readonly diagnostics = new RuntimeDiagnostics();
+  get diagnosticRenderer() {
+    return this._libs.three ? 'Three.js / WebGL'
+      : this.options.p5 ? 'p5.js'
+      : this.settings.gl ? 'WebGL' : 'Canvas 2D';
+  }
   // projection?: Projection;
   //#endregion
 
   //#region Events
-  onUpdateTriggered: Subject<Path<TSettings>> = new Subject();
+  events = new EventEmitter<SketchRuntimeEvents<TSettings>>();
   //#endregion
 
   //#region Init
   async init() {
-    // Set the title according to the sketch name
-    document.title = `${this.settings.name}`;
+    this.context.ui.mount();
+
+    // Load stored values before creating resources so factories use the active settings.
+    this.loadStoredSettings();
 
     // Create resource factories
     await this.createExtensionFactories();
@@ -122,19 +155,14 @@ export class SketchRuntime<
     // Create plugin APIs
     await this.createPluginInstances();
 
+    this.initializeSettingsActions();
+
+    // Prepare the canvas-sketch settings and props
+    this.csketch.settings = this.prepareCanvasSketchSettings();
+    this.csketch.props = getCanvasSketchProps(this.csketch.settings);
+
     // Headless life initialization (pseudo canvas-sketch run)
-    await this.life.headlessInit(this);
-
-    // Create effect instances
-    await this.createEffectInstances();
-
-    // Load the stored settings
-    // If the user has changed the settings object in code - we will get rid of the stored ones
-    // CONSIDER: Keeping the stored settings in the localStorage instead of sessionStorage
-    this.loadStoredSettings();
-
-    // Mount UI
-    this.context.ui.mount();
+    this.setFirstProps();
 
     // Initialize the sketch pane
     await this.createPane();
@@ -142,15 +170,15 @@ export class SketchRuntime<
     // Subscribe to various events
     this.subscribeEvents();
 
-    // Subscribe hotkeys - various key combos to trigger actions
-    this.subscribeHotkeys();
+    // Subscribe to Vite HMR
+    // this.subscribeHMR();
 
     // Show the pane
     // ORDER MATTERS
     this.pane.show();
 
     // Start resource instances
-    this.startResourceInstances();
+    await this.startResourceInstances();
   }
 
   private initPaths() {
@@ -169,10 +197,7 @@ export class SketchRuntime<
     // Create plugin APIs
     await this.createPluginInstances(change);
 
-    // Create effect instances
-    await this.createEffectInstances(change);
-
-    this.startResourceInstances();
+    await this.startResourceInstances();
   }
   //#endregion
 
@@ -187,47 +212,211 @@ export class SketchRuntime<
   private didChangeBreakState(change: SketchSettingsChange<TSettings>) {
     return !change || this.paths.isPathBreaking(change.path);
   }
+
+  private initializeSettingsActions() {
+    const original = _.cloneDeep(this.store.originalSettings);
+    for (const set of Object.values(this.extensionSets)) {
+      const root = ((original as Record<string, unknown>)[set.root] ??= {}) as Record<
+        string,
+        unknown
+      >;
+      for (const [name, factory] of Object.entries(set.factories)) {
+        root[name] = defaults((root[name] ?? {}) as object, factory.defaults);
+      }
+    }
+    this.originalSettings = original;
+    const storage = {
+      getItem: (key: string) => localStorage.getItem(`${location.pathname}|${key}`),
+      setItem: (key: string, value: string) =>
+        localStorage.setItem(`${location.pathname}|${key}`, value),
+    };
+    try {
+      this.history = new SettingsHistory(this.name, original, storage);
+      if (this.history.loadStatus === 'stale') {
+        this.history.reset();
+        this.context.ui.showMessage(
+          'igra-stale-history',
+          'Settings history was cleared because the original settings changed.',
+          'warning',
+        );
+      }
+    } catch (error) {
+      console.error('Unable to initialize settings history:', error);
+      this.context.ui.showMessage(
+        'igra-history-error',
+        `Settings history unavailable: ${error instanceof Error ? error.message : String(error)}`,
+        'warning',
+      );
+    }
+    try {
+      this.presets = new PresetLibrary(this.name, original, this.options.presets ?? {}, storage);
+      this.presets.list();
+    } catch (error) {
+      console.error('Unable to initialize presets:', error);
+      this.presets = undefined;
+      this.context.ui.showMessage(
+        'igra-preset-error',
+        `Presets unavailable: ${error instanceof Error ? error.message : String(error)}`,
+        'warning',
+      );
+    }
+  }
+
+  getOriginalSettings(): TSettings {
+    return _.cloneDeep(this.originalSettings);
+  }
+
+  requiresRestart(settings: object) {
+    return changedSettingsPaths(this.settings, settings).some((path) =>
+      this.paths.isPathBreaking(path),
+    );
+  }
+
+  async applySettings(settings: object, record = true, forceRestart = false) {
+    const restart = forceRestart || this.requiresRestart(settings);
+    if (restart && (this.recording || this.stoppingRecording)) {
+      throw new Error('Stop the recording before restarting the sketch');
+    }
+    if (record && this.history) this.history.record(this.settings, settings);
+    replaceSettings(this.settings, settings as Record<string, unknown>);
+    this.store.settings = this.settings;
+    this.pane?.refresh();
+    this.context.ui.refreshSettingsDialogs();
+    if (restart) await this.restart(new SketchSettingsChange());
+    else if (!this.settings.animate) this.csketch.props.render();
+  }
+
+  onSettingsChange(change: SketchSettingsChange<TSettings>) {
+    if (this.didChangeBreakState(change) && this.stoppingRecording) {
+      void this.stoppingRecording
+        .then(() => this.onSettingsChange(change))
+        .catch((error) => {
+          console.error('Unable to stop recording:', error);
+          this.context.ui.showMessage(
+            'igra-recording-error',
+            `Unable to stop recording: ${error instanceof Error ? error.message : String(error)}`,
+            'error',
+          );
+        });
+      return;
+    }
+    if (this.didChangeBreakState(change) && this.recording && !this.stoppingRecording) {
+      const path = change.previousGroup?.path ?? change.path;
+      const next = _.cloneDeep(_.get(this.settings, path));
+      const previous = _.cloneDeep(
+        change.previousGroup ? change.previousGroup.value : change.previous,
+      );
+      _.set(this.settings, path, _.cloneDeep(previous));
+      this.pane?.refresh();
+      this.context.ui.refreshSettingsDialogs();
+      void this.context.ui
+        .confirm('Stop and save the recording before restarting?', 'Recording in progress')
+        .then(async (confirmed) => {
+          if (!confirmed) return;
+          if (!_.isEqual(_.get(this.settings, path), previous)) {
+            this.context.ui.showMessage(
+              'igra-settings-conflict',
+              'The setting changed while confirmation was open. Apply it again after recording stops.',
+              'warning',
+            );
+            return;
+          }
+          await this.stopVideo();
+          if (!_.isEqual(_.get(this.settings, path), previous)) {
+            this.context.ui.showMessage(
+              'igra-settings-conflict',
+              'The setting changed while recording stopped. Apply it again.',
+              'warning',
+            );
+            return;
+          }
+          _.set(this.settings, path, next);
+          this.pane?.refresh();
+          this.context.ui.refreshSettingsDialogs();
+          this.onSettingsChange(change);
+        })
+        .catch((error) => {
+          console.error('Unable to stop recording:', error);
+          this.context.ui.showMessage(
+            'igra-recording-error',
+            `Unable to stop recording: ${error instanceof Error ? error.message : String(error)}`,
+            'error',
+          );
+        });
+      return;
+    }
+    try {
+      if (!this.historyStart) {
+        this.historyStart = _.cloneDeep(this.settings);
+        _.set(
+          this.historyStart,
+          change.previousGroup?.path ?? change.path,
+          _.cloneDeep(change.previousGroup ? change.previousGroup.value : change.previous),
+        );
+      }
+      if (change.last) {
+        this.history?.record(this.historyStart, this.settings);
+        this.historyStart = undefined;
+      }
+    } catch (error) {
+      this.historyStart = undefined;
+      console.error('Unable to record settings change:', error);
+      this.context.ui.showMessage(
+        'igra-history-error',
+        `Settings change could not be saved to history: ${error instanceof Error ? error.message : String(error)}`,
+        'warning',
+      );
+    }
+    this.store.settings = this.settings;
+    this.context.ui.refreshSettingsDialogs();
+    if (this.didChangeBreakState(change)) this._debouncedRestart(change);
+    else if (!this.settings.animate) this.csketch.props.render();
+  }
   //#endregion
 
   //#region Runtime events
   private subscribeEvents() {
     // User triggered an update using the update() function
     // Meaning, he has changed the settings object in code and wants a reinitialization
-    this.onUpdateTriggered.subscribe((path) => {
+    this.events.on('updateTriggered', (path) => {
       this.store.settings = this.settings;
-      this._start(new SketchSettingsChange(path));
+      this.context.ui.refreshSettingsDialogs();
+      void this._start(new SketchSettingsChange(path)).catch((error) => {
+        console.error('Unable to update sketch:', error);
+        this.context.ui.showMessage(
+          'igra-update-error',
+          `Unable to update sketch: ${error instanceof Error ? error.message : String(error)}`,
+          'error',
+        );
+      });
     });
 
     // Subscribe to the pane's sketch change
     // Sketch changes include specific fields in the sketch's object - but not the settings
-    this.pane.onSketchChanged.subscribe((sketch) => {
+    this.pane.events.on('sketchChanged', (sketch) => {
       // Update the sketch in the store
       this.store.sketch = sketch;
     });
 
     // Subscribe to the pane's settings change event
     // This event is triggered when the settings change in the pane
-    this.pane.onSettingsChanged.subscribe((change) => {
-      // Update the settings in the store
-      this.store.settings = this.settings;
-      // If animation is disabled, we should rerender the sketch
-      // Reinitialize the system if the state broke
-      if (this.didChangeBreakState(change)) this._debouncedRestart(change);
-      else if (!this.settings.animate) this.csProps.render();
+    this.pane.events.on('settingsChanged', (change) => {
+      this.onSettingsChange(change);
     });
 
     // Subscribe to the pane's settings reset callback
     // Meaning the user has clicked the reset button in the pane
-    this.pane.onResetTrigerred.subscribe(() => {
+    this.pane.events.on('restoreTriggered', () => {
       // Reset the settings to the original settings
       mergeToOrigin(this.settings, this.store.originalSettings);
+      this.context.ui.refreshSettingsDialogs();
       // Restart the sketch after resetting the settings
       this._start(new SketchSettingsChange());
     });
 
     // Subscribe to the pane's settings restart callback
     // Meaning the user has clicked the restart button in the pane
-    this.pane.onRestartTriggered.subscribe(() => {
+    this.pane.events.on('restartTriggered', () => {
       // A change that affects everything will necessarily force a restart
       this._start(new SketchSettingsChange());
     });
@@ -240,18 +429,31 @@ export class SketchRuntime<
   }
   //#endregion
 
-  //#region Hotkeys
-  private subscribeHotkeys() {
-    hotkeys('ctrl+s', (e) => {
-      e.preventDefault();
-      this.exportImage();
+  //#region HMR
+  private async evaluateModule(code: string) {
+    const blob = new Blob([code], {
+      type: 'text/javascript',
     });
 
-    hotkeys('ctrl+shift+s', (e) => {
-      e.preventDefault();
-      this.toggleVideo();
-    });
+    const url = URL.createObjectURL(blob);
+
+    try {
+      return await import(/* @vite-ignore */ url);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
   }
+
+  async updateSketchHMR(
+    settings: TSettings,
+    sketchArg: SketchArg<TSettings, TPlugins, TResources>,
+  ) {
+    // TODO: Implement code settings hmr replacement
+
+    await this.life.updateSketchArg(sketchArg);
+  }
+
+  yog() {}
   //#endregion
 
   //#region Exporting
@@ -268,93 +470,169 @@ export class SketchRuntime<
 
   //#region Export image
   exportImage() {
-    const { type, quality } = this.settings.export.image;
-
     // Download the image
-    this.renderContext.dom.downloadAsImage(type, quality / 100, this.exportFilename);
+    return this.renderContext.downloadAsImage('png', 1, this.exportFilename);
   }
   //#endregion
 
   //#region Export video
   private _recorder: RecordRTC;
-  toggleVideo() {
-    if (this._recorder) this.stopVideo();
-    else this.startVideo();
+  private recordingStream?: MediaStream;
+  private recordingAudioContext?: AudioContext;
+  private recordingType?: string;
+  private stoppingRecording?: Promise<void>;
+
+  get recording() {
+    return !!this._recorder;
   }
 
-  startVideo() {
-    if (this._recorder) return;
+  toggleVideo() {
+    if (this._recorder) return this.stopVideo();
+    this.startVideo();
+  }
+
+  startVideo(type = this.settings.export.video.type, includeAudio = true, options?: VideoRecordingSettings) {
+    if (this._recorder || this.stoppingRecording) throw new Error('Recording is already active');
 
     const { fps: animationFps } = this.settings.animation;
-    const { fps, videoMBitsPerSecond, audioKBitsPerSecond, codec, type, sampleRate } =
-      this.settings.export.video;
+    const { fps, videoMBitsPerSecond, audioKBitsPerSecond, sampleRate } =
+      options ?? this.settings.export.video;
+    if (type !== 'webm' && type !== 'mp4') throw new Error(`Unknown video format: ${type}`);
+    const mimeType = options ? videoMimeType(type, options.codec) : `video/${type}`;
+    if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported(mimeType)) {
+      throw new Error(`Video format or codec is not supported by this browser: ${mimeType}`);
+    }
 
-    const stream = this.createMediaStream();
-
-    this._recorder = new RecordRTC(stream, {
-      type: 'video',
-      mimeType: `video/${type};codecs=${codec}` as any,
-      frameRate: fps || animationFps || 60,
-      audioBitsPerSecond: audioKBitsPerSecond * 1000,
-      videoBitsPerSecond: videoMBitsPerSecond * 1000 * 1000,
-      sampleRate,
-      desiredSampRate: sampleRate,
-    });
-
-    this._recorder.startRecording();
+    const stream = this.createMediaStream(includeAudio, fps || animationFps || 60, sampleRate);
+    try {
+      const recorder = new RecordRTC(stream, {
+        type: 'video',
+        // RecordRTC accepts MediaRecorder MIME types beyond those listed in its typings.
+        mimeType: mimeType as RecordRTC.Options['mimeType'],
+        frameRate: fps || animationFps || 60,
+        audioBitsPerSecond: audioKBitsPerSecond * 1000,
+        videoBitsPerSecond: videoMBitsPerSecond * 1000 * 1000,
+        sampleRate,
+        desiredSampRate: sampleRate,
+      });
+      recorder.startRecording();
+      if (options) {
+        const internal = recorder.getInternalRecorder();
+        if (!('getInternalRecorder' in internal) || typeof internal.getInternalRecorder !== 'function') {
+          recorder.destroy();
+          throw new Error('The video recorder cannot verify the selected codec');
+        }
+        const nativeRecorder: unknown = internal.getInternalRecorder();
+        if (!(nativeRecorder instanceof MediaRecorder) ||
+            nativeRecorder.mimeType.toLowerCase() !== mimeType.toLowerCase()) {
+          recorder.destroy();
+          throw new Error(`The browser could not start recording with ${mimeType}`);
+        }
+      }
+      this.recordingStream = stream;
+      this.recordingType = type;
+      this._recorder = recorder;
+    } catch (error) {
+      stream.getTracks().forEach((track) => track.stop());
+      if (this.recordingAudioContext) void this.recordingAudioContext.close();
+      this.recordingAudioContext = undefined;
+      throw error;
+    }
   }
 
-  createMediaStream() {
-    const canvasStream = this.renderContext.dom.canvas.captureStream();
-    const audioStream = this.getResourcesAudioStream();
-
-    const stream = new MediaStream();
-    if (audioStream) stream.addStreamTracks(audioStream);
-    stream.addStreamTracks(canvasStream);
-    return stream;
+  createMediaStream(includeAudio = true, fps?: number, sampleRate?: number) {
+    const stream = this.renderContext.canvas.captureStream(fps);
+    try {
+      const audioStream = includeAudio ? this.getResourcesAudioStream(sampleRate) : undefined;
+      for (const track of audioStream?.getAudioTracks() ?? []) stream.addTrack(track);
+      return stream;
+    } catch (error) {
+      stream.getTracks().forEach((track) => track.stop());
+      if (this.recordingAudioContext) void this.recordingAudioContext.close();
+      this.recordingAudioContext = undefined;
+      throw error;
+    }
   }
 
-  stopVideo() {
-    if (!this._recorder) return;
-
-    const { type } = this.settings.export.video;
-
-    this._recorder.stopRecording(() => {
-      this._recorder.save(`${this.exportFilename}.${type}`);
-      this._recorder = null;
+  stopVideo(): Promise<void> {
+    if (this.stoppingRecording) return this.stoppingRecording;
+    const recorder = this._recorder;
+    if (!recorder) throw new Error('No video recording is active');
+    const stream = this.recordingStream;
+    const type = this.recordingType;
+    this.stoppingRecording = new Promise<void>((resolve, reject) => {
+      try {
+        recorder.stopRecording(() => {
+          try {
+            recorder.save(`${this.exportFilename}.${type}`);
+            resolve();
+          } catch (error) {
+            reject(error);
+          } finally {
+            stream?.getTracks().forEach((track) => track.stop());
+            if (this.recordingAudioContext) void this.recordingAudioContext.close();
+            this.recordingAudioContext = undefined;
+            this._recorder = null;
+            this.recordingStream = undefined;
+            this.recordingType = undefined;
+          }
+        });
+      } catch (error) {
+        stream?.getTracks().forEach((track) => track.stop());
+        if (this.recordingAudioContext) void this.recordingAudioContext.close();
+        this.recordingAudioContext = undefined;
+        this._recorder = null;
+        this.recordingStream = undefined;
+        this.recordingType = undefined;
+        reject(error);
+      }
+    }).finally(() => {
+      this.stoppingRecording = undefined;
     });
+    return this.stoppingRecording;
   }
   //#endregion
 
   //#endregion
 
-  //#region Create pane
+  //#region Create panes
   private async createPane() {
-    this.pane = new SketchPane(
-      `http://${window.location.hostname}:${CONFIG.backend.port}`,
-      this.preparePaneOptions(),
-      this.sketch,
-      this.settings,
-    );
+    this.pane = new SketchPane(this.preparePaneOptions(), this.settings);
 
-    const connected = await promisedTimeout(() => this.pane.connect(), 1000);
-
-    if (!connected) this.pane.init();
+    this.pane.init();
   }
   //#endregion
 
-  //#region Start and restart the runtime
+  //#region Start and restart the runtimes
   private _debouncedRestart = debounce(
-    (change?: SketchSettingsChange<TSettings>) => this.restart(change),
+    (change?: SketchSettingsChange<TSettings>) =>
+      this.restart(change).catch((error) => {
+        console.error('Unable to restart sketch:', error);
+        this.context.ui.showMessage(
+          'igra-restart-error',
+          `Unable to restart sketch: ${error instanceof Error ? error.message : String(error)}`,
+          'error',
+        );
+      }),
     100,
   );
   start() {
     return this._start();
   }
-  restart(change?: SketchSettingsChange<TSettings>) {
-    this._start(change);
+  async restart(change?: SketchSettingsChange<TSettings>) {
+    const wasPlaying = this.sketchManager?.props?.playing;
+    const wasAnimated = this.sketchManager?.settings?.animate;
+    await this._start(change);
+    if (wasAnimated && wasPlaying === false && this.settings.animate) this.sketchManager?.pause();
+  }
+  restartAll() {
+    return this.restart(new SketchSettingsChange());
   }
   private async _start(change?: SketchSettingsChange<TSettings>) {
+    if (this.recording || this.stoppingRecording) {
+      throw new Error('Stop the recording before restarting the sketch');
+    }
+    this.diagnostics.resetMetrics();
     // If the mapping settings have changed, refresh the mapping
     // if (change.affected('mapping')) this.projection?.refresh();
 
@@ -364,28 +642,13 @@ export class SketchRuntime<
     // Clean up previous sketch
     if (this.sketchManager) this.disposeCurrent();
 
+    this.props.random = createSeededRandom(this.settings.seed ?? '0');
+
     // Run canvas sketch and assign the sketch manager to the context
-    this.sketchManager = await canvasSketch(async (csProps: CanvasSketchProps) => {
-      // Apply first canvas-sketch props
-      this.firstProps(csProps);
-
-      const applyEffects = this.anyEffectsEnabled();
-      if (applyEffects) {
-        // Create offscreen render context if any effects are enabled
-        // This is done to force the user to render onto an offscreen canvas
-        // Which will then be used to render the to the main canvas while applying the effects
-        this.renderContext = {
-          main: this.createOffscreenRenderContext(),
-          dom: this.createRenderContext(),
-        };
-      } else {
-        const rContext = this.createRenderContext();
-
-        this.renderContext = {
-          main: rContext,
-          dom: rContext,
-        };
-      }
+    this.sketchManager = await runCanvasSketch(async (csProps: CanvasSketchProps) => {
+      this.csketch.props = csProps;
+      this.setFirstProps();
+      this.renderContext = this.createRenderContext();
 
       // Update props, after the creation of the render contexts
       this.updateProps(csProps);
@@ -396,21 +659,14 @@ export class SketchRuntime<
       // Initialize the sketch life object
       // This is called here to allow the props object to be populated by canvas-sketch
       // The life function is called with the props object
-      await this.life.init(this);
+      await this.life.init();
 
       // Create render function
       // Either a simple render or a projection enabled render will be returned
       const render = this.createRenderFunction();
-      const { resize, begin, end } = this.life.callbacks;
 
       return {
         resize: (csProps: CanvasSketchProps) => {
-          // // Call the resize function if provided
-          // if (resize) resize(this.props);
-
-          // // Restart the sketch
-          // this.restart();
-
           // If the dimensions are the same, do nothing
           const { width, height } = csProps;
 
@@ -420,46 +676,47 @@ export class SketchRuntime<
           this.updateProps(csProps);
 
           // Call the resize function if provided
-          if (resize) resize(this.props);
+          if (this.life.callbacks?.resize) this.life.callbacks.resize(this.props);
         },
         render: (csProps: CanvasSketchProps) => {
+          const started = performance.now();
+          const continuous = !!this.settings.animate && csProps.playing && !document.hidden;
+          try {
+            this.updateProps(csProps, false);
+
+            if (this.settings.background)
+              this.renderContext.setBackground(Color.resolve(this.settings.background));
+
+            this._varWatch = {}; // Reset the variable watch object
+            render(this.props);
+            this.renderVarWatch();
+          } catch (error) {
+            this.diagnostics.error('render', error);
+            throw error;
+          } finally {
+            this.diagnostics.record(started, performance.now(), continuous);
+          }
+        },
+        begin: (csProps: CanvasSketchProps) => {
           this.updateProps(csProps, false);
 
-          if (this.settings.background)
-            this.renderContext.main.setBackground(Color.resolve(this.settings.background));
-
-          this.pane?.fpsBegin();
-          this._varWatch = {}; // Reset the variable watch object
-          render(this.props);
-          this.renderVarWatch();
-          if (applyEffects) this.applyEffects();
-          this.pane?.fpsEnd();
+          this.life.callbacks?.begin?.(this.props);
         },
-        begin: begin
-          ? (csProps: CanvasSketchProps) => {
-              this.updateProps(csProps, false);
+        end: (csProps: CanvasSketchProps) => {
+          this.updateProps(csProps, false);
 
-              begin(this.props);
-            }
-          : undefined,
-        end: end
-          ? (csProps: CanvasSketchProps) => {
-              this.updateProps(csProps, false);
-
-              end(this.props);
-            }
-          : undefined,
+          this.life.callbacks?.end?.(this.props);
+        },
       };
     }, this.prepareCanvasSketchSettings());
 
+    this.sketchManager.onTimingBoundary = this.diagnostics.breakInterval;
+    document.addEventListener('visibilitychange', this.diagnostics.breakInterval);
+    this.initialized = true;
+
     // Initialize or reinitialize the runtime
     // this.context.ui.update();
-
-    // Connect the pane to the backend
-    // Done at the end - no need to wait for the connection in order to run the sketch
-    this.pane.connect();
   }
-  //#endregion
 
   //#region Validate store
   // If the user provides the same settings object in code, we should keep the session settings
@@ -473,7 +730,9 @@ export class SketchRuntime<
 
     if (loyal) {
       // If the settings are loyal, we should merge the session settings with the provided settings
-      mergeToOrigin(this.settings, this.store.settings);
+      if (this.store.settings) {
+        replaceSettings(this.settings, mergeSettings(this.settings, this.store.settings));
+      }
       // And store the merged settings
       this.store.settings = this.settings;
     } else {
@@ -487,12 +746,12 @@ export class SketchRuntime<
 
   //#region Props
   updateProps(csProps: CanvasSketchProps, calculations = true) {
-    this.csProps = csProps;
+    this.csketch.props = csProps;
     Object.assign(this.props, {
       ...csProps, // First canvas-sketch props
       settings: this.settings, // Settings object - overwriting the canvas-sketch settings
-      context: this.renderContext?.main, // Drawing context as the props context field - overwriting the canvas-sketch context
-      ...(this.renderContext?.main ?? {}), // Deconstruct drawing context as well - for d2, gl, and p comfort
+      context: this.renderContext, // Drawing context as the props context field - overwriting the canvas-sketch context
+      ...(this.renderContext ?? {}), // Deconstruct render context as well - for d2, gl, and p comfort
     });
 
     if (calculations) {
@@ -504,9 +763,8 @@ export class SketchRuntime<
     }
   }
 
-  firstProps(csProps: CanvasSketchProps) {
-    this.csProps = csProps;
-    Object.assign(this.props, csProps);
+  setFirstProps() {
+    Object.assign(this.props, this.csketch.props);
 
     this.props.settings = this.settings;
     this.props.watch = this.watchVar.bind(this);
@@ -565,7 +823,7 @@ export class SketchRuntime<
 
   async attachThree(lib?: THREE, renderContext?: RenderContext) {
     this._libs.three?.dispose();
-    renderContext ??= this.renderContext.main;
+    renderContext ??= this.renderContext;
 
     return (this._libs.three = await renderContext.attachThree(lib));
   }
@@ -574,7 +832,7 @@ export class SketchRuntime<
   //   this._libs.pixi?.destroy({
   //     removeView: false,
   //   });
-  //   renderContext ??= this.renderContext.main;
+  //   renderContext ??= this.renderContext;
   //   lib ??= Pixi;
 
   //   return (this._libs.pixi = await renderContext.attachPixi(lib));
@@ -583,7 +841,7 @@ export class SketchRuntime<
   async attachTone(lib: TONE, renderContext?: RenderContext) {
     await this._libs.tone?.close();
     this._libs.tone?.dispose();
-    renderContext ??= this.renderContext.main;
+    renderContext ??= this.renderContext;
     lib ??= Tone;
 
     return (this._libs.tone = await renderContext.attachTone(lib));
@@ -617,6 +875,7 @@ export class SketchRuntime<
 
   //#region Dispose previous sketch
   private disposeCurrent() {
+    document.removeEventListener('visibilitychange', this.diagnostics.breakInterval);
     this.sketchManager?.unload();
     this.sketchManager?.unmount();
     this.sketchManager?.destroy();
@@ -637,36 +896,6 @@ export class SketchRuntime<
   //#region Create render function
   createRenderFunction(): SketchRender<TSettings, TPlugins, TResources> {
     return () => this.life.callbacks?.render(this.props);
-    // const { projection } = this.props;
-
-    // if (projection?.enable) {
-    //   // Projection enabled render
-    //   return ({ d2, width, height }) => {
-    //     d2.clearRect(0, 0, width, height);
-
-    //     if (projection?.multi) {
-    //       // Multi display projection mapping
-    //       // Call the render function with a multi display projection mapping callback
-    //       this.lifeObject.render({
-    //         ...this.props,
-    //         multiMapping: (...displays) =>
-    //           this.projection.render(this.rContext, ...displays),
-    //       } as any);
-    //     } else {
-    //       // Single display projection mapping
-    //       if (this.projection.anySurfaces)
-    //         this.projection.render(this.rContext, (rContext) => {
-    //           this.lifeObject.render({
-    //             ...this.props,
-    //             context: rContext,
-    //           } as any);
-    //         });
-    //     }
-    //   };
-    // } else {
-    //   // Simple render
-    //   return () => this.lifeObject.render(this.props);
-    // }
   }
   //#endregion
 
@@ -686,12 +915,6 @@ export class SketchRuntime<
       instances: {},
       paths: {},
     } as ExtensionSet<Plugin, PluginAPI, PluginOptions>,
-    effects: {
-      root: 'effects',
-      factories: {},
-      instances: {},
-      paths: {},
-    } as ExtensionSet<Effect, EffectInstance, EffectOptions>,
   };
 
   private async createExtensionFactories() {
@@ -746,7 +969,15 @@ export class SketchRuntime<
     // Assign the options object to the factory
     factory.options = options;
 
-    if (factory.init) await factory.init(this.context);
+    const kind = factory instanceof Resource ? 'resources' : 'plugins';
+    this.diagnostics.setExtension(kind, name, 'Initializing');
+    try {
+      if (factory.init) await factory.init(this.context);
+    } catch (error) {
+      this.diagnostics.setExtension(kind, name, 'Failed');
+      this.diagnostics.error(`${kind}.${name}`, error);
+      throw error;
+    }
 
     return factory;
   }
@@ -768,8 +999,17 @@ export class SketchRuntime<
       const factory = factories[name];
       const options = settings[name] as TOptions;
 
-      // If the change affects the extension, create the instance
-      if (!change || paths[name].isPathBreaking(change.path) || shouldCreate?.(name, options)) {
+      const path = change?.path;
+      const extensionPaths = paths[name];
+      const extensionPath = `${set.root}.${name}`;
+      const changedExtension =
+        !change ||
+        !path ||
+        (extensionPaths
+          ? extensionPaths.isPathBreaking(path)
+          : path === extensionPath || path.startsWith(`${extensionPath}.`));
+
+      if (changedExtension || shouldCreate?.(name, options)) {
         let instance = instances[name];
 
         // Dispose the previous instance if it exists
@@ -778,13 +1018,24 @@ export class SketchRuntime<
           delete instances[name];
         }
 
-        if (!defaultTrue(options.enable)) continue;
+        const kind = set.root === 'resources' ? 'resources' : 'plugins';
+        if (!defaultTrue(options.enable)) {
+          this.diagnostics.setExtension(kind, name, 'Disabled');
+          continue;
+        }
 
-        if (preCreate) await preCreate(factory, name, options);
-
-        instance = instances[name] = await factory.createInstance(this.context);
-        instance.name = name;
-        instance.options = options;
+        this.diagnostics.setExtension(kind, name, 'Initializing');
+        try {
+          if (preCreate) await preCreate(factory, name, options);
+          instance = instances[name] = await factory.createInstance(this.context);
+          instance.name = name;
+          instance.options = options;
+          this.diagnostics.setExtension(kind, name, 'Ready');
+        } catch (error) {
+          this.diagnostics.setExtension(kind, name, 'Failed');
+          this.diagnostics.error(`${kind}.${name}`, error);
+          throw error;
+        }
       }
     }
 
@@ -833,37 +1084,36 @@ export class SketchRuntime<
     for (const instance of Object.values(this.extensionSets.resources.instances)) {
       const options = instance.options as ResourceOptions;
 
-      if (options?.autoStart) instance.start?.();
+      if (options?.autoStart) {
+        try {
+          await instance.start?.();
+        } catch (error) {
+          this.diagnostics.setExtension('resources', instance.name, 'Failed');
+          this.diagnostics.error(`resources.${instance.name}`, error);
+          throw error;
+        }
+      }
     }
   }
 
-  private getResourcesAudioStream() {
-    const audioContext = new AudioContext();
-    const audioSources = [];
-    const gainNode = audioContext.createGain();
-    gainNode.connect(audioContext.destination);
-    gainNode.gain.value = 0; // Not audible
-
+  private getResourcesAudioStream(sampleRate?: number) {
     const audioResourceInstances = Object.values(
       this.getResourceInstancesByType<AudioResourceInstance>(AudioResource),
-    );
-
-    let audioTracksLength = 0;
-    audioResourceInstances.forEach(function (instance) {
-      audioTracksLength++;
-
-      const audioSource = audioContext.createMediaStreamSource(instance.mediaStream);
-      audioSource.connect(gainNode);
-      audioSources.push(audioSource);
-    });
-
-    if (!audioTracksLength) return null;
-
+    ).filter((instance) => instance.mediaStream?.getAudioTracks().length);
+    if (!audioResourceInstances.length) {
+      this.context.ui.showMessage(
+        'igra-recording-audio',
+        'No audio resource is available; recording video without audio.',
+        'warning',
+      );
+      return null;
+    }
+    const audioContext = new AudioContext(sampleRate ? { sampleRate } : undefined);
+    this.recordingAudioContext = audioContext;
     const audioDestination = audioContext.createMediaStreamDestination();
-    audioSources.forEach(function (audioSource) {
-      audioSource.connect(audioDestination);
-    });
-
+    for (const instance of audioResourceInstances) {
+      audioContext.createMediaStreamSource(instance.mediaStream).connect(audioDestination);
+    }
     return audioDestination.stream;
   }
 
@@ -923,7 +1173,7 @@ export class SketchRuntime<
 
     this.dynamicResourceInstances[factory.name].push(instance);
 
-    if (options.autoStart) instance.start?.();
+    if (options.autoStart) await instance.start?.();
 
     return instance;
   }
@@ -978,61 +1228,24 @@ export class SketchRuntime<
     factories[factory.name] = factory;
 
     // Create a new resource instance
-    const instance = await factory.createInstance(this.context);
+    try {
+      const instance = await factory.createInstance(this.context);
 
-    // Assign the default name to the instance - factory's name property
-    instance.name = factory.name;
-    instances[factory.name] = instance;
+      // Assign the default name to the instance - factory's name property
+      instance.name = factory.name;
+      instances[factory.name] = instance;
+      this.diagnostics.setExtension('resources', factory.name, 'Ready');
 
-    logger.info(
-      `Resource of type ${type.name} was created automatically for plugin ${factory.name}, because none was configured.`,
-    );
+      logger.info(
+        `Resource of type ${type.name} was created automatically for plugin ${factory.name}, because none was configured.`,
+      );
 
-    return instance;
-  }
-  //#endregion
-
-  //#region Effects
-  private async createEffectInstances(change?: SketchSettingsChange<TSettings>) {
-    await this.createExtensionSetInstances(this.extensionSets.effects, change);
-  }
-
-  private applyEffects() {
-    // Filter out the effects that are not enabled
-    const effects = Object.values(this.extensionSets.effects.instances).filter(
-      (instance) => instance.options.enable,
-    );
-
-    const { main, dom } = this.renderContext;
-
-    // Create a draft context for each effect
-    let target = this.createOffscreenRenderContext();
-    let source = main;
-    for (let i = 0; i < effects.length; i++) {
-      const effect = effects[i];
-
-      effect.apply(source, target);
-
-      // Make the target the source for the next effect
-      source = target;
-
-      // If this is the last effect, break - no need to create a new offscreen canvas
-      if (i === effects.length - 1) break;
-
-      // Create a new target for the next effect
-      target = this.createOffscreenRenderContext();
+      return instance;
+    } catch (error) {
+      this.diagnostics.setExtension('resources', factory.name, 'Failed');
+      this.diagnostics.error(`resources.${factory.name}`, error);
+      throw error;
     }
-
-    // Clear the dom canvas
-    dom.d2.clearRect(0, 0, dom.canvas.width, dom.canvas.height);
-    // Draw the final result onto the dom canvas
-    dom.d2.drawImage(source.canvas, 0, 0);
-  }
-
-  private anyEffectsEnabled() {
-    return Object.values(this.extensionSets.effects.instances).some(
-      (instance) => instance.options.enable,
-    );
   }
   //#endregion
 
@@ -1045,11 +1258,7 @@ export class SketchRuntime<
       ...(DEFAULTS?.options?.pane ?? {}),
       ...(pane ?? {}),
       ...this.paths,
-      subPanes: {
-        system: {
-          include: SYSTEM_ROOTS,
-        },
-      },
+      exclude: SYSTEM_ROOTS,
     };
   }
   //#endregion
@@ -1070,7 +1279,7 @@ export class SketchRuntime<
 
   //#region Create render context
   private createRenderContext() {
-    const { p5, context, canvas } = this.csProps;
+    const { p5, context, canvas } = this.csketch.props;
 
     return new RenderContext(canvas, context, {
       p5,
@@ -1078,7 +1287,7 @@ export class SketchRuntime<
   }
 
   createOffscreenRenderContext() {
-    const { p5, width, height } = this.csProps;
+    const { p5, width, height } = this.csketch.props;
     const { gl } = this.settings;
     const context = RenderContext.createOffscreen(width, height, {
       gl,

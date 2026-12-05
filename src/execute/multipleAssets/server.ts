@@ -2,7 +2,6 @@ import fs from 'fs';
 import { ICacheConfig, IParameterViteServe, TReturnGetFile, TValueMapper } from './types.js';
 import mime from 'mime-types';
 import http from 'node:http';
-import type { IncomingMessage } from 'http';
 import { getFiles } from './build.js';
 import { resolve } from 'path';
 import { readSymlink, removeViteBase, replaceStartCharacter } from './utils/index.js';
@@ -42,21 +41,20 @@ function getContentType(file: string) {
   return mime.lookup(file);
 }
 
-function handleWriteToServe(
+async function handleWriteToServe(
   res: http.ServerResponse,
-  req: IncomingMessage,
   contentType: string,
   path: string,
   cacheOption: ICacheConfig = {},
 ) {
   try {
+    const file = await fs.promises.readFile(path);
     for (const key in cacheOption) {
       res.setHeader(key, cacheOption[key]);
     }
     // res.setHeader("Cache-Control", "max-age=31536000, immutable");
     res.setHeader('Content-Type', contentType);
-    res.write(fs.readFileSync(path));
-    res.end();
+    res.end(file);
   } catch (e) {
     console.error('[multipleAssets] Failed to serve:', path, e);
     res.statusCode = 404;
@@ -69,8 +67,7 @@ export async function ServerMiddleWare(payload: IParameterViteServe & { data?: T
   const { server, assets, options, data } = payload;
   const { mimeTypes: types = {}, ssr, cacheOptions = {} } = options || {};
   if (!assets || !assets.length) return;
-  const { mapper: fileObject, watchPaths } =
-    data || (await getFiles(assets, payload.options, payload.viteConfig));
+  const { mapper: fileObject } = data || (await getFiles(assets, payload.options, payload.viteConfig));
   const mergeMimeTypes: Record<string, string | undefined> = {
     ...mimeTypes,
     ...types,
@@ -107,10 +104,9 @@ export async function ServerMiddleWare(payload: IParameterViteServe & { data?: T
           return;
         }
       }
-      handleBeforeWriteToServe(
+      await handleBeforeWriteToServe(
         {
           res,
-          req,
           ssr,
           cacheOptions,
           path,
@@ -130,11 +126,10 @@ interface IPropsBeforeWriteToServe {
   ssr?: boolean;
   cacheOptions: ICacheConfig;
   res: http.ServerResponse;
-  req: IncomingMessage;
 }
 
-function handleBeforeWriteToServe(data: IPropsBeforeWriteToServe, handleNext: () => void) {
-  const { path, file, mergeMimeTypes, cacheOptions, ssr, req, res } = data;
+async function handleBeforeWriteToServe(data: IPropsBeforeWriteToServe, handleNext: () => void) {
+  const { path, file, mergeMimeTypes, cacheOptions, ssr, res } = data;
   if (file) {
     const extension = path.substring(path.lastIndexOf('.'));
     const contentType =
@@ -144,10 +139,10 @@ function handleBeforeWriteToServe(data: IPropsBeforeWriteToServe, handleNext: ()
       (getContentType('.html') as string);
     if (ssr)
       res.addListener('pipe', () => {
-        handleWriteToServe(res, req, contentType, path!, cacheOptions);
+        void handleWriteToServe(res, contentType, path, cacheOptions);
       });
     else {
-      handleWriteToServe(res, req, contentType, path, cacheOptions);
+      await handleWriteToServe(res, contentType, path, cacheOptions);
     }
     return;
   }

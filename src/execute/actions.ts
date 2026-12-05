@@ -1,29 +1,45 @@
+import { InlineConfig } from '#config/Config.js';
 import { createExecutionContext, ExecutionContext } from './ExecutionContext.js';
-// import { IgraInlineConfig } from '../config/IgraConfig.js';
-import { PreviewServer, ViteDevServer } from 'vite';
-import { CLICommand, CLIInput } from './cli/types.js';
-import { InlineConfig } from '@igrajs/core/config/Config.js';
+import { CLIInput } from '../cli/types.js';
 
-// IgraAction is any function that could be run in the context of an Igra project
-interface IgraAction {
-  (command?: CLICommand, input?: CLIInput): Promise<void>;
+export type ExecuteAction = {
+  (command?: string, input?: CLIInput): Promise<void>;
   (config?: InlineConfig): Promise<void>;
   (context: ExecutionContext): Promise<void>;
-}
-
-// Cover ups
-export type IgraServer = PreviewServer & {};
-export type IgraDevServer = ViteDevServer & {};
-// Igra uses Vite's `createServer` method to create a development server - this function also runs it
-export const runDevServer: IgraAction = async (...args: any[]) => {
-  let context: ExecutionContext = await (createExecutionContext as Function).call(null, ...args);
-
-  await context.runDevServer();
 };
 
-// Igra uses Vite's `preview` server as the production server - it's the same thing
-export const runServer: IgraAction = async (...args: any[]) => {
-  let context: ExecutionContext = await (createExecutionContext as Function).call(null, ...args);
+type ContextAction = (context: ExecutionContext) => Promise<void>;
 
-  await context.runServer();
+const executeContextAction = async (action: ContextAction, ...args: any[]): Promise<void> => {
+  const context = await createActionContext(...args);
+
+  await action(context);
+};
+
+const createActionContext = async (...args: any[]): Promise<ExecutionContext> => {
+  return await (createExecutionContext as Function).call(null, ...args);
+};
+
+export const runDevServer: ExecuteAction = (...args: any[]) =>
+  executeContextAction((context) => context.runDevServer(), ...args);
+
+export const runServer: ExecuteAction = (...args: any[]) =>
+  executeContextAction((context) => context.runServer(), ...args);
+
+export const build: ExecuteAction = (...args: any[]) =>
+  executeContextAction((context) => context.build(true), ...args);
+
+export const rebuild: ExecuteAction = (...args: any[]) =>
+  executeContextAction((context) => context.build(true, true), ...args);
+
+export const embed: ExecuteAction = (...args: any[]) =>
+  executeContextAction((context) => context.build(true), ...args);
+
+export const cliCommandsMap: Record<string, ExecuteAction> = {
+  dev: runDevServer,
+  run: runServer,
+  raw: runServer,
+  build,
+  rebuild,
+  embed,
 };

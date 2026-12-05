@@ -1,11 +1,11 @@
-import $ from 'jquery';
-import { SketchPane } from '@igrajs/core/runtime/sketchpane/index.js';
-import { documentReady } from '@igrajs/core/dom.js';
+// import $ from 'jquery';
+// import { SketchPane } from '@igrajs/core/runtime/sketchpane/index.js';
+// import { documentReady } from '@igrajs/core/dom.js';
 
-await documentReady();
+// await documentReady();
 
-let pane = new SketchPane(`http://${window.location.hostname}:${CONFIG.backend.port}`);
+// let pane = new SketchPane(`http://${window.location.hostname}:${CONFIG.backend.port}`);
 
-await pane.connect();
+// await pane.connect();
 
-$('.loader').hide();
+// $('.loader').hide();

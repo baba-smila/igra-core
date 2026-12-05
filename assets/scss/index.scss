@@ -41,16 +41,22 @@ canvas {
 }
 
 .sketchpane {
-  @include all-transition(0.3s);
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease;
   position: fixed !important;
   right: -366px !important;
-  height: 100%;
+  height: calc(100% - var(--igra-menu-inset, 0px) - var(--igra-status-inset, 0px));
+  z-index: 50;
 
   &:not(.expanded) {
     opacity: 0.1;
     // background-color: hsla(0, 0%, 10%, 0.8);
     &:hover,
-    &:focus-within {
+    &:focus-within,
+    &.edge-active,
+    .igra-bars-visible &.pane-0:not(:has(> .tp-v-hidden)),
+    .igra-bars-visible &.pane-1:not(:has(> .tp-v-hidden)) {
       opacity: 1;
     }
   }
@@ -60,7 +66,9 @@ canvas {
 
     &:hover,
     &:focus-within,
-    &.expanded {
+    &.edge-active,
+    &.expanded,
+    .igra-bars-visible &:not(:has(> .tp-v-hidden)) {
       transform: translate3d(-366px, 0, 0);
       animation-timing-function: 1s ease-in;
     }
@@ -73,9 +81,15 @@ canvas {
 
     &:hover,
     &:focus-within,
-    &.expanded {
+    &.edge-active,
+    &.expanded,
+    .igra-bars-visible &:not(:has(> .tp-v-hidden)) {
       transform: translate3d(366px, 0, 0);
       animation-timing-function: 1s ease-in;
     }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }

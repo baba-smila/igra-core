@@ -3,7 +3,6 @@ import {
   SketchAnimationSettingsBindings,
   SketchDimensionsSettings,
   SketchDimensionsSettingsBindings,
-  SketchEffects,
   SketchExportSettings,
   SketchExportSettingsBindings,
   SketchPlugins,
@@ -12,15 +11,15 @@ import {
 import { d } from '@igrajs/core/defaults.js';
 import { Plugins } from '@igrajs/core/internal/types/plugins/index.js';
 import { Resources } from '@igrajs/core/resources/types/Resource.js';
-import { Effects } from '@igrajs/core/art/effects/types/Effect.js';
 import { ColorParam } from '@igrajs/core/art/style/index.js';
-import { CanvasSketchSettings } from 'canvas-sketch-types/canvas-sketch/lib/core/SketchManager.js';
+import { CanvasSketchSettings } from '../../runtime/csketch/types.js';
 import _ from 'lodash';
 import { SketchPaths } from './SketchPaths.js';
 
 export const RUNTIME_ROOTS = ['resources', 'plugins', 'effects'];
 export const CANVAS_ROOTS = ['dimensions', 'animation', 'render', 'export'];
-export const SYSTEM_ROOTS = [...RUNTIME_ROOTS, ...CANVAS_ROOTS];
+export const BUILTIN_ROOTS = ['name', 'gl', 'svg', 'seed', 'vertical', 'animate', 'background'];
+export const SYSTEM_ROOTS = [...BUILTIN_ROOTS, ...RUNTIME_ROOTS, ...CANVAS_ROOTS];
 
 /**
  * Represents the settings for a sketch, including general settings, plugins, resources, and effects.
@@ -34,10 +33,10 @@ export const SYSTEM_ROOTS = [...RUNTIME_ROOTS, ...CANVAS_ROOTS];
  * - Effects: Visual effects applied to enhance the appearance of the sketch.
  * - Custom settings defined by the user for each sketch.
  */
+// TODO: Flip render
 export interface SketchSettings<
   TPlugins extends Plugins = any,
   TResources extends Resources = any,
-  TEffects extends Effects = any,
 > {
   [key: string]: any;
 
@@ -54,6 +53,20 @@ export interface SketchSettings<
    * If false, the sketch will be rendered using a 2D canvas.
    */
   gl?: boolean;
+
+  /**
+   * Capture 2D drawing calls for best-effort SVG still export.
+   * Enable before the sketch starts; WebGL and p5 drawing are not captured.
+   */
+  svg?: boolean;
+
+  /** Seed for the opt-in random function supplied in sketch props. */
+  seed?: string | number;
+
+  /**
+   * Whether the sketch should be displayed in a vertical orientation.
+   */
+  vertical?: boolean;
 
   /**
    * Whether the sketch should animate.
@@ -89,11 +102,6 @@ export interface SketchSettings<
    * Configuration for resources (e.g., images, assets) used in the sketch.
    */
   resources?: SketchResources<TResources>;
-
-  /**
-   * Configuration for visual effects applied to the sketch.
-   */
-  effects?: SketchEffects<TEffects>;
 }
 
 /**
@@ -102,7 +110,11 @@ export interface SketchSettings<
 export const SketchSettings: SketchSettings = {
   name: null,
   gl: false,
+  svg: false,
+  seed: '0',
+  vertical: false,
   animate: false,
+  background: '',
   // projection: d(ProjectionOptions),
   animation: d(SketchAnimationSettings),
   dimensions: d(SketchDimensionsSettings),
@@ -110,12 +122,12 @@ export const SketchSettings: SketchSettings = {
 };
 
 export const SketchSettingsPaths: SketchPaths = {
-  breaking: ['animation.*', 'dimensions.*', 'render.*'],
+  breaking: ['animate', 'gl', 'seed', 'svg', 'animation.*', 'dimensions.*', 'render.*'],
   bindings: {
     name: {
       disabled: true,
     },
-    gl: {
+    vertical: {
       disabled: true,
     },
     animation: SketchAnimationSettingsBindings,
@@ -130,7 +142,7 @@ export function sketchSettingsToCsSettings(settings: SketchSettings) {
   settings = _.cloneDeep(settings);
 
   // Deconstruct
-  const { gl, animate, dimensions, animation } = settings;
+  const { gl, svg, animate, dimensions, animation } = settings;
   let { fps, duration } = animation;
   let { width, height } = dimensions;
 
@@ -163,6 +175,7 @@ export function sketchSettingsToCsSettings(settings: SketchSettings) {
     ...dimensions,
     ...animation,
     animate,
+    svg,
     dimensions: widthHeight,
     units: widthHeight && dimensions.units,
     fps,

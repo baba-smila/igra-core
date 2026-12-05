@@ -1,9 +1,9 @@
-import figlet, { FontName } from 'figlet';
-import { IGRA_ASSETS } from '../const.js';
+import figlet, { Fonts } from 'figlet';
+import { IGRA_ASSETS } from '#const';
 
 let title = 'IGRA';
 const spaceTitle = false; // If true, adds space between letters
-const font: FontName = 'Small';
+const font: Fonts = 'Small';
 const hrWidth = 45;
 
 title = spaceTitle ? title.split('').join(' ') : title;

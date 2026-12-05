@@ -1,5 +1,7 @@
-import { fileUrlIfWindows, findClosest } from '@igrajs/core/file.js';
+import { findClosest } from '@igrajs/core/file.js';
 import { isWindows } from '@igrajs/core/internal/state.js';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 export function addFileNodeModules(scriptPath: string, maxDepth = 5) {
   const node_modules = findClosest(scriptPath, 'node_modules', maxDepth);
@@ -27,14 +29,14 @@ export function importDefless(id: string, isFile = false) {
 export async function importTS(id: string, isFile = false) {
   const { register } = await import('ts-node');
 
-  register({
-    esm: true,
-    require: ['tsconfig-paths/register'],
-  });
+  // register({
+  //   esm: true,
+  //   require: ['tsconfig-paths/register'],
+  // });
 
   return await import(/* @vite-ignore */ prepareImportId(id, isFile));
 }
 
 function prepareImportId(id: string, isFile: boolean): string {
-  return `${isFile ? fileUrlIfWindows(id) : id}?c=${Date.now()}`;
+  return `${isFile ? pathToFileURL(resolve(id)).href : id}?c=${Date.now()}`;
 }

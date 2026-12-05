@@ -45,9 +45,12 @@ export function toObject<T, U = T>(
 }
 
 export function zipArrays<T>(array1: T[], array2: T[], clear = true): T[] {
-  const zipped = [].concat.apply([], _.zip(array1, array2));
+  const zipped = Array.from({ length: Math.max(array1.length, array2.length) }, (_, index) => [
+    array1[index],
+    array2[index],
+  ]).flat() as T[];
 
-  if (clear) return zipped.filter((v) => v);
+  if (clear) return zipped.filter((v) => v !== undefined);
 
   return zipped;
 }
