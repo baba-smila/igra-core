@@ -8,6 +8,7 @@ function snapshot(): DiagnosticSnapshot {
   const diagnostics = new RuntimeDiagnostics();
   for (let i = 0; i < 60; i++) diagnostics.record(i * 20, i * 20 + 3, true);
   return {
+    sampledAt: '2026-12-05T18:00:00.000Z',
     version: '1.3.7',
     name: 'Private sketch',
     seed: 'private-seed',
@@ -38,6 +39,7 @@ test('default report allowlists metadata and omits private identity and error te
   const report = createDiagnosticReport(data, 'Test browser');
   assert.equal(report.format, 'igra-diagnostics');
   assert.equal(report.schemaVersion, 1);
+  assert.equal(report.capturedAt, data.sampledAt);
   assert.equal(report.metrics.history.length, 60);
   assert.equal(report.metrics.history[0].relativeMs, 0);
   assert.equal(report.sketch.canvas.backingWidth, 1280);

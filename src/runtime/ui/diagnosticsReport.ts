@@ -3,6 +3,7 @@ import type { DiagnosticEvent, DiagnosticExtension, RenderMetrics } from '../dia
 export type DiagnosticState = 'Starting' | 'Failed' | 'Running' | 'Paused' | 'Still' | 'Background';
 
 export interface DiagnosticSnapshot {
+  sampledAt: string;
   version: string;
   name: string;
   seed: string;
@@ -90,7 +91,8 @@ export function createDiagnosticReport(
   return {
     format: 'igra-diagnostics',
     schemaVersion: 1,
-    capturedAt: new Date().toISOString(),
+    capturedAt: snapshot.sampledAt,
+    exportedAt: new Date().toISOString(),
     igraVersion: snapshot.version,
     browser,
     privateDetailsIncluded: includeDetails,
