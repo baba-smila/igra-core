@@ -32,8 +32,14 @@
     "#*.js": "./src/*.ts",
     "#*": "./src/*.ts"
   },
-  "main": "dist/index.js",
+  "main": "dist/src/index.js",
   "types": "src/index.ts",
+  "files": [
+    "assets",
+    "bin",
+    "dist",
+    "src"
+  ],
   "bin": {
     "igra": "./bin/run.js"
   },
