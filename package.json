@@ -9,9 +9,9 @@
     "email": "b4b4sm1la@gmail.com",
     "url": "https://github.com/baba-smila"
   },
-  "repository": "https://github.com/baba-smila/igrajs",
-  "homepage": "https://github.com/baba-smila/igrajs",
-  "bugs": "https://github.com/baba-smila/igrajs/issues",
+  "repository": "https://github.com/baba-smila/igra-core",
+  "homepage": "https://github.com/baba-smila/igra-core",
+  "bugs": "https://github.com/baba-smila/igra-core/issues",
   "keywords": [
     "igra",
     "creative coding",
@@ -32,8 +32,8 @@
     "#*.js": "./src/*.ts",
     "#*": "./src/*.ts"
   },
-  "main": "dist/core/src/index.js",
-  "types": "dist/core/src/index.d.ts",
+  "main": "dist/index.js",
+  "types": "src/index.ts",
   "bin": {
     "igra": "./bin/run.js"
   },

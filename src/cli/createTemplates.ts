@@ -40,7 +40,7 @@ interface TemplateCatalog {
   ): Promise<GeneratedFile[]>;
 }
 
-const REPOSITORY = 'baba-smila/igrajs';
+const REPOSITORY = 'baba-smila/igra-templates';
 const REF = 'main';
 const TREE_URL = `https://api.github.com/repos/${REPOSITORY}/git/trees/${REF}?recursive=1`;
 const TEMPLATE_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;

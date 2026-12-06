@@ -442,7 +442,7 @@ function createTemplateFetch(files: Record<string, string>): typeof fetch {
       return new Response(JSON.stringify({ tree }), { status: 200 });
     }
 
-    const encodedPath = new URL(url).pathname.slice('/baba-smila/igrajs/main/'.length);
+    const encodedPath = new URL(url).pathname.slice('/baba-smila/igra-templates/main/'.length);
     const path = decodeURIComponent(encodedPath);
     const content = files[path];
     if (content === undefined) {

@@ -85,7 +85,7 @@ globalThis.fetch = async (input) => {
   if (url.hostname === 'api.github.com' && url.pathname.endsWith('/git/trees/main')) {
     return Response.json({ tree: Object.keys(files).map(path => ({ path, type: 'blob' })) });
   }
-  const path = decodeURIComponent(url.pathname.slice('/baba-smila/igrajs/main/'.length));
+  const path = decodeURIComponent(url.pathname.slice('/baba-smila/igra-templates/main/'.length));
   if (url.hostname !== 'raw.githubusercontent.com' || !(path in files)) {
     throw new Error('Unexpected template request: ' + url);
   }

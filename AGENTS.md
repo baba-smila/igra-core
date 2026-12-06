@@ -2,7 +2,7 @@
 
 Central package of IGRAjs: the runtime that executes sketches, the `igra` CLI, the Vite-based dev/build server, the plugin/resource system, and all shared utilities.
 
-**Package facts:** `@igrajs/core` v1.3.7 · ESM · main `dist/core/src/index.js` · CLI bin `igra` → [bin/run.js](bin/run.js) · exports map TS source paths (`./src/index.ts`, `./config`, wildcard subpaths) · build = SWC transpile (no typecheck), watch = `tsc -w`.
+**Package facts:** `@igrajs/core` v1.3.7 · ESM · main `dist/index.js` · CLI bin `igra` → [bin/run.js](bin/run.js) · exports map TS source paths (`./src/index.ts`, `./config`, wildcard subpaths) · build = SWC transpile (no typecheck), watch = `tsc -w`.
 
 **Notable dependencies:** Vue 3 + Tweakpane (UI), three.js + p5 + canvas-sketch-util (graphics), Tone.js (audio lib), Socket.IO + NestJS (server pieces), Vite + tree-sitter + CAC + Chokidar (tooling).
 
