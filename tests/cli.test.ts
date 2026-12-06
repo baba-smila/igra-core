@@ -275,8 +275,8 @@ test('project creation combines its scaffold with the selected sketch and depend
   const projectRoot = join(root, 'My Project');
   const packageJson = JSON.parse(await readFile(join(projectRoot, 'package.json'), 'utf8'));
   assert.equal(packageJson.name, 'my-project');
-  assert.equal(packageJson.dependencies['@igrajs/core'], '^1.3.7');
-  assert.equal(packageJson.dependencies['@igrajs/audio'], '^1.3.7');
+  assert.equal(packageJson.dependencies['@igrajs/core'], '^1.0.0-alpha.0');
+  assert.equal(packageJson.dependencies['@igrajs/audio'], '^1.0.0-alpha.0');
   assert.match(
     await readFile(join(projectRoot, 'igra.config.js'), 'utf8'),
     /const label = "starter"/,
@@ -407,7 +407,7 @@ test('sketch creation inherits the project language and creates the canonical la
     install: false,
   });
   const packageJson = JSON.parse(await readFile(join(projectRoot, 'package.json'), 'utf8'));
-  assert.equal(packageJson.dependencies['@igrajs/audio'], '^1.3.7');
+  assert.equal(packageJson.dependencies['@igrajs/audio'], '^1.0.0-alpha.0');
   assert.match(
     await readFile(join(projectRoot, 'src', 'sketches', 'audio-sketch', 'audio-sketch.js'), 'utf8'),
     /audio-sketch/,

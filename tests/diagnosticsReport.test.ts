@@ -9,7 +9,7 @@ function snapshot(): DiagnosticSnapshot {
   for (let i = 0; i < 60; i++) diagnostics.record(i * 20, i * 20 + 3, true);
   return {
     sampledAt: '2026-12-05T18:00:00.000Z',
-    version: '1.3.7',
+    version: '1.0.0-alpha.0',
     name: 'Private sketch',
     seed: 'private-seed',
     state: 'Running',

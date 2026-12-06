@@ -5,7 +5,7 @@ The core of **IGRAjs**, a creative-coding framework for interactive visuals and 
 ## Install
 
 ```bash
-pnpm add @igrajs/core
+pnpm add @igrajs/core@next
 ```
 
 ## Quick start
@@ -13,10 +13,11 @@ pnpm add @igrajs/core
 Create a project without globally installing the CLI:
 
 ```bash
-npm create igra@latest my-project -- --language ts --template audio --install
+npm create igra@next my-project -- --language ts --template audio --install
 ```
 
-Use `npm create igra` for interactive creation, or `--language js` for JavaScript.
+Until a stable release is published, use `npm create igra@next` for interactive
+creation, or `--language js` for JavaScript.
 Forward generator flags after `--`. The initializer requires the published
 `create-igra` package and a matching core release.
 

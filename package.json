@@ -1,6 +1,6 @@
 {
   "name": "@igrajs/core",
-  "version": "1.3.7",
+  "version": "1.0.0-alpha.0",
   "type": "module",
   "description": "Igra is a creative coding framework designed for building interactive visuals and generative art with ease.",
   "license": "MIT",

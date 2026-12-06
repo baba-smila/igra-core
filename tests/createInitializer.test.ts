@@ -52,7 +52,7 @@ test('npm create igra forwards options through the packaged wrapper to the gener
   await symlink(join(repositoryRoot, 'cli'), join(modules, '@igrajs', 'cli'), 'junction');
   await writeFile(
     join(root, 'package.json'),
-    JSON.stringify({ private: true, dependencies: { 'create-igra': '1.3.7' } }),
+    JSON.stringify({ private: true, dependencies: { 'create-igra': '1.0.0-alpha.0' } }),
   );
 
   const bin = join(modules, '.bin');
@@ -80,7 +80,7 @@ test('npm create igra forwards options through the packaged wrapper to the gener
 globalThis.fetch = async (input) => {
   const url = new URL(String(input));
   if (url.hostname === 'registry.npmjs.org') {
-    return Response.json({ version: '1.3.7' });
+    return Response.json({ version: '1.0.0-alpha.0' });
   }
   if (url.hostname === 'api.github.com' && url.pathname.endsWith('/git/trees/main')) {
     return Response.json({ tree: Object.keys(files).map(path => ({ path, type: 'blob' })) });
